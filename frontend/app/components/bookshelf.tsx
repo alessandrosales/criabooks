@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from "react";
 
 /* ───────────── Paper: a sheet turned by one corner ───────────── */
 
@@ -179,8 +179,8 @@ function Frame({
     <div
       className={`${paperClass} flex h-full flex-col px-6 pt-6 pb-4 md:px-8 ${
         side === "left"
-          ? "rounded-l-[3px] shadow-[inset_-28px_0_28px_-24px_rgb(0_0_0/.28)]"
-          : "rounded-r-[3px] shadow-[inset_28px_0_28px_-24px_rgb(0_0_0/.28)]"
+          ? "rounded-none shadow-[inset_-28px_0_28px_-24px_rgb(0_0_0/.28)]"
+          : "rounded-none shadow-[inset_28px_0_28px_-24px_rgb(0_0_0/.28)]"
       }`}
     >
       <p
@@ -204,6 +204,13 @@ function Frame({
 // geometry above (drag a page by its outer half, click it, or use the arrow keys). Shut the book
 // by clicking outside it or pressing Esc: from the front cover mid-book, or with the back cover once
 // you've reached the last spread (also: drag the last right page, or press → there).
+export type BookHandle = {
+  next: () => void;
+  prev: () => void;
+  showFrontCover: () => void;
+  showBackCover: () => void;
+};
+
 export function Book({
   cloth,
   foil,
@@ -216,6 +223,7 @@ export function Book({
   autoOpen = true,
   paperClass,
   pages: discretePages,
+  controlsRef,
   front,
   back,
   onClose,
@@ -240,6 +248,8 @@ export function Book({
   paperClass?: string;
   /** Optional discrete pages (e.g. illustrated book pages) instead of CSS multi-column text flow. */
   pages?: ReactNode[];
+  /** Imperative handle for external navigation controls (next/prev/front/back). */
+  controlsRef?: Ref<BookHandle>;
   front: ReactNode;
   back: ReactNode;
   /** Called once the book is shut, with the rect it occupies and which way up, so the shelf can carry it
@@ -605,6 +615,25 @@ export function Book({
     flipRef.current = flip;
     overBookRef.current = overBook;
   });
+
+  useImperativeHandle(controlsRef, () => ({
+    next: () => flipRef.current("next"),
+    prev: () => flipRef.current("prev"),
+    showFrontCover: () => {
+      if (turn || grab.current) return;
+      boards.current.back = { θ: 0, ω: 0 };
+      setAt(0);
+      setOpen(false);
+      swing("front", "home");
+    },
+    showBackCover: () => {
+      if (turn || grab.current) return;
+      boards.current.front = { θ: Math.PI, ω: 0 };
+      setAt(last);
+      setOpen(false);
+      swing("back", "over");
+    },
+  }));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Arrow keys move the caret while typing an address; only turn pages otherwise.
@@ -799,8 +828,8 @@ export function Book({
         <div
           className={`h-full ${
             side === "left"
-              ? "rounded-l-[3px] shadow-[inset_-28px_0_28px_-24px_rgb(0_0_0/.35)]"
-              : "rounded-r-[3px] shadow-[inset_28px_0_28px_-24px_rgb(0_0_0/.35)]"
+              ? "rounded-none shadow-[inset_-28px_0_28px_-24px_rgb(0_0_0/.35)]"
+              : "rounded-none shadow-[inset_28px_0_28px_-24px_rgb(0_0_0/.35)]"
           }`}
           style={{ background: endpaper }}
         />
@@ -860,7 +889,7 @@ export function Book({
       {wide && (
         <div
           ref={leftHalf}
-          className="invisible h-full min-w-0 flex-1 rounded-l-md p-2.5 pr-0"
+          className="invisible h-full min-w-0 flex-1 rounded-none p-2.5 pr-0"
           style={{ background: cloth }}
         >
           <div className="relative h-full">
@@ -876,7 +905,7 @@ export function Book({
       )}
       <div
         ref={rightHalf}
-        className={`h-full min-w-0 flex-1 p-2.5 ${wide ? "rounded-r-md pl-0" : "rounded-md"}`}
+        className={`h-full min-w-0 flex-1 p-2.5 ${wide ? "rounded-none pl-0" : "rounded-none"}`}
         style={{ background: cloth }}
       >
         <div ref={rightPage} className="relative h-full">
@@ -951,14 +980,14 @@ export function Book({
         >
           {/* Inside of the back board with the page lying on it: the right half itself. */}
           <div className="absolute inset-0 [backface-visibility:hidden]">
-            <div className="absolute inset-0 rounded-r-md p-2.5 pl-0" style={{ background: cloth }}>
+            <div className="absolute inset-0 rounded-none p-2.5 pl-0" style={{ background: cloth }}>
               {page(rightOf(pos), "right")}
             </div>
-            <span ref={backInnerShade} className="absolute inset-0 rounded-r-md bg-black opacity-0" />
+            <span ref={backInnerShade} className="absolute inset-0 rounded-none bg-black opacity-0" />
           </div>
           {/* Outside of the back cover, a board's thickness below the pages; face up once shut. */}
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-5 rounded-l-md px-14 text-center [backface-visibility:hidden]"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-5 rounded-none px-14 text-center [backface-visibility:hidden]"
             style={{
               background: spineLight("270deg", cloth),
               color: foil,
@@ -968,11 +997,11 @@ export function Book({
             <p className="max-w-[28ch] font-serif text-xl leading-8 text-balance">{blurb}</p>
             <span className="h-px w-16 bg-current opacity-60" />
             <p className="font-mono text-[10px] tracking-[0.2em] uppercase opacity-80">{series}</p>
-            <span ref={backOuterShade} className="absolute inset-0 rounded-l-md bg-black opacity-0" />
+            <span ref={backOuterShade} className="absolute inset-0 rounded-none bg-black opacity-0" />
           </div>
           {/* Outer edge of the back board, THICKNESS deep below the pages. */}
           <div
-            className="absolute top-0 left-full h-full origin-left rounded-[1px]"
+            className="absolute top-0 left-full h-full origin-left rounded-none"
             style={{
               width: THICKNESS,
               transform: "rotateY(90deg)",
@@ -993,7 +1022,7 @@ export function Book({
       >
         {/* Outside of the board, raised by its thickness above the pages. */}
         <div
-          className="absolute inset-0 flex flex-col items-center justify-center gap-6 overflow-hidden rounded-r-md px-12 text-center [backface-visibility:hidden]"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-6 overflow-hidden rounded-none px-12 text-center [backface-visibility:hidden]"
           style={{ background: spineLight("90deg", cloth), color: foil, transform: `translateZ(${THICKNESS}px)` }}
         >
           {coverImage ? (
@@ -1021,20 +1050,20 @@ export function Book({
               <p className="font-mono text-[10px] tracking-[0.2em] uppercase opacity-80">{author}</p>
             </>
           )}
-          <span ref={frontOuterShade} className="absolute inset-0 rounded-r-md bg-black opacity-0" />
+          <span ref={frontOuterShade} className="absolute inset-0 rounded-none bg-black opacity-0" />
         </div>
         {/* Inside of the board with whatever lies on it: the endpaper at the first spread, later the block
             of pages already read. It is the left half itself, turned 180° so that once open (another 180°)
             it reads the right way round. */}
         <div className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: "rotateY(180deg)" }}>
-          <div className="absolute inset-0 rounded-l-md p-2.5 pr-0" style={{ background: cloth }}>
+          <div className="absolute inset-0 rounded-none p-2.5 pr-0" style={{ background: cloth }}>
             {page(wide ? leftOf(pos) : -1, "left")}
           </div>
-          <span ref={frontInnerShade} className="absolute inset-0 rounded-l-md bg-black opacity-0" />
+          <span ref={frontInnerShade} className="absolute inset-0 rounded-none bg-black opacity-0" />
         </div>
         {/* Outer edge of the board: THICKNESS deep, standing from the pages up to the outside face. */}
         <div
-          className="absolute top-0 left-full h-full origin-left rounded-[1px]"
+          className="absolute top-0 left-full h-full origin-left rounded-none"
           style={{
             width: THICKNESS,
             transform: "rotateY(-90deg)",

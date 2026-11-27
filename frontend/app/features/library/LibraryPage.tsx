@@ -1,6 +1,6 @@
 import { Add01Icon, BookOpen02Icon, Delete02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useRef } from "react"
+import { useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { toast } from "sonner"
@@ -38,14 +38,52 @@ import { useDeletePublication, usePublications } from "./queries"
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" })
 
+type CategoryFilter = "all" | "coloring" | "puzzles" | "comics" | "prose"
+
+const CATEGORY_KINDS: Record<Exclude<CategoryFilter, "all">, ReadonlySet<string>> = {
+  coloring: new Set(["coloring_book"]),
+  puzzles: new Set([
+    "word_search",
+    "crossword",
+    "maze",
+    "dot_to_dot",
+    "sudoku",
+    "cryptogram",
+    "activity_book",
+  ]),
+  comics: new Set(["manga", "webtoon", "comic"]),
+  prose: new Set(["prose_book"]),
+}
+
+const CATEGORY_ORDER: CategoryFilter[] = ["all", "coloring", "puzzles", "comics", "prose"]
+
+function matchesCategory(kind: string, filter: CategoryFilter): boolean {
+  if (filter === "all") return true
+  return CATEGORY_KINDS[filter].has(kind)
+}
+
+function effectiveStatus(pub: PublicationSummary): PublicationSummary["status"] {
+  if (pub.status === "archived") return "archived"
+  if (pub.current_stage === "export") return "ready"
+  if (pub.status === "draft" && pub.current_stage !== "briefing") return "in_progress"
+  return pub.status
+}
+
 export function LibraryPage() {
   const { t } = useTranslation()
   const publications = usePublications()
+  const [category, setCategory] = useState<CategoryFilter>("all")
   const ref = useRef<HTMLDivElement>(null)
   useHubEntrance(ref, publications.isSuccess ? "ready" : "loading")
 
+  const allPubs = publications.data ?? []
+  const filtered = useMemo(
+    () => allPubs.filter((pub) => matchesCategory(pub.kind, category)),
+    [allPubs, category],
+  )
+
   return (
-    <div ref={ref} className="flex flex-col gap-8">
+    <div ref={ref} className="flex flex-col gap-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
           <h1 className="font-heading text-3xl leading-[1.1] font-semibold tracking-[-0.025em] text-ink sm:text-4xl">
@@ -61,10 +99,33 @@ export function LibraryPage() {
         </div>
         {publications.data && (
           <Badge variant="outline" className="w-fit shrink-0 tabular">
-            {t("library.count", { count: publications.data.length })}
+            {t("library.count", { count: filtered.length })}
           </Badge>
         )}
       </header>
+
+      <nav aria-label={t("library.filters.aria")} className="flex flex-wrap items-center gap-2">
+        {CATEGORY_ORDER.map((cat) => {
+          const count = allPubs.filter((pub) => matchesCategory(pub.kind, cat)).length
+          const active = category === cat
+          return (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors",
+                active
+                  ? "border-deep bg-deep text-on-deep"
+                  : "border-border bg-surface text-ink-soft hover:text-ink",
+              )}
+            >
+              <span>{t(`library.filters.${cat}`)}</span>
+              <span className={cn("tabular", active ? "opacity-80" : "opacity-60")}>{count}</span>
+            </button>
+          )
+        })}
+      </nav>
 
       <section className="flex flex-col gap-6">
         <QueryState
@@ -73,31 +134,41 @@ export function LibraryPage() {
           onRetry={() => void publications.refetch()}
         >
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            <li data-hub-card>
-              <Card tone="mint" className="h-full min-h-64 justify-between">
-                <CardHeader className="gap-3">
-                  <div className="grid size-10 place-items-center rounded-xl bg-deep/10 text-deep">
-                    <HugeiconsIcon icon={BookOpen02Icon} size={20} strokeWidth={1.8} aria-hidden />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <CardTitle>{t("library.startTitle")}</CardTitle>
-                    <CardDescription>{t("library.startBody")}</CardDescription>
-                  </div>
-                </CardHeader>
-                <CardFooter>
-                  <Link to="/new" className={buttonVariants()}>
-                    <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={2} aria-hidden />
-                    {t("library.new")}
-                  </Link>
-                </CardFooter>
-              </Card>
-            </li>
-            {publications.data?.map((pub) => (
+            {category === "all" && (
+              <li data-hub-card>
+                <Card tone="mint" className="h-full min-h-64 justify-between">
+                  <CardHeader className="gap-3">
+                    <div className="grid size-10 place-items-center rounded-xl bg-deep/10 text-deep">
+                      <HugeiconsIcon
+                        icon={BookOpen02Icon}
+                        size={20}
+                        strokeWidth={1.8}
+                        aria-hidden
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <CardTitle>{t("library.startTitle")}</CardTitle>
+                      <CardDescription>{t("library.startBody")}</CardDescription>
+                    </div>
+                  </CardHeader>
+                  <CardFooter>
+                    <Link to="/new" className={buttonVariants()}>
+                      <HugeiconsIcon icon={Add01Icon} size={16} strokeWidth={2} aria-hidden />
+                      {t("library.new")}
+                    </Link>
+                  </CardFooter>
+                </Card>
+              </li>
+            )}
+            {filtered.map((pub) => (
               <li key={pub.id} data-hub-card>
                 <BookCard publication={pub} />
               </li>
             ))}
           </ul>
+          {category !== "all" && filtered.length === 0 && (
+            <p className="text-muted-foreground text-sm">{t("library.filters.empty")}</p>
+          )}
         </QueryState>
       </section>
     </div>
@@ -108,6 +179,7 @@ function BookCard({ publication }: { publication: PublicationSummary }) {
   const { t } = useTranslation()
   const kinds = useKindMap()
   const remove = useDeletePublication()
+  const status = effectiveStatus(publication)
   return (
     <Card
       tone="surface"
@@ -147,7 +219,12 @@ function BookCard({ publication }: { publication: PublicationSummary }) {
           {t("common.pages", { count: publication.page_count })}
         </CardDescription>
         <CardAction>
-          <Badge variant="outline">{t(`status.${publication.status}`)}</Badge>
+          <Badge
+            variant={status === "in_progress" ? "secondary" : "outline"}
+            className={cn(status === "ready" && "border-mint-deep bg-mint text-deep")}
+          >
+            {t(`status.${status}`)}
+          </Badge>
         </CardAction>
       </CardHeader>
       <CardFooter className="mt-auto flex items-center justify-between gap-2">

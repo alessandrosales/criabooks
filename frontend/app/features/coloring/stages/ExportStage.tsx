@@ -1,10 +1,17 @@
-import { Alert02Icon, BookOpen01Icon, Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import {
+  Alert02Icon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  BookOpen01Icon,
+  Cancel01Icon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useMemo, useState } from "react"
+import { type ReactNode, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
-import { Book } from "~/components/bookshelf"
+import { Book, type BookHandle } from "~/components/bookshelf"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
 import {
@@ -31,28 +38,44 @@ import { useCoverGeometry, usePreflight } from "../queries"
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" })
 
-function buildBookPages(book: ColoringBook) {
-  return book.pages.map((page) => (
-    <div key={page.id} className="flex h-full flex-col items-center justify-between gap-2">
-      <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
-        {page.art_revision_id ? (
-          <img
-            src={revisionUrl(page.art_revision_id)}
-            alt={page.title || `Página ${page.index}`}
-            draggable={false}
-            className="pointer-events-none max-h-full max-w-full object-contain"
-          />
-        ) : (
-          <span className="text-xs text-muted-foreground">Página ainda sem ilustração</span>
+function buildBookPages(book: ColoringBook, singleSided: boolean): ReactNode[] {
+  const out: ReactNode[] = []
+  for (const page of book.pages) {
+    if (singleSided) {
+      out.push(
+        <div
+          key={`blank-${page.id}`}
+          className="flex h-full items-center justify-center p-6 text-center"
+        >
+          <span className="max-w-[20ch] text-[11px] text-[#9b9387]">
+            Verso em branco (evita vazamento ao colorir)
+          </span>
+        </div>,
+      )
+    }
+    out.push(
+      <div key={page.id} className="flex h-full flex-col items-center justify-between gap-2">
+        <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+          {page.art_revision_id ? (
+            <img
+              src={revisionUrl(page.art_revision_id)}
+              alt={page.title || `Página ${page.index}`}
+              draggable={false}
+              className="pointer-events-none max-h-full max-w-full object-contain"
+            />
+          ) : (
+            <span className="text-xs text-muted-foreground">Página ainda sem ilustração</span>
+          )}
+        </div>
+        {page.title && (
+          <p className="w-full truncate text-center font-serif text-xs text-[#6e6559]">
+            {page.title}
+          </p>
         )}
-      </div>
-      {page.title && (
-        <p className="w-full truncate text-center font-serif text-xs text-[#6e6559]">
-          {page.title}
-        </p>
-      )}
-    </div>
-  ))
+      </div>,
+    )
+  }
+  return out
 }
 
 export function ExportStage({ book }: { book: ColoringBook }) {
@@ -60,6 +83,8 @@ export function ExportStage({ book }: { book: ColoringBook }) {
   const geometry = useCoverGeometry(book.id)
   const preflight = usePreflight(book.id)
   const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [singleSided, setSingleSided] = useState(true)
+  const bookRef = useRef<BookHandle>(null)
 
   const g = geometry.data
   const donePages = book.pages.filter((p) => p.status === "done" && p.art_revision_id).length
@@ -73,9 +98,8 @@ export function ExportStage({ book }: { book: ColoringBook }) {
   const bookTitle = book.cover.title.trim() || book.title
   const coverImageUrl = book.cover.revision_id ? revisionUrl(book.cover.revision_id) : undefined
   const blurb =
-    book.synopsis.trim() ||
-    `${bookTitle} — ${donePages} páginas ilustradas prontas para impressão.`
-  const discretePages = useMemo(() => buildBookPages(book), [book])
+    book.synopsis.trim() || `${bookTitle} — ${donePages} páginas ilustradas prontas para impressão.`
+  const discretePages = useMemo(() => buildBookPages(book, singleSided), [book, singleSided])
 
   const checklist = [
     {
@@ -312,6 +336,8 @@ export function ExportStage({ book }: { book: ColoringBook }) {
             </Button>
           </div>
           <Book
+            key={singleSided ? "single" : "double"}
+            controlsRef={bookRef}
             cloth="#1c4a3e"
             foil="#f3ecdd"
             title={bookTitle}
@@ -342,6 +368,56 @@ export function ExportStage({ book }: { book: ColoringBook }) {
             }
             onClose={() => setLightboxOpen(false)}
           />
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/15 bg-black/55 px-3 py-2 text-white backdrop-blur-md"
+          >
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              onClick={() => bookRef.current?.showFrontCover()}
+            >
+              Capa
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              onClick={() => bookRef.current?.prev()}
+              className="gap-1"
+            >
+              <HugeiconsIcon icon={ArrowLeft01Icon} size={13} strokeWidth={2.2} aria-hidden />
+              Anterior
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              onClick={() => bookRef.current?.next()}
+              className="gap-1"
+            >
+              Próxima
+              <HugeiconsIcon icon={ArrowRight01Icon} size={13} strokeWidth={2.2} aria-hidden />
+            </Button>
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              onClick={() => bookRef.current?.showBackCover()}
+            >
+              Contracapa
+            </Button>
+            <span aria-hidden className="mx-1 h-4 w-px bg-white/25" />
+            <Button
+              type="button"
+              size="xs"
+              variant={singleSided ? "default" : "secondary"}
+              onClick={() => setSingleSided((v) => !v)}
+            >
+              {singleSided ? "Verso em branco: ativo" : "Verso em branco: desligado"}
+            </Button>
+          </div>
         </div>
       )}
     </div>

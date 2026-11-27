@@ -41,6 +41,15 @@
     "startTitle": "Começar um livro",
     "startBody": "Escolha o tipo, dê um título e avance pelas etapas de produção.",
     "empty": "Nenhuma publicação ainda.",
+    "filters": {
+      "aria": "Filtrar por categoria",
+      "all": "Todos",
+      "coloring": "Colorir",
+      "puzzles": "Passatempos",
+      "comics": "Quadrinhos",
+      "prose": "Livros de texto",
+      "empty": "Nenhuma publicação nesta categoria ainda."
+    },
     "deleteTitle": "Excluir \"{{title}}\"?",
     "deleteBody": "Isso apaga as páginas, a capa e os arquivos gerados. Essa ação não pode ser desfeita.",
     "deleted": "Publicação excluída",

@@ -163,7 +163,13 @@ class PublicationService:
         allowed = [s.value for s in self._kinds.descriptor(pub.kind).stages]
         if stage not in allowed:
             raise InvalidInputError(f"Etapa {stage!r} não existe para este Tipo")
-        return self._save(replace(pub, current_stage=stage, updated_at=utcnow()))
+        status = pub.status
+        if status is not PublicationStatus.ARCHIVED:
+            if stage == "export":
+                status = PublicationStatus.READY
+            elif stage != "briefing" and status is PublicationStatus.DRAFT:
+                status = PublicationStatus.IN_PROGRESS
+        return self._save(replace(pub, current_stage=stage, status=status, updated_at=utcnow()))
 
     def delete(self, ws: WorkspaceId, publication_id: str) -> None:
         pub = self.get(ws, publication_id)
