@@ -1,0 +1,308 @@
+"""Publication use cases. Talks to other contexts only through their application layer."""
+
+from collections import defaultdict
+from dataclasses import dataclass, replace
+from typing import Any
+
+from book_studio.assets.application.service import AssetService
+from book_studio.generation.application.service import JobService
+from book_studio.kinds.application.registry import KindRegistry
+from book_studio.publishing.domain.model import (
+    Block,
+    Page,
+    PageTree,
+    Publication,
+    PublicationStatus,
+    PublicationTree,
+    Section,
+    SectionRole,
+    SectionTree,
+    check_block_type,
+    check_language,
+    check_title,
+)
+from book_studio.publishing.domain.ports import PublicationRepository
+from book_studio.shared.clock import utcnow
+from book_studio.shared.errors import InvalidInputError, NotFoundError
+from book_studio.shared.ids import WorkspaceId, new_id
+from book_studio.shared.uow import UnitOfWork
+
+__all__ = [
+    "Block",
+    "Page",
+    "Publication",
+    "PublicationService",
+    "PublicationStatus",
+    "PublicationSummary",
+    "PublicationTree",
+    "Section",
+    "SectionRole",
+]
+
+_NOT_FOUND = "Publicação não encontrada"
+
+
+@dataclass(frozen=True, slots=True)
+class PublicationSummary:
+    publication: Publication
+    page_count: int
+
+
+class PublicationService:
+    def __init__(
+        self,
+        repo: PublicationRepository,
+        uow: UnitOfWork,
+        kinds: KindRegistry,
+        assets: AssetService,
+        jobs: JobService,
+    ) -> None:
+        self._repo = repo
+        self._uow = uow
+        self._kinds = kinds
+        self._assets = assets
+        self._jobs = jobs
+
+    # queries ----------------------------------------------------------------
+    def summaries(self, ws: WorkspaceId) -> list[PublicationSummary]:
+        pubs = self._repo.list_for_workspace(ws)
+        counts = self._repo.page_counts([p.id for p in pubs])
+        return [PublicationSummary(p, counts.get(p.id, 0)) for p in pubs]
+
+    def get(self, ws: WorkspaceId, publication_id: str) -> Publication:
+        pub = self._repo.get(ws, publication_id)
+        if pub is None:
+            raise NotFoundError(_NOT_FOUND)
+        return pub
+
+    def tree(self, ws: WorkspaceId, publication_id: str) -> PublicationTree:
+        pub = self.get(ws, publication_id)
+        sections = self._repo.list_sections(pub.id)
+        pages = self._repo.list_pages([s.id for s in sections])
+        blocks = self._repo.list_blocks([p.id for p in pages])
+        blocks_by_page: dict[str, list[Block]] = defaultdict(list)
+        for b in blocks:
+            blocks_by_page[b.page_id].append(b)
+        pages_by_section: dict[str, list[PageTree]] = defaultdict(list)
+        for p in pages:
+            pages_by_section[p.section_id].append(PageTree(p, blocks_by_page[p.id]))
+        return PublicationTree(pub, [SectionTree(s, pages_by_section[s.id]) for s in sections])
+
+    # publication commands ---------------------------------------------------
+    def create(
+        self,
+        ws: WorkspaceId,
+        kind: str,
+        title: str,
+        language: str = "pt-BR",
+        briefing: dict[str, Any] | None = None,
+    ) -> PublicationTree:
+        descriptor = self._kinds.descriptor(kind)
+        now = utcnow()
+        pub = Publication(
+            id=new_id(),
+            workspace_id=ws,
+            kind=kind,
+            title=check_title(title),
+            language=check_language(language),
+            status=PublicationStatus.DRAFT,
+            current_stage=descriptor.stages[0].value,
+            briefing=self._kinds.validate_briefing(kind, briefing) if briefing else None,
+            settings=self._kinds.default_settings(kind),
+            created_at=now,
+            updated_at=now,
+        )
+        self._repo.add(pub)
+        self._repo.add_section(
+            Section(new_id(), pub.id, kind, SectionRole.BODY, "Miolo", position=0)
+        )
+        self._uow.commit()
+        return self.tree(ws, pub.id)
+
+    def update(
+        self,
+        ws: WorkspaceId,
+        publication_id: str,
+        *,
+        title: str | None = None,
+        language: str | None = None,
+        status: PublicationStatus | None = None,
+    ) -> Publication:
+        pub = self.get(ws, publication_id)
+        pub = replace(
+            pub,
+            title=check_title(title) if title is not None else pub.title,
+            language=check_language(language) if language is not None else pub.language,
+            status=status or pub.status,
+            updated_at=utcnow(),
+        )
+        return self._save(pub)
+
+    def set_briefing(
+        self, ws: WorkspaceId, publication_id: str, data: dict[str, Any]
+    ) -> Publication:
+        pub = self.get(ws, publication_id)
+        briefing = self._kinds.validate_briefing(pub.kind, data)
+        return self._save(replace(pub, briefing=briefing, updated_at=utcnow()))
+
+    def set_settings(
+        self, ws: WorkspaceId, publication_id: str, data: dict[str, Any]
+    ) -> Publication:
+        pub = self.get(ws, publication_id)
+        settings = self._kinds.validate_settings(pub.kind, data)
+        return self._save(replace(pub, settings=settings, updated_at=utcnow()))
+
+    def set_stage(self, ws: WorkspaceId, publication_id: str, stage: str) -> Publication:
+        pub = self.get(ws, publication_id)
+        allowed = [s.value for s in self._kinds.descriptor(pub.kind).stages]
+        if stage not in allowed:
+            raise InvalidInputError(f"Etapa {stage!r} não existe para este Tipo")
+        return self._save(replace(pub, current_stage=stage, updated_at=utcnow()))
+
+    def delete(self, ws: WorkspaceId, publication_id: str) -> None:
+        pub = self.get(ws, publication_id)
+        self._jobs.cancel_for_publication(ws, pub.id)
+        blob_keys = self._assets.delete_for_publication(ws, pub.id)
+        self._repo.delete(pub.id)
+        self._uow.commit()
+        self._assets.purge_blobs(blob_keys)
+
+    # structure commands -----------------------------------------------------
+    def add_section(
+        self,
+        ws: WorkspaceId,
+        publication_id: str,
+        role: SectionRole,
+        title: str,
+        kind: str | None = None,
+    ) -> Section:
+        pub = self.get(ws, publication_id)
+        section_kind = kind or pub.kind
+        self._kinds.descriptor(section_kind)  # typed sections must use a known Kind (ADR-0020)
+        section = Section(
+            new_id(),
+            pub.id,
+            section_kind,
+            role,
+            check_title(title),
+            self._repo.next_section_position(pub.id),
+        )
+        self._repo.add_section(section)
+        self._touch(pub)
+        return section
+
+    def delete_section(self, ws: WorkspaceId, section_id: str) -> None:
+        section, pub = self._section(ws, section_id)
+        self._repo.delete_section(section.id)
+        self._touch(pub)
+
+    def add_page(
+        self,
+        ws: WorkspaceId,
+        section_id: str,
+        template: str | None = None,
+        data: dict[str, Any] | None = None,
+    ) -> Page:
+        section, pub = self._section(ws, section_id)
+        page = Page(
+            new_id(), section.id, self._repo.next_page_position(section.id), template, data or {}
+        )
+        self._repo.add_page(page)
+        self._touch(pub)
+        return page
+
+    def delete_page(self, ws: WorkspaceId, page_id: str) -> None:
+        page, pub = self._page(ws, page_id)
+        self._repo.delete_page(page.id)
+        self._touch(pub)
+
+    def add_block(
+        self,
+        ws: WorkspaceId,
+        page_id: str,
+        block_type: str,
+        data: dict[str, Any] | None = None,
+        revision_id: str | None = None,
+    ) -> Block:
+        page, pub = self._page(ws, page_id)
+        asset_id = self._asset_of(ws, pub, revision_id) if revision_id else None
+        block = Block(
+            new_id(),
+            page.id,
+            check_block_type(block_type),
+            self._repo.next_block_position(page.id),
+            data or {},
+            asset_id,
+            revision_id,
+        )
+        self._repo.add_block(block)
+        self._touch(pub)
+        return block
+
+    def update_block(
+        self,
+        ws: WorkspaceId,
+        block_id: str,
+        *,
+        data: dict[str, Any] | None = None,
+        revision_id: str | None = None,
+    ) -> Block:
+        block, pub = self._block(ws, block_id)
+        if revision_id is not None:
+            asset_id = self._asset_of(ws, pub, revision_id)
+            if block.asset_id is not None and asset_id != block.asset_id:
+                raise InvalidInputError("A revisão pertence a outro ativo")
+            block = replace(block, asset_id=asset_id, revision_id=revision_id)
+        if data is not None:
+            block = replace(block, data=data)
+        self._repo.update_block(block)
+        self._touch(pub)
+        return block
+
+    def delete_block(self, ws: WorkspaceId, block_id: str) -> None:
+        block, pub = self._block(ws, block_id)
+        self._repo.delete_block(block.id)
+        self._touch(pub)
+
+    # helpers ----------------------------------------------------------------
+    def _save(self, pub: Publication) -> Publication:
+        self._repo.update(pub)
+        self._uow.commit()
+        return pub
+
+    def _touch(self, pub: Publication) -> None:
+        self._save(replace(pub, updated_at=utcnow()))
+
+    def _asset_of(self, ws: WorkspaceId, pub: Publication, revision_id: str) -> str:
+        revision = self._assets.get_revision(ws, revision_id)
+        asset = self._assets.get_asset(ws, revision.asset_id)
+        if asset.publication_id not in (None, pub.id):
+            raise InvalidInputError("A revisão pertence a outra publicação")
+        return asset.id
+
+    def _section(self, ws: WorkspaceId, section_id: str) -> tuple[Section, Publication]:
+        section = self._repo.get_section(section_id)
+        pub = self._repo.get(ws, section.publication_id) if section else None
+        if section is None or pub is None:
+            raise NotFoundError("Seção não encontrada")
+        return section, pub
+
+    def _page(self, ws: WorkspaceId, page_id: str) -> tuple[Page, Publication]:
+        page = self._repo.get_page(page_id)
+        if page is None:
+            raise NotFoundError("Página não encontrada")
+        try:
+            _, pub = self._section(ws, page.section_id)
+        except NotFoundError as exc:
+            raise NotFoundError("Página não encontrada") from exc
+        return page, pub
+
+    def _block(self, ws: WorkspaceId, block_id: str) -> tuple[Block, Publication]:
+        block = self._repo.get_block(block_id)
+        if block is None:
+            raise NotFoundError("Bloco não encontrado")
+        try:
+            _, pub = self._page(ws, block.page_id)
+        except NotFoundError as exc:
+            raise NotFoundError("Bloco não encontrado") from exc
+        return block, pub

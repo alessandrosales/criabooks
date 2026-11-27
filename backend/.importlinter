@@ -1,0 +1,98 @@
+[importlinter]
+root_package = book_studio
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = Each context is layered: api/infrastructure -> application -> domain (ADR-0012)
+type = layers
+layers =
+    api : infrastructure
+    application
+    domain
+containers =
+    book_studio.assets
+    book_studio.generation
+    book_studio.identity
+    book_studio.kinds
+    book_studio.production
+    book_studio.publishing
+    book_studio.workspace
+
+[importlinter:contract:domain-pure]
+name = Domain layers do no I/O and know no framework
+type = forbidden
+source_modules =
+    book_studio.*.domain
+forbidden_modules =
+    sqlalchemy
+    fastapi
+    starlette
+    httpx
+    alembic
+allow_indirect_imports = True
+
+[importlinter:contract:publishing-boundary]
+name = publishing talks to other contexts only through their application layer
+type = forbidden
+source_modules = book_studio.publishing
+forbidden_modules =
+    book_studio.assets.domain
+    book_studio.assets.infrastructure
+    book_studio.generation.domain
+    book_studio.generation.infrastructure
+    book_studio.kinds.infrastructure
+    book_studio.workspace.domain
+    book_studio.workspace.infrastructure
+allow_indirect_imports = True
+
+[importlinter:contract:assets-is-a-leaf]
+name = assets depends on no other context
+type = forbidden
+source_modules = book_studio.assets
+forbidden_modules =
+    book_studio.publishing
+    book_studio.generation
+    book_studio.kinds
+    book_studio.identity
+    book_studio.production
+    book_studio.workspace
+allow_indirect_imports = True
+
+[importlinter:contract:generation-boundary]
+name = generation depends only on assets (and shared)
+type = forbidden
+source_modules =
+    book_studio.generation.domain
+    book_studio.generation.application
+    book_studio.generation.infrastructure
+forbidden_modules =
+    book_studio.publishing
+    book_studio.kinds
+    book_studio.identity
+    book_studio.production
+    book_studio.workspace
+allow_indirect_imports = True
+
+[importlinter:contract:kinds-boundary]
+name = kinds never reaches into publishing, production or infrastructure of others
+type = forbidden
+source_modules = book_studio.kinds
+forbidden_modules =
+    book_studio.publishing
+    book_studio.production
+    book_studio.assets.infrastructure
+    book_studio.generation.infrastructure
+allow_indirect_imports = True
+
+[importlinter:contract:shared-kernel]
+name = shared has no dependency on any context
+type = forbidden
+source_modules = book_studio.shared
+forbidden_modules =
+    book_studio.assets
+    book_studio.generation
+    book_studio.identity
+    book_studio.kinds
+    book_studio.production
+    book_studio.publishing
+    book_studio.workspace

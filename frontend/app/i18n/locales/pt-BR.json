@@ -1,0 +1,120 @@
+{
+  "app": {
+    "name": "Book Studio",
+    "nav": {
+      "library": "Biblioteca",
+      "system": "Sistema",
+      "title": "Navegação"
+    }
+  },
+  "common": {
+    "save": "Salvar",
+    "saving": "Salvando…",
+    "saved": "Salvo",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "back": "Voltar",
+    "loading": "Carregando…",
+    "retry": "Tentar de novo",
+    "error": "Algo deu errado",
+    "pages_one": "{{count}} página",
+    "pages_other": "{{count}} páginas",
+    "updated": "Atualizado em {{date}}"
+  },
+  "library": {
+    "title": "Biblioteca",
+    "subtitle": "Suas publicações, de todos os Tipos.",
+    "new": "Nova publicação",
+    "empty": "Nenhuma publicação ainda.",
+    "emptyHint": "Escolha um Tipo (livro de colorir, caça-palavras, cruzadas…) para começar.",
+    "deleteTitle": "Excluir \"{{title}}\"?",
+    "deleteBody": "A publicação, as páginas e os arquivos gerados serão apagados. Isso não pode ser desfeito.",
+    "deleted": "Publicação excluída"
+  },
+  "create": {
+    "title": "Nova publicação",
+    "kind": "Tipo",
+    "name": "Título",
+    "namePlaceholder": "Ex.: Animais da Floresta",
+    "language": "Idioma do conteúdo",
+    "languageHint": "Código como pt-BR, en, es.",
+    "submit": "Criar e ir para o briefing",
+    "pickKind": "Escolha um Tipo.",
+    "languages": {
+      "pt-BR": "Português (Brasil)",
+      "pt-PT": "Português (Portugal)",
+      "en": "Inglês",
+      "es": "Espanhol",
+      "fr": "Francês",
+      "it": "Italiano",
+      "de": "Alemão",
+      "ja": "Japonês"
+    },
+    "kindHint": "O Tipo define o briefing, as etapas e os padrões de produção.",
+    "details": "Dados da publicação"
+  },
+  "status": {
+    "draft": "Rascunho",
+    "in_progress": "Em produção",
+    "ready": "Pronta",
+    "archived": "Arquivada"
+  },
+  "stages": {
+    "briefing": "Briefing",
+    "identity": "Identidade",
+    "outline": "Roteiro",
+    "pages": "Páginas",
+    "cover": "Capa",
+    "review": "Revisão",
+    "export": "Exportação",
+    "comingTitle": "Etapa em construção",
+    "comingBody": "A etapa {{stage}} chega na fase {{phase}} do roadmap. O modelo de dados já está pronto para ela.",
+    "nav": "Etapas"
+  },
+  "briefing": {
+    "title": "Briefing",
+    "description": "A intenção do livro. Os campos vêm do Tipo da publicação.",
+    "settingsTitle": "Configurações técnicas",
+    "settingsDescription": "Formato, grade, seed e outras opções de produção.",
+    "saved": "Briefing salvo",
+    "settingsSaved": "Configurações salvas",
+    "invalid": "Revise os campos destacados.",
+    "unsupported": "Este Tipo ainda não tem campos de briefing."
+  },
+  "form": {
+    "listHint": "Um item por linha.",
+    "nullableHint": "Deixe vazio para automático.",
+    "required": "obrigatório"
+  },
+  "jobs": {
+    "title": "Atividade",
+    "empty": "Nenhum job ainda.",
+    "pause": "Pausar",
+    "resume": "Continuar",
+    "cancel": "Cancelar",
+    "pausing": "pausando…",
+    "cancelling": "cancelando…",
+    "status": {
+      "queued": "Na fila",
+      "running": "Rodando",
+      "paused": "Pausado",
+      "succeeded": "Concluído",
+      "failed": "Falhou",
+      "cancelled": "Cancelado"
+    }
+  },
+  "system": {
+    "title": "Sistema",
+    "subtitle": "Saúde da API, Tipos registrados e o job de diagnóstico.",
+    "api": "API",
+    "apiOk": "No ar",
+    "apiDown": "Fora do ar",
+    "kinds": "Tipos registrados",
+    "diagnostics": "Job de diagnóstico",
+    "diagnosticsHint": "Roda N passos no worker. Serve para testar progresso, pausa, cancelamento e o SSE. Requer o worker rodando (make dev).",
+    "steps": "Passos",
+    "delay": "Atraso por passo (ms)",
+    "run": "Rodar diagnóstico",
+    "queued": "Job enfileirado"
+  }
+}
