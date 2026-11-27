@@ -355,7 +355,7 @@
       "lightboxTitle": "Visualização do livro",
       "lightboxHint": "Clique ou arraste a capa para abrir e folhear as páginas do livro.",
       "viewBook": "Ver livro",
-      "lightboxDragHint": "Arraste os cantos das páginas ou use as setas ← → para folhear. Esc para fechar.",
+      "lightboxDragHint": "Arraste os cantos das páginas ou use as setas ← → para folhear.",
       "closeLightbox": "Fechar",
       "files": "Arquivos",
       "filesHint": "Cada exportação fica salva no histórico abaixo.",

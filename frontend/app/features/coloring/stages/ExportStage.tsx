@@ -349,6 +349,7 @@ export function ExportStage({ book }: { book: ColoringBook }) {
             paperClass="bg-white text-[#221e19]"
             pages={discretePages}
             autoOpen
+            closeOnOutsideClick={false}
             front={
               <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                 <p className="font-mono text-[10px] tracking-[0.18em] text-[#8a8072] uppercase">
@@ -366,7 +367,6 @@ export function ExportStage({ book }: { book: ColoringBook }) {
                 <p className="max-w-xs text-xs leading-relaxed text-[#6e6559]">{blurb}</p>
               </div>
             }
-            onClose={() => setLightboxOpen(false)}
           />
           <div
             onPointerDown={(e) => e.stopPropagation()}

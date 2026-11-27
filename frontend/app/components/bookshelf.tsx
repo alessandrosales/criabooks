@@ -221,6 +221,7 @@ export function Book({
   runningHead,
   coverImage,
   autoOpen = true,
+  closeOnOutsideClick = true,
   paperClass,
   pages: discretePages,
   controlsRef,
@@ -244,6 +245,8 @@ export function Book({
   coverImage?: string;
   /** Whether the front cover swings open automatically after mount. */
   autoOpen?: boolean;
+  /** Whether clicking outside the book or pressing Esc closes/shelves it. */
+  closeOnOutsideClick?: boolean;
   /** Optional Tailwind classes overriding the default sepia paper background/text. */
   paperClass?: string;
   /** Optional discrete pages (e.g. illustrated book pages) instead of CSS multi-column text flow. */
@@ -640,7 +643,7 @@ export function Book({
       if (e.target instanceof Element && e.target.closest("input, textarea")) return;
       if (e.key === "ArrowRight") flipRef.current("next");
       if (e.key === "ArrowLeft") flipRef.current("prev");
-      if (e.key === "Escape") flipRef.current("close");
+      if (e.key === "Escape" && closeOnOutsideClick) flipRef.current("close");
     };
     // Setting the book down: a click anywhere off the book shuts it (links and controls keep their jobs).
     const onDown = (e: PointerEvent) => {
@@ -651,12 +654,12 @@ export function Book({
       flipRef.current("shelve");
     };
     window.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
+    if (closeOnOutsideClick) document.addEventListener("pointerdown", onDown);
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
+      if (closeOnOutsideClick) document.removeEventListener("pointerdown", onDown);
     };
-  }, []);
+  }, [closeOnOutsideClick]);
 
   /* ───────────── Pointer: one grab at a time ───────────── */
 
