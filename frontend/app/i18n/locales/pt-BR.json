@@ -2,10 +2,19 @@
   "app": {
     "name": "Book Studio",
     "nav": {
+      "title": "Navegação",
       "library": "Biblioteca",
       "system": "Sistema",
-      "title": "Navegação"
+      "settings": "Configurações",
+      "open": "Abrir menu"
     }
+  },
+  "workspace": {
+    "studio": "Estúdio",
+    "activeBook": "Livro atual",
+    "backToHub": "Voltar às ações da etapa",
+    "openWork": "Abrir editor",
+    "stepOf": "Etapa {{step}} de {{total}}"
   },
   "common": {
     "save": "Salvar",
@@ -19,17 +28,30 @@
     "error": "Algo deu errado",
     "pages_one": "{{count}} página",
     "pages_other": "{{count}} páginas",
-    "updated": "Atualizado em {{date}}"
+    "updated": "Atualizado em {{date}}",
+    "updatedShort": "Editado em {{date}}"
   },
   "library": {
-    "title": "Biblioteca",
-    "subtitle": "Suas publicações, de todos os Tipos.",
-    "new": "Nova publicação",
+    "title": "Seus livros",
+    "subtitle": "Gerencie suas publicações e acompanhe cada etapa até o PDF final.",
+    "count_one": "{{count}} publicação",
+    "count_other": "{{count}} publicações",
+    "new": "Novo livro",
+    "open": "Abrir",
+    "startTitle": "Começar um livro",
+    "startBody": "Escolha o tipo, dê um título e avance pelas etapas de produção.",
     "empty": "Nenhuma publicação ainda.",
-    "emptyHint": "Escolha um Tipo (livro de colorir, caça-palavras, cruzadas…) para começar.",
     "deleteTitle": "Excluir \"{{title}}\"?",
-    "deleteBody": "A publicação, as páginas e os arquivos gerados serão apagados. Isso não pode ser desfeito.",
-    "deleted": "Publicação excluída"
+    "deleteBody": "Isso apaga as páginas, a capa e os arquivos gerados. Essa ação não pode ser desfeita.",
+    "deleted": "Publicação excluída",
+    "recent": {
+      "continue": "Continuar",
+      "continueBody_one": "{{count}} página pronta até agora.",
+      "continueBody_other": "{{count}} páginas prontas até agora.",
+      "nextStep": "Próxima etapa",
+      "nextBody": "Etapa atual de \"{{title}}\".",
+      "open": "Ir para a etapa"
+    }
   },
   "create": {
     "title": "Nova publicação",
@@ -38,8 +60,8 @@
     "namePlaceholder": "Ex.: Animais da Floresta",
     "language": "Idioma do conteúdo",
     "languageHint": "Código como pt-BR, en, es.",
-    "submit": "Criar e ir para o briefing",
-    "pickKind": "Escolha um Tipo.",
+    "submit": "Criar e abrir o briefing",
+    "pickKind": "Escolha um tipo para continuar.",
     "languages": {
       "pt-BR": "Português (Brasil)",
       "pt-PT": "Português (Portugal)",
@@ -50,8 +72,16 @@
       "de": "Alemão",
       "ja": "Japonês"
     },
-    "kindHint": "O Tipo define o briefing, as etapas e os padrões de produção.",
-    "details": "Dados da publicação"
+    "kindHint": "O tipo define o briefing, as etapas e os padrões de produção.",
+    "details": "Título e idioma",
+    "step": "Passo {{step}} de {{total}}",
+    "lede1": "Escolha o tipo de publicação. Você pode mudar o título depois, mas o tipo fica fixo.",
+    "lede2": "Defina o título e o idioma do conteúdo. A interface continua em português.",
+    "next": "Continuar",
+    "back": "Trocar o tipo",
+    "detailsHint": "O título aparece na capa e na folha de rosto e pode ser alterado depois.",
+    "stages_one": "{{count}} etapa até o PDF",
+    "stages_other": "{{count}} etapas até o PDF"
   },
   "status": {
     "draft": "Rascunho",
@@ -61,30 +91,51 @@
   },
   "stages": {
     "briefing": "Briefing",
-    "identity": "Identidade",
+    "identity": "Guia da história",
     "outline": "Roteiro",
     "pages": "Páginas",
     "cover": "Capa",
     "review": "Revisão",
     "export": "Exportação",
     "comingTitle": "Etapa em construção",
-    "comingBody": "A etapa {{stage}} chega na fase {{phase}} do roadmap. O modelo de dados já está pronto para ela.",
+    "comingBody": "A etapa {{stage}} entra na fase {{phase}} do roadmap.",
     "nav": "Etapas"
   },
   "briefing": {
     "title": "Briefing",
-    "description": "A intenção do livro. Os campos vêm do Tipo da publicação.",
+    "description": "Descreva a ideia do livro. Os campos mudam conforme o tipo escolhido.",
     "settingsTitle": "Configurações técnicas",
-    "settingsDescription": "Formato, grade, seed e outras opções de produção.",
+    "settingsDescription": "Formato, grade, seed e opções de produção.",
     "saved": "Briefing salvo",
     "settingsSaved": "Configurações salvas",
     "invalid": "Revise os campos destacados.",
-    "unsupported": "Este Tipo ainda não tem campos de briefing."
+    "unsupported": "Este tipo ainda não tem campos de briefing.",
+    "hub": {
+      "title": "Briefing do livro",
+      "lede": "As próximas etapas usam o briefing salvo como base para texto e ilustração.",
+      "fillTitle": "Preencha a ideia do livro",
+      "fillBody": "Tema, público e número de páginas. Os campos mudam conforme o tipo.",
+      "fillAction": "Preencher o briefing",
+      "doneTitle": "Briefing salvo",
+      "doneBody": "Você pode revisar quando quiser. As próximas gerações usam a versão atual.",
+      "doneAction": "Revisar",
+      "settingsBody": "Formato, papel, legendas, capa e provedor de IA. Os padrões já funcionam para começar.",
+      "settingsAction": "Ajustar",
+      "nextTitle": "Seguir para {{stage}}",
+      "nextBody": "Com o briefing pronto, você já pode gerar a próxima etapa.",
+      "nextLocked": "Salve o briefing para liberar a próxima etapa.",
+      "nextAction": "Ir para {{stage}}"
+    }
   },
   "form": {
     "listHint": "Um item por linha.",
-    "nullableHint": "Deixe vazio para automático.",
-    "required": "obrigatório"
+    "nullableHint": "Deixe vazio para usar o padrão automático.",
+    "required": "obrigatório",
+    "suggest": "Sugerir",
+    "suggestAll": "Sugerir tudo com IA",
+    "suggesting": "Gerando…",
+    "suggested": "Sugestão aplicada",
+    "suggestHint": "Use a IA para sugerir um campo específico ou preencher o briefing inteiro."
   },
   "jobs": {
     "title": "Atividade",
@@ -105,16 +156,513 @@
   },
   "system": {
     "title": "Sistema",
-    "subtitle": "Saúde da API, Tipos registrados e o job de diagnóstico.",
+    "subtitle": "Status da API, tipos de publicação disponíveis e job de teste para o worker.",
     "api": "API",
     "apiOk": "No ar",
     "apiDown": "Fora do ar",
     "kinds": "Tipos registrados",
     "diagnostics": "Job de diagnóstico",
-    "diagnosticsHint": "Roda N passos no worker. Serve para testar progresso, pausa, cancelamento e o SSE. Requer o worker rodando (make dev).",
+    "diagnosticsHint": "Roda N passos no worker para testar progresso, pausa, cancelamento e SSE. Requer o worker rodando (make dev).",
     "steps": "Passos",
     "delay": "Atraso por passo (ms)",
     "run": "Rodar diagnóstico",
     "queued": "Job enfileirado"
+  },
+  "settings": {
+    "title": "Configurações",
+    "subtitle": "Gerencie os provedores usados para gerar textos e imagens.",
+    "providers": "Provedores",
+    "providersHint": "As chaves de API são lidas das variáveis de ambiente do backend (.env).",
+    "ready": "Pronto",
+    "notReady": "Indisponível",
+    "codex": {
+      "title": "Conta ChatGPT",
+      "hint": "Usa sua assinatura do ChatGPT para gerar imagens e textos sem chave de API. Uso pessoal.",
+      "connected": "Conectada",
+      "disconnected": "Desconectada",
+      "login": "Conectar ChatGPT",
+      "logout": "Desconectar",
+      "step1": "1. Abra a página de autorização da OpenAI:",
+      "open": "Abrir página de login",
+      "step2": "2. Digite este código:",
+      "waiting": "Aguardando a autorização… esta tela atualiza sozinha."
+    }
+  },
+  "coloring": {
+    "status": {
+      "pending": "Pendente",
+      "generating": "Gerando",
+      "done": "Pronta",
+      "error": "Erro",
+      "empty": "Sem sheet",
+      "ready": "Pronto"
+    },
+    "layouts": {
+      "single_full": "página inteira",
+      "single_caption": "com legenda",
+      "manga_action": "painéis de mangá",
+      "manhwa_editorial": "painéis de manhwa",
+      "kawaii_stickers": "adesivos kawaii",
+      "adult_medallion": "medalhão adulto"
+    },
+    "autopilot": {
+      "title": "Piloto automático",
+      "hint": "Gera as páginas, a capa e o PDF em sequência. Você pode pausar e retomar em Atividade.",
+      "locked": "Defina os personagens, gere os character sheets e conclua o roteiro para liberar a geração do livro inteiro.",
+      "idle": "Nada gerado ainda",
+      "progress": "{{done}} de {{total}} páginas",
+      "full": "Gerar o livro inteiro",
+      "resume": "Continuar de onde parou",
+      "scriptOnly": "Só o roteiro"
+    },
+    "anchor": {
+      "title": "Âncora de estilo",
+      "hint": "Primeira imagem do livro, usada como referência de traço e detalhe para as demais páginas.",
+      "empty": "Ainda sem âncora",
+      "preset": "Preset: {{preset}} · layout {{layout}}",
+      "generate": "Gerar âncora",
+      "regenerate": "Gerar de novo",
+      "upload": "Enviar imagem",
+      "clear": "Remover"
+    },
+    "bible": {
+      "title": "Conceito e regras",
+      "hint": "Mundo, tom, elenco e estrutura gerados a partir do briefing.",
+      "generate": "Gerar conceito",
+      "regenerate": "Gerar de novo",
+      "empty": "Ainda sem conceito definido. Ele é opcional, mas ajuda a manter o roteiro coeso.",
+      "locked": "Travado",
+      "tone": "Tom",
+      "moral": "Mensagem",
+      "world": "Regras do mundo",
+      "cast": "Elenco",
+      "lock": "Travar conceito",
+      "unlock": "Destravar",
+      "clear": "Apagar",
+      "lockHint": "Com o conceito travado, o roteiro usa exatamente este elenco e estas regras."
+    },
+    "cast": {
+      "title": "Elenco",
+      "hint": "Cada personagem recebe uma descrição detalhada e um character sheet.",
+      "empty": "Nenhum personagem ainda. O roteiro cria o elenco, ou você pode adicionar abaixo.",
+      "name": "Nome",
+      "description": "Descrição",
+      "add": "Adicionar",
+      "noSheet": "Sem character sheet",
+      "makeSheet": "Gerar sheet",
+      "redoSheet": "Refazer sheet",
+      "reference": "Enviar referência",
+      "hasReference": "Com imagem de referência."
+    },
+    "outline": {
+      "title": "Roteiro",
+      "hint": "Cada página tem uma cena (prompt), uma legenda e os personagens que aparecem nela.",
+      "write": "Escrever o roteiro",
+      "rewrite": "Reescrever o roteiro",
+      "writeAi": "Gerar com IA",
+      "rewriteAi": "Regerar com IA",
+      "modeEditor": "Editor de roteiro",
+      "modeCards": "Cartões por página",
+      "insertPage": "Nova página",
+      "saveScript": "Salvar roteiro",
+      "saved_one": "Roteiro salvo ({{count}} página)",
+      "saved_other": "Roteiro salvo ({{count}} páginas)",
+      "editorEmptyError": "Escreva ao menos uma cena antes de salvar o roteiro.",
+      "editorPlaceholder": "Comece escrevendo seu roteiro aqui… Use Título (H2) para abrir cada página, parágrafos para descrever a cena e Citação para a legenda.",
+      "editorGuide": "Dica: cada Título (H2) vira uma nova página, os parágrafos definem a cena e a Citação vira a legenda da página.",
+      "toolbar": {
+        "heading": "Título de página (H2)",
+        "caption": "Legenda",
+        "bold": "Negrito",
+        "italic": "Itálico",
+        "list": "Lista",
+        "undo": "Desfazer",
+        "redo": "Refazer"
+      },
+      "needBriefing": "Salve o briefing antes de escrever o roteiro.",
+      "addPage": "Adicionar página",
+      "page": "Página {{index}}",
+      "pageTitle": "Título",
+      "scene": "Cena (prompt)",
+      "caption": "Legenda",
+      "cast": "Personagens na página"
+    },
+    "pages": {
+      "title": "Páginas",
+      "summary": "{{done}} de {{total}} ilustradas.",
+      "generatePending": "Gerar pendentes ({{count}})",
+      "empty": "Escreva o roteiro primeiro.",
+      "untitled": "Sem título",
+      "noArt": "Ainda sem ilustração",
+      "line": "Traço principal: {{mm}} mm",
+      "generate": "Gerar",
+      "regenerate": "Gerar de novo",
+      "more": "Mais",
+      "thicken": "Engrossar traço",
+      "reprocess": "Reprocessar do original",
+      "useAsAnchor": "Usar como âncora de estilo",
+      "bestOf3": "Gerar 3 e escolher a melhor"
+    },
+    "cover": {
+      "title": "Capa",
+      "hint": "Usa o estilo, os personagens e os eventos da história.",
+      "bookTitle": "Título na capa",
+      "direction": "Direção de arte",
+      "directionHint": "Se ficar vazio, a capa resume a história toda. O botão de título e sinopse sugere uma direção com base no livro pronto.",
+      "generate": "Gerar capa",
+      "regenerate": "Gerar de novo",
+      "finishing": "Gerar título, sinopse e direção",
+      "saveFirst": "Salve as alterações antes de gerar.",
+      "empty": "Ainda sem capa"
+    },
+    "review": {
+      "startReview": "Iniciar revisão",
+      "closeReview": "Fechar revisão",
+      "pageOk": "Revisão ok",
+      "pageIssues_one": "{{count}} ajuste",
+      "pageIssues_other": "{{count}} ajustes",
+      "inlineOk": "Todas as páginas e checagens de impressão passaram na revisão.",
+      "inlineIssues_one": "{{count}} ponto encontrado na revisão — veja os alertas nas páginas abaixo.",
+      "inlineIssues_other": "{{count}} pontos encontrados na revisão — veja os alertas nas páginas abaixo.",
+      "preflight": "Checagem para impressão",
+      "preflightSummary": "{{profile}} · {{pages}} páginas impressas · margem interna {{gutter}} mm",
+      "recheck": "Checar de novo",
+      "blocking": "{{count}} pendência(s) antes de imprimir",
+      "ready": "Pronto para exportar.",
+      "lines": "Traço",
+      "linesStandard": "Padrão {{label}}: {{min}} a {{max}} mm",
+      "redoOff": "Refazer fora do padrão ({{count}})",
+      "linesOk": "Todas as páginas medidas estão no padrão.",
+      "reading": "Leitura",
+      "readingStandard": "{{age}}: até {{words}} palavras por legenda, fonte mínima {{pt}} pt",
+      "readingOk": "Legendas dentro do padrão do público."
+    },
+    "export": {
+      "checklistTitle": "Antes de exportar",
+      "checklistHint": "Confira o que já está pronto para gerar os arquivos finais.",
+      "checkPages": "Páginas ilustradas ({{done}}/{{total}})",
+      "checkCoverOk": "Capa ilustrada pronta",
+      "checkCoverMissing": "Capa ainda não gerada",
+      "lightboxTitle": "Visualização do livro",
+      "lightboxHint": "Clique ou arraste a capa para abrir e folhear as páginas do livro.",
+      "viewBook": "Ver livro",
+      "lightboxDragHint": "Arraste os cantos das páginas ou use as setas ← → para folhear. Esc para fechar.",
+      "closeLightbox": "Fechar",
+      "files": "Arquivos",
+      "filesHint": "Cada exportação fica salva no histórico abaixo.",
+      "preview": "Gerar PDF de leitura",
+      "interior": "Miolo para gráfica",
+      "cover": "Capa completa (wrap)",
+      "interiorPdfx": "Miolo PDF/X",
+      "coverPdfx": "Capa PDF/X",
+      "strictHint": "O miolo para gráfica exige a checagem sem pendências; o PDF de leitura sai a qualquer momento.",
+      "geometry": "Geometria da capa",
+      "pages": "Páginas",
+      "spine": "Lombada",
+      "bleed": "Sangria",
+      "wrap": "Capa aberta",
+      "yes": "Disponível",
+      "noGs": "Instale o Ghostscript",
+      "history": "Histórico de exportações",
+      "none": "Nenhum arquivo exportado ainda.",
+      "download": "Baixar"
+    },
+    "hub": {
+      "nextMove": "Próximo passo",
+      "has": "Pronta",
+      "optional": "Opcional",
+      "see": "Ver",
+      "manageCast": "Editar elenco",
+      "castCount": "{{count}} personagens, {{sheets}} com sheet",
+      "castBody": "Cada personagem tem uma descrição e um character sheet usado como referência nas páginas.",
+      "goIdentity": "Ir para o guia da história",
+      "goOutline": "Ir para o roteiro",
+      "goPages": "Ir para as páginas",
+      "goCover": "Ir para a capa",
+      "goReview": "Ir para a revisão",
+      "goExport": "Ir para a exportação",
+      "identity": {
+        "title": "Guia da história",
+        "lede": "Defina o conceito, o estilo visual, o elenco e o roteiro antes de gerar o livro.",
+        "anchorTitle": "Defina o estilo do livro",
+        "castTitle_one": "Falta o sheet de {{count}} personagem",
+        "castTitle_other": "Faltam os sheets de {{count}} personagens",
+        "castAction": "Gerar os sheets que faltam",
+        "readyTitle": "Guia da história pronto",
+        "readyBody": "Estilo, elenco e roteiro definidos. Agora você pode gerar o livro inteiro ou avançar página a página."
+      },
+      "outline": {
+        "title": "Roteiro",
+        "lede": "Defina a cena, a legenda e os personagens de cada página.",
+        "writeTitle": "Escreva o roteiro",
+        "writeBody": "A IA gera título, elenco e a cena de cada página a partir do briefing.",
+        "readyTitle_one": "Roteiro com {{count}} página",
+        "readyTitle_other": "Roteiro com {{count}} páginas",
+        "readyBody": "Confira as cenas abaixo antes de ilustrar.",
+        "editTitle": "Editar as cenas",
+        "rewriteBody": "Gera tudo de novo e substitui as cenas editadas à mão."
+      },
+      "pages": {
+        "title": "Páginas",
+        "lede": "As ilustrações seguem a âncora de estilo e os sheets do elenco.",
+        "pendingTitle_one": "{{count}} página para ilustrar",
+        "pendingTitle_other": "{{count}} páginas para ilustrar",
+        "pendingBody": "Gera uma por vez no worker. Acompanhe o progresso na coluna Atividade.",
+        "doneTitle": "Todas as páginas ilustradas",
+        "gridTitle": "Ver as páginas",
+        "gridBody": "Gere de novo, engrosse o traço ou use uma página como âncora.",
+        "linesBody": "Páginas com traço fino ou áreas pequenas demais aparecem na revisão."
+      },
+      "cover": {
+        "title": "Capa",
+        "lede": "Usa o estilo, os personagens e os eventos das páginas, com o título desenhado na arte.",
+        "makeTitle": "Gere a capa",
+        "readyTitle": "Capa pronta",
+        "textTitle": "Título e sinopse",
+        "textBody": "A IA lê o livro pronto e sugere título, sinopse e direção de arte.",
+        "directionBody": "Descreva o que a capa deve mostrar, ou deixe em branco."
+      },
+      "review": {
+        "title": "Revisão",
+        "lede": "Confira o perfil de impressão, a espessura do traço e as legendas antes de exportar.",
+        "blockedTitle_one": "{{count}} pendência antes de imprimir",
+        "blockedTitle_other": "{{count}} pendências antes de imprimir",
+        "readyTitle": "Pronto para exportar",
+        "body": "Veja a lista completa abaixo.",
+        "linesBody": "Espessura do traço e áreas pequenas demais para colorir.",
+        "readingBody": "Tamanho das legendas e da fonte para a idade do leitor."
+      },
+      "export": {
+        "title": "Exportação",
+        "lede": "Cada arquivo gerado fica salvo no histórico com data e tamanho.",
+        "previewTitle": "PDF para ler com a capa",
+        "previewBody": "Pode ser gerado mesmo com pendências, para conferir o livro inteiro.",
+        "make": "Gerar",
+        "interiorBody": "Apenas o miolo, sem capa, no formato exigido pela gráfica. Requer a checagem limpa.",
+        "coverBody": "Contracapa, lombada e capa em uma folha, com sangria.",
+        "historyBody": "Todos os PDFs gerados deste livro."
+      }
+    }
+  },
+  "puzzles": {
+    "jobQueued": "Job enviado para a fila",
+    "sections": {
+      "title": "Seções da publicação",
+      "namePlaceholder": "Nome da seção (opcional)",
+      "add": "Adicionar seção"
+    },
+    "fields": {
+      "theme": "Tema",
+      "words": "Palavras (uma por linha)",
+      "seed": "Seed da grade",
+      "clues": "Pistas (máx. 36 caracteres)"
+    },
+    "preview": {
+      "interactive": "Grade interativa",
+      "printPage": "Página impressa",
+      "showAnswer": "Mostrar gabarito",
+      "hideAnswer": "Ocultar gabarito",
+      "notGenerated": "Grade ainda não gerada."
+    },
+    "outline": {
+      "build": "Montar roteiro com IA",
+      "rebuild": "Refazer roteiro",
+      "offlineTitle": "Roteiro com dicionário local",
+      "offlineBody": "Cria as listas temáticas usando o dicionário embutido em português, sem chamar a IA.",
+      "buildOffline": "Montar sem IA",
+      "listTitle": "Puzzles planejados",
+      "addPage": "Adicionar puzzle",
+      "empty": "Nenhum puzzle planejado ainda. Monte o roteiro acima para começar."
+    },
+    "pages": {
+      "generateAll": "Gerar pendentes",
+      "summary": "{{done}} de {{total}} puzzles gerados.",
+      "regenerateAllTitle": "Refazer todas as grades",
+      "regenerateAllBody": "Recalcula todas as grades com as configurações atuais e atualiza o gabarito.",
+      "regenerateAll": "Refazer tudo",
+      "editorTitle": "Pré-visualização e edição",
+      "list": "Puzzles",
+      "applySeed": "Aplicar seed",
+      "updateWords": "Salvar palavras e refazer grade",
+      "saveClues": "Salvar pistas",
+      "regenerated": "Grade atualizada"
+    },
+    "review": {
+      "title": "Validação das grades",
+      "valid": "Válido",
+      "issuesCount_one": "{{count}} pendência",
+      "issuesCount_other": "{{count}} pendências"
+    },
+    "export": {
+      "withKey": "Exportar PDF com gabarito",
+      "withoutKeyTitle": "PDF apenas com os puzzles",
+      "withoutKeyBody": "Exporta o miolo sem a seção de gabarito no final.",
+      "withoutKey": "Exportar sem gabarito"
+    },
+    "hub": {
+      "outline": {
+        "title": "Roteiro dos puzzles",
+        "lede": "Organize os temas e as listas de palavras de cada puzzle antes de montar as grades.",
+        "emptyTitle": "Monte o roteiro dos puzzles",
+        "readyTitle_one": "{{count}} puzzle no roteiro",
+        "readyTitle_other": "{{count}} puzzles no roteiro",
+        "body": "Cria {{count}} puzzles distribuídos entre os temas do briefing."
+      },
+      "pages": {
+        "title": "Grades e gabaritos",
+        "lede": "Gere as grades com seed reproduzível, confira o gabarito e edite palavras ou pistas.",
+        "pendingTitle_one": "{{count}} puzzle para gerar",
+        "pendingTitle_other": "{{count}} puzzles para gerar",
+        "doneTitle": "Todas as grades prontas"
+      },
+      "cover": {
+        "title": "Capa",
+        "lede": "A capa é opcional para livros de passatempos. Você pode avançar direto para a revisão.",
+        "cardTitle": "Seguir para a revisão",
+        "cardBody": "Confira se todas as grades passaram nas validações antes de exportar o PDF."
+      },
+      "review": {
+        "title": "Revisão",
+        "lede": "Verifique ocorrências exatas, palavras bloqueadas e pistas antes de exportar.",
+        "readyTitle": "Pronto para exportar",
+        "pendingTitle_one": "{{count}} pendência encontrada",
+        "pendingTitle_other": "{{count}} pendências encontradas",
+        "body": "{{done}} de {{total}} puzzles gerados, {{issues}} alertas de validação."
+      },
+      "export": {
+        "title": "Exportação",
+        "lede": "Gere o PDF pronto para impressão com os puzzles e a seção de gabarito no final.",
+        "cardTitle": "PDF completo com gabarito",
+        "cardBody": "Inclui folha de rosto, todos os puzzles gerados e a seção de gabarito."
+      }
+    }
+  },
+  "comics": {
+    "fields": {
+      "layout": "Grade de painéis",
+      "panel": "Painel {{index}}",
+      "promptPlaceholder": "Descrição visual do painel",
+      "balloonPlaceholder": "Texto do balão de fala"
+    },
+    "identity": {
+      "body": "Leitura {{direction}} · {{cast}} personagem(ns) no elenco."
+    },
+    "outline": {
+      "body": "Decupe o roteiro em páginas, painéis, balões de fala e onomatopeias (SFX).",
+      "offlineTitle": "Estrutura rápida sem IA",
+      "offlineBody": "Cria as páginas com a grade padrão para você preencher os painéis manualmente.",
+      "buildTemplate": "Criar estrutura",
+      "saveAndCompose": "Salvar e compor página"
+    },
+    "pages": {
+      "pendingTitle_one": "{{count}} página para compor",
+      "pendingTitle_other": "{{count}} páginas para compor",
+      "composeAll": "Compor pendentes",
+      "storyboardTitle": "Prévia de grade e balões",
+      "storyboardBody": "Monta todas as páginas com grade, retícula e balões sem chamar a IA de imagem.",
+      "composeStoryboard": "Compor storyboard"
+    },
+    "cover": {
+      "body": "Você pode seguir para a revisão de leitura e depois exportar em PDF, EPUB FXL ou tiras Webtoon."
+    },
+    "review": {
+      "title": "Revisão de quadrinhos",
+      "body": "Direção de leitura {{direction}} · {{ready}} de {{total}} páginas prontas."
+    },
+    "export": {
+      "epubTitle": "Exportar EPUB FXL e PDF",
+      "epubBody": "Gera EPUB 3 de layout fixo com direção de leitura configurada, ou PDF para impressão.",
+      "epubAction": "Exportar EPUB FXL",
+      "pdfAction": "Exportar PDF",
+      "webtoonTitle": "Exportar tiras Webtoon (.zip)",
+      "webtoonBody": "Fatia a tira vertical automaticamente em blocos de até 1280 px prontos para WEBTOON Canvas e Tapas.",
+      "webtoonAction": "Exportar Webtoon (.zip)"
+    },
+    "hub": {
+      "identity": {
+        "title": "Identidade visual",
+        "lede": "Defina a âncora de estilo e os personagens antes de decupar o roteiro."
+      },
+      "outline": {
+        "title": "Roteiro e painéis",
+        "lede": "Organize a grade de cada página, os prompts de cena e os balões de fala."
+      },
+      "pages": {
+        "title": "Páginas compostas",
+        "lede": "Gere a arte dos painéis, aplique retícula P&B no mangá e confira os balões."
+      },
+      "cover": {
+        "title": "Capa",
+        "lede": "Avance para a revisão de leitura e exportação."
+      },
+      "review": {
+        "title": "Revisão",
+        "lede": "Confira a direção de leitura (RTL/LTR/vertical) e o tamanho dos balões."
+      },
+      "export": {
+        "title": "Exportação",
+        "lede": "Exporte em EPUB FXL, PDF ou tiras verticais fatiadas."
+      }
+    }
+  },
+  "prose": {
+    "fields": {
+      "summary": "Resumo do capítulo",
+      "wordsCount_one": "{{count}} palavra",
+      "wordsCount_other": "{{count}} palavras",
+      "bodyPlaceholder": "Escreva ou cole o texto do capítulo aqui. Separe parágrafos com uma linha em branco."
+    },
+    "outline": {
+      "emptyTitle": "Monte o sumário do livro",
+      "readyTitle_one": "{{count}} capítulo no sumário",
+      "readyTitle_other": "{{count}} capítulos no sumário",
+      "generate": "Gerar sumário com IA",
+      "body": "Organize a sequência de capítulos e o resumo de cada um antes de escrever.",
+      "offlineTitle": "Estrutura manual",
+      "offlineBody": "Cria capítulos em branco para preencher no seu ritmo.",
+      "buildTemplate": "Criar capítulos",
+      "listTitle": "Capítulos",
+      "addChapter": "Adicionar capítulo"
+    },
+    "pages": {
+      "cardTitle": "{{done}} de {{total}} capítulos escritos",
+      "cardBody": "Total atual de {{words}} palavras no manuscrito.",
+      "draftWithAi": "Escrever rascunho com IA"
+    },
+    "cover": {
+      "body": "Avance para a revisão do manuscrito e exporte o PDF diagramado ou EPUB reflowable."
+    },
+    "review": {
+      "title": "Revisão editorial",
+      "body": "{{done}} de {{total}} capítulos preenchidos · {{words}} palavras no total."
+    },
+    "export": {
+      "cardTitle": "PDF diagramado e EPUB reflowable",
+      "cardBody": "Gera PDF pronto para impressão (folha de rosto, créditos, fólios e controle de viúvas/órfãs) ou EPUB 3 reflowable.",
+      "pdfAction": "Exportar PDF",
+      "epubAction": "Exportar EPUB reflowable"
+    },
+    "hub": {
+      "outline": {
+        "title": "Sumário",
+        "lede": "Planeje a estrutura de capítulos antes de redigir o manuscrito."
+      },
+      "pages": {
+        "title": "Manuscrito",
+        "lede": "Escreva, revise ou gere rascunhos capítulo por capítulo."
+      },
+      "cover": {
+        "title": "Capa",
+        "lede": "Siga para a revisão editorial e exportação."
+      },
+      "review": {
+        "title": "Revisão",
+        "lede": "Confira capítulos preenchidos, contagem de palavras e metadados."
+      },
+      "export": {
+        "title": "Exportação",
+        "lede": "Exporte o miolo diagramado em PDF ou em EPUB 3 reflowable."
+      }
+    }
   }
 }

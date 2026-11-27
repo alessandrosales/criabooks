@@ -7,7 +7,9 @@
   "paths": {
     "/health": {
       "get": {
-        "tags": ["system"],
+        "tags": [
+          "system"
+        ],
         "summary": "Health",
         "operationId": "health",
         "responses": {
@@ -30,7 +32,9 @@
     },
     "/api/workspace": {
       "get": {
-        "tags": ["workspace"],
+        "tags": [
+          "workspace"
+        ],
         "summary": "Get Workspace",
         "operationId": "getWorkspace",
         "responses": {
@@ -49,7 +53,9 @@
     },
     "/api/kinds": {
       "get": {
-        "tags": ["kinds"],
+        "tags": [
+          "kinds"
+        ],
         "summary": "List Kinds",
         "operationId": "listKinds",
         "responses": {
@@ -102,7 +108,9 @@
     },
     "/api/kinds/{key}": {
       "get": {
-        "tags": ["kinds"],
+        "tags": [
+          "kinds"
+        ],
         "summary": "Get Kind",
         "operationId": "getKind",
         "parameters": [
@@ -162,7 +170,9 @@
     },
     "/api/kinds/{key}/schemas": {
       "get": {
-        "tags": ["kinds"],
+        "tags": [
+          "kinds"
+        ],
         "summary": "Kind Schemas",
         "operationId": "getKindSchemas",
         "parameters": [
@@ -222,7 +232,9 @@
     },
     "/api/publications": {
       "get": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "List Publications",
         "operationId": "listPublications",
         "responses": {
@@ -273,7 +285,9 @@
         }
       },
       "post": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Create Publication",
         "operationId": "createPublication",
         "requestBody": {
@@ -332,7 +346,9 @@
     },
     "/api/publications/{publication_id}": {
       "get": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Get Publication",
         "operationId": "getPublication",
         "parameters": [
@@ -390,7 +406,9 @@
         }
       },
       "patch": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Update Publication",
         "operationId": "updatePublication",
         "parameters": [
@@ -458,7 +476,9 @@
         }
       },
       "delete": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Delete Publication",
         "operationId": "deletePublication",
         "parameters": [
@@ -511,7 +531,9 @@
     },
     "/api/publications/{publication_id}/briefing": {
       "put": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Set Briefing",
         "operationId": "setBriefing",
         "parameters": [
@@ -581,7 +603,9 @@
     },
     "/api/publications/{publication_id}/settings": {
       "put": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Set Settings",
         "operationId": "setSettings",
         "parameters": [
@@ -651,7 +675,9 @@
     },
     "/api/publications/{publication_id}/stage": {
       "put": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Set Stage",
         "operationId": "setStage",
         "parameters": [
@@ -721,7 +747,9 @@
     },
     "/api/publications/{publication_id}/sections": {
       "post": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Create Section",
         "operationId": "createSection",
         "parameters": [
@@ -791,7 +819,9 @@
     },
     "/api/sections/{section_id}": {
       "delete": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Delete Section",
         "operationId": "deleteSection",
         "parameters": [
@@ -844,7 +874,9 @@
     },
     "/api/sections/{section_id}/pages": {
       "post": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Create Page",
         "operationId": "createPage",
         "parameters": [
@@ -914,7 +946,9 @@
     },
     "/api/pages/{page_id}": {
       "delete": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Delete Page",
         "operationId": "deletePage",
         "parameters": [
@@ -967,7 +1001,9 @@
     },
     "/api/pages/{page_id}/blocks": {
       "post": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Create Block",
         "operationId": "createBlock",
         "parameters": [
@@ -1037,7 +1073,9 @@
     },
     "/api/blocks/{block_id}": {
       "patch": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Update Block",
         "operationId": "updateBlock",
         "parameters": [
@@ -1105,7 +1143,9 @@
         }
       },
       "delete": {
-        "tags": ["publishing"],
+        "tags": [
+          "publishing"
+        ],
         "summary": "Delete Block",
         "operationId": "deleteBlock",
         "parameters": [
@@ -1158,7 +1198,9 @@
     },
     "/api/assets": {
       "post": {
-        "tags": ["assets"],
+        "tags": [
+          "assets"
+        ],
         "summary": "Upload Asset",
         "operationId": "uploadAsset",
         "requestBody": {
@@ -1217,7 +1259,9 @@
     },
     "/api/assets/{asset_id}": {
       "get": {
-        "tags": ["assets"],
+        "tags": [
+          "assets"
+        ],
         "summary": "Get Asset",
         "operationId": "getAsset",
         "parameters": [
@@ -1277,7 +1321,9 @@
     },
     "/api/assets/{asset_id}/revisions": {
       "get": {
-        "tags": ["assets"],
+        "tags": [
+          "assets"
+        ],
         "summary": "List Revisions",
         "operationId": "listRevisions",
         "parameters": [
@@ -1341,7 +1387,9 @@
     },
     "/api/assets/revisions/{revision_id}/content": {
       "get": {
-        "tags": ["assets"],
+        "tags": [
+          "assets"
+        ],
         "summary": "Revision Content",
         "operationId": "getRevisionContent",
         "parameters": [
@@ -1397,7 +1445,9 @@
     },
     "/api/jobs/types": {
       "get": {
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "List Job Types",
         "operationId": "listJobTypes",
         "responses": {
@@ -1450,7 +1500,9 @@
     },
     "/api/jobs": {
       "get": {
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "List Jobs",
         "operationId": "listJobs",
         "parameters": [
@@ -1538,7 +1590,9 @@
         }
       },
       "post": {
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "Enqueue Job",
         "operationId": "enqueueJob",
         "requestBody": {
@@ -1597,7 +1651,9 @@
     },
     "/api/jobs/events": {
       "get": {
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "Stream Job Events",
         "description": "Server-Sent Events: one ``job`` event (JSON ``JobOut``) per job change.",
         "operationId": "streamJobEvents",
@@ -1658,7 +1714,9 @@
     },
     "/api/jobs/{job_id}": {
       "get": {
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "Get Job",
         "operationId": "getJob",
         "parameters": [
@@ -1718,7 +1776,9 @@
     },
     "/api/jobs/{job_id}/pause": {
       "post": {
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "Pause Job",
         "operationId": "pauseJob",
         "parameters": [
@@ -1778,7 +1838,9 @@
     },
     "/api/jobs/{job_id}/resume": {
       "post": {
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "Resume Job",
         "operationId": "resumeJob",
         "parameters": [
@@ -1838,7 +1900,9 @@
     },
     "/api/jobs/{job_id}/cancel": {
       "post": {
-        "tags": ["jobs"],
+        "tags": [
+          "jobs"
+        ],
         "summary": "Cancel Job",
         "operationId": "cancelJob",
         "parameters": [
@@ -1859,6 +1923,3347 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/providers": {
+      "get": {
+        "tags": [
+          "providers"
+        ],
+        "summary": "List Providers",
+        "operationId": "listProviders",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listproviders"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/providers/codex": {
+      "get": {
+        "tags": [
+          "providers"
+        ],
+        "summary": "Codex Status",
+        "operationId": "getCodexStatus",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/providers/codex/login": {
+      "post": {
+        "tags": [
+          "providers"
+        ],
+        "summary": "Codex Login",
+        "operationId": "startCodexLogin",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/providers/codex/logout": {
+      "post": {
+        "tags": [
+          "providers"
+        ],
+        "summary": "Codex Logout",
+        "operationId": "logoutCodex",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodexOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/providers/codex/models": {
+      "get": {
+        "tags": [
+          "providers"
+        ],
+        "summary": "Codex Models",
+        "operationId": "listCodexModels",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Listcodexmodels"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/publications/{publication_id}/briefing/suggest": {
+      "post": {
+        "tags": [
+          "publications"
+        ],
+        "summary": "Suggest Briefing",
+        "operationId": "suggest_briefing",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestBriefingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestBriefingOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/presets": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "List Presets",
+        "operationId": "listColoringPresets",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PresetOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcoloringpresets"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coloring/categories": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "List Categories",
+        "operationId": "listColoringCategories",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcoloringcategories"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Get Book",
+        "operationId": "getColoringBook",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/jobs/{job}": {
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Start Job",
+        "operationId": "startColoringJob",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "autopilot",
+                "bible",
+                "blueprint",
+                "anchor",
+                "sheet",
+                "page",
+                "pages",
+                "cover",
+                "finishing",
+                "export"
+              ],
+              "type": "string",
+              "title": "Job"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/pages/{page_id}": {
+      "patch": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Patch Page",
+        "operationId": "patchColoringPage",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColoringPageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Delete Page",
+        "operationId": "deleteColoringPage",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/outline": {
+      "put": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Put Outline",
+        "description": "Replaces or updates the coloring book's script pages from the manual editor.",
+        "operationId": "putColoringOutline",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlinePutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/pages": {
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Add Page",
+        "operationId": "addColoringPage",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPageIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/pages/{page_id}/thicken": {
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Thicken Page",
+        "operationId": "thickenColoringPage",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColoringPageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/pages/{page_id}/reprocess": {
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Reprocess Page",
+        "operationId": "reprocessColoringPage",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColoringPageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/characters": {
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Add Character",
+        "operationId": "addColoringCharacter",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/characters/{character_id}": {
+      "patch": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Patch Character",
+        "operationId": "patchColoringCharacter",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Delete Character",
+        "operationId": "deleteColoringCharacter",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/characters/{character_id}/reference": {
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Upload Character Reference",
+        "description": "Image the author provides as the character's identity reference (used by its sheet).",
+        "operationId": "uploadCharacterReference",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_uploadCharacterReference"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/bible": {
+      "put": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Set Bible",
+        "operationId": "setColoringBible",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BibleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/anchor": {
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Upload Anchor",
+        "description": "Uses an uploaded drawing (cleaned to line art) as the book's style anchor.",
+        "operationId": "uploadColoringAnchor",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_uploadColoringAnchor"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Clear Anchor",
+        "operationId": "clearColoringAnchor",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/anchor/from-page/{page_id}": {
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Page As Anchor",
+        "operationId": "useColoringPageAsAnchor",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/cover": {
+      "put": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Set Cover",
+        "operationId": "setColoringCover",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColoringCoverOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/reading": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Reading",
+        "operationId": "getColoringReading",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadingReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/lines": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Lines",
+        "operationId": "getColoringLines",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/preflight": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Preflight",
+        "operationId": "getColoringPreflight",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preflight"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/cover-geometry": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Cover Geometry",
+        "operationId": "getColoringCoverGeometry",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverGeometryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}": {
+      "get": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Get Comic Book",
+        "operationId": "get_comic_book",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/characters": {
+      "post": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Add Comic Character",
+        "operationId": "add_comic_character",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/characters/{character_id}": {
+      "delete": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Delete Comic Character",
+        "operationId": "delete_comic_character",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/pages": {
+      "post": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Add Comic Page",
+        "operationId": "add_comic_page",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/book_studio__studio__comics__api__PageCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicPageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/pages/{page_id}": {
+      "patch": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Update Comic Page",
+        "operationId": "update_comic_page",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/book_studio__studio__comics__api__PagePatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicPageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Delete Comic Page",
+        "operationId": "delete_comic_page",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/jobs/{job}": {
+      "post": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Enqueue Comic Job",
+        "operationId": "enqueue_comic_job",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "script",
+                "anchor",
+                "sheet",
+                "page",
+                "pages",
+                "export"
+              ],
+              "type": "string",
+              "title": "Job"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Enqueue Comic Job"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/prose/{publication_id}": {
+      "get": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Get Prose Book",
+        "operationId": "get_prose_book",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProseBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/prose/{publication_id}/chapters": {
+      "post": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Add Prose Chapter",
+        "operationId": "add_prose_chapter",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChapterCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/prose/{publication_id}/chapters/{chapter_id}": {
+      "patch": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Update Prose Chapter",
+        "operationId": "update_prose_chapter",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "chapter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Chapter Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChapterPatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChapterOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Delete Prose Chapter",
+        "operationId": "delete_prose_chapter",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "chapter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Chapter Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/prose/{publication_id}/jobs/{job}": {
+      "post": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Enqueue Prose Job",
+        "operationId": "enqueue_prose_job",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "outline",
+                "chapter",
+                "export"
+              ],
+              "type": "string",
+              "title": "Job"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Enqueue Prose Job"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/puzzles/{publication_id}": {
+      "get": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Get Puzzle Book",
+        "operationId": "get_puzzle_book",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzleBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/puzzles/{publication_id}/sections": {
+      "post": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Add Puzzle Section",
+        "operationId": "add_puzzle_section",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzleSectionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/puzzles/{publication_id}/sections/{section_id}": {
+      "delete": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Delete Puzzle Section",
+        "operationId": "delete_puzzle_section",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Section Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/puzzles/{publication_id}/pages": {
+      "post": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Add Puzzle Page",
+        "operationId": "add_puzzle_page",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/book_studio__studio__puzzles__api__PageCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzlePageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/puzzles/{publication_id}/pages/{page_id}": {
+      "patch": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Update Puzzle Page",
+        "operationId": "update_puzzle_page",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/book_studio__studio__puzzles__api__PagePatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzlePageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Delete Puzzle Page",
+        "operationId": "delete_puzzle_page",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Page Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/puzzles/{publication_id}/jobs/{job}": {
+      "post": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Enqueue Puzzle Job",
+        "operationId": "enqueue_puzzle_job",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "outline",
+                "generate",
+                "page",
+                "export"
+              ],
+              "type": "string",
+              "title": "Job"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Enqueue Puzzle Job"
                 }
               }
             }
@@ -1931,8 +5336,35 @@
           }
         },
         "type": "object",
-        "required": ["id", "publication_id", "media_type", "name", "created_at"],
+        "required": [
+          "id",
+          "publication_id",
+          "media_type",
+          "name",
+          "created_at"
+        ],
         "title": "AssetOut"
+      },
+      "BibleIn": {
+        "properties": {
+          "bible": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bible"
+        ],
+        "title": "BibleIn"
       },
       "BlockOut": {
         "properties": {
@@ -1981,7 +5413,15 @@
           }
         },
         "type": "object",
-        "required": ["id", "page_id", "type", "position", "data", "asset_id", "revision_id"],
+        "required": [
+          "id",
+          "page_id",
+          "type",
+          "position",
+          "data",
+          "asset_id",
+          "revision_id"
+        ],
         "title": "BlockOut"
       },
       "Body_uploadAsset": {
@@ -2004,8 +5444,1131 @@
           }
         },
         "type": "object",
-        "required": ["file"],
+        "required": [
+          "file"
+        ],
         "title": "Body_uploadAsset"
+      },
+      "Body_uploadCharacterReference": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "Body_uploadCharacterReference"
+      },
+      "Body_uploadColoringAnchor": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "Body_uploadColoringAnchor"
+      },
+      "BookOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "preset_id": {
+            "type": "string",
+            "title": "Preset Id"
+          },
+          "preset_name": {
+            "type": "string",
+            "title": "Preset Name"
+          },
+          "page_layout": {
+            "type": "string",
+            "title": "Page Layout"
+          },
+          "context_prompt": {
+            "type": "string",
+            "title": "Context Prompt"
+          },
+          "premise": {
+            "type": "string",
+            "title": "Premise"
+          },
+          "synopsis": {
+            "type": "string",
+            "title": "Synopsis"
+          },
+          "briefing_ready": {
+            "type": "boolean",
+            "title": "Briefing Ready"
+          },
+          "anchor_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Revision Id"
+          },
+          "bible": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bible"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/CharacterOut"
+            },
+            "type": "array",
+            "title": "Characters"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/ColoringPageOut"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "cover": {
+            "$ref": "#/components/schemas/ColoringCoverOut"
+          },
+          "exports": {
+            "items": {
+              "$ref": "#/components/schemas/ExportOut"
+            },
+            "type": "array",
+            "title": "Exports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "category",
+          "preset_id",
+          "preset_name",
+          "page_layout",
+          "context_prompt",
+          "premise",
+          "synopsis",
+          "briefing_ready",
+          "anchor_revision_id",
+          "bible",
+          "characters",
+          "pages",
+          "cover",
+          "exports"
+        ],
+        "title": "BookOut"
+      },
+      "CategoryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "CategoryOut"
+      },
+      "ChapterCreateIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Summary",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ChapterCreateIn"
+      },
+      "ChapterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "word_count": {
+            "type": "integer",
+            "title": "Word Count"
+          },
+          "figure_caption": {
+            "type": "string",
+            "title": "Figure Caption"
+          },
+          "figure_alt": {
+            "type": "string",
+            "title": "Figure Alt"
+          },
+          "figure_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Figure Revision Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "index",
+          "title",
+          "summary",
+          "body",
+          "word_count",
+          "figure_caption",
+          "figure_alt",
+          "figure_revision_id",
+          "status",
+          "updated_at"
+        ],
+        "title": "ChapterOut"
+      },
+      "ChapterPatchIn": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "figure_caption": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Figure Caption"
+          },
+          "figure_alt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Figure Alt"
+          }
+        },
+        "type": "object",
+        "title": "ChapterPatchIn"
+      },
+      "CharacterCreateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CharacterCreateIn"
+      },
+      "CharacterIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CharacterIn"
+      },
+      "CharacterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "approved": {
+            "type": "boolean",
+            "title": "Approved"
+          },
+          "sheet_status": {
+            "type": "string",
+            "title": "Sheet Status"
+          },
+          "sheet_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Revision Id"
+          },
+          "upload_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Revision Id"
+          },
+          "design": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design"
+          },
+          "design_fresh": {
+            "type": "boolean",
+            "title": "Design Fresh"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "approved",
+          "sheet_status",
+          "sheet_revision_id",
+          "upload_revision_id",
+          "design",
+          "design_fresh",
+          "error"
+        ],
+        "title": "CharacterOut"
+      },
+      "CharacterPatch": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "title": "CharacterPatch"
+      },
+      "CodexOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "pending": {
+            "type": "boolean",
+            "title": "Pending"
+          },
+          "user_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Code"
+          },
+          "verification_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Url"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "connected",
+          "pending",
+          "user_code",
+          "verification_url",
+          "error"
+        ],
+        "title": "CodexOut"
+      },
+      "ColoringCoverOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Id"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "prompt",
+          "status",
+          "error",
+          "revision_id",
+          "updated_at"
+        ],
+        "title": "ColoringCoverOut"
+      },
+      "ColoringPageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "caption_text": {
+            "type": "string",
+            "title": "Caption Text"
+          },
+          "character_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Character Ids"
+          },
+          "beat": {
+            "type": "string",
+            "title": "Beat"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "art_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art Revision Id"
+          },
+          "raw_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Revision Id"
+          },
+          "width_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width Px"
+          },
+          "height_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height Px"
+          },
+          "line_main_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Main Mm"
+          },
+          "tiny_regions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiny Regions"
+          },
+          "line_fixed_px": {
+            "type": "integer",
+            "title": "Line Fixed Px"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "index",
+          "title",
+          "prompt",
+          "caption_text",
+          "character_ids",
+          "beat",
+          "status",
+          "error",
+          "art_revision_id",
+          "raw_revision_id",
+          "width_px",
+          "height_px",
+          "line_main_mm",
+          "tiny_regions",
+          "line_fixed_px",
+          "updated_at"
+        ],
+        "title": "ColoringPageOut"
+      },
+      "ComicBookOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "briefing_ready": {
+            "type": "boolean",
+            "title": "Briefing Ready"
+          },
+          "reading_direction": {
+            "type": "string",
+            "title": "Reading Direction"
+          },
+          "screentone": {
+            "type": "boolean",
+            "title": "Screentone"
+          },
+          "anchor_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Revision Id"
+          },
+          "available_layouts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Layouts"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/ComicCharacterOut"
+            },
+            "type": "array",
+            "title": "Characters"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/ComicPageOut"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ComicReviewOut"
+          },
+          "exports": {
+            "items": {
+              "$ref": "#/components/schemas/ComicExportOut"
+            },
+            "type": "array",
+            "title": "Exports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "language",
+          "briefing_ready",
+          "reading_direction",
+          "screentone",
+          "anchor_revision_id",
+          "available_layouts",
+          "characters",
+          "pages",
+          "review",
+          "exports"
+        ],
+        "title": "ComicBookOut"
+      },
+      "ComicCharacterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "sheet_status": {
+            "type": "string",
+            "title": "Sheet Status"
+          },
+          "sheet_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Revision Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "sheet_status",
+          "sheet_revision_id"
+        ],
+        "title": "ComicCharacterOut"
+      },
+      "ComicExportOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
+          "byte_size": {
+            "type": "integer",
+            "title": "Byte Size"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revision_id",
+          "byte_size",
+          "created_at"
+        ],
+        "title": "ComicExportOut"
+      },
+      "ComicPageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "layout": {
+            "type": "string",
+            "title": "Layout"
+          },
+          "panels": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Panels"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "art_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Art Revision Id"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "index",
+          "title",
+          "layout",
+          "panels",
+          "status",
+          "error",
+          "art_revision_id",
+          "updated_at"
+        ],
+        "title": "ComicPageOut"
+      },
+      "ComicReviewOut": {
+        "properties": {
+          "reading_direction": {
+            "type": "string",
+            "title": "Reading Direction"
+          },
+          "screentone": {
+            "type": "boolean",
+            "title": "Screentone"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          },
+          "ready_pages": {
+            "type": "integer",
+            "title": "Ready Pages"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reading_direction",
+          "screentone",
+          "total_pages",
+          "ready_pages",
+          "issues",
+          "ok"
+        ],
+        "title": "ComicReviewOut"
+      },
+      "CoverGeometryOut": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "profile_name": {
+            "type": "string",
+            "title": "Profile Name"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "paper": {
+            "type": "string",
+            "title": "Paper"
+          },
+          "has_spine": {
+            "type": "boolean",
+            "title": "Has Spine"
+          },
+          "spine_mm": {
+            "type": "number",
+            "title": "Spine Mm"
+          },
+          "spine_text": {
+            "type": "boolean",
+            "title": "Spine Text"
+          },
+          "bleed_mm": {
+            "type": "number",
+            "title": "Bleed Mm"
+          },
+          "total_w_mm": {
+            "type": "number",
+            "title": "Total W Mm"
+          },
+          "total_h_mm": {
+            "type": "number",
+            "title": "Total H Mm"
+          },
+          "cover_ready": {
+            "type": "boolean",
+            "title": "Cover Ready"
+          },
+          "pdfx_available": {
+            "type": "boolean",
+            "title": "Pdfx Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "profile_name",
+          "pages",
+          "paper",
+          "has_spine",
+          "spine_mm",
+          "spine_text",
+          "bleed_mm",
+          "total_w_mm",
+          "total_h_mm",
+          "cover_ready",
+          "pdfx_available"
+        ],
+        "title": "CoverGeometryOut"
+      },
+      "CoverIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Prompt",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "CoverIn"
       },
       "CreateBlockIn": {
         "properties": {
@@ -2033,7 +6596,9 @@
           }
         },
         "type": "object",
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "title": "CreateBlockIn"
       },
       "CreatePageIn": {
@@ -2093,7 +6658,10 @@
           }
         },
         "type": "object",
-        "required": ["kind", "title"],
+        "required": [
+          "kind",
+          "title"
+        ],
         "title": "CreatePublicationIn"
       },
       "CreateSectionIn": {
@@ -2122,7 +6690,9 @@
           }
         },
         "type": "object",
-        "required": ["title"],
+        "required": [
+          "title"
+        ],
         "title": "CreateSectionIn"
       },
       "DocumentIn": {
@@ -2134,7 +6704,9 @@
           }
         },
         "type": "object",
-        "required": ["data"],
+        "required": [
+          "data"
+        ],
         "title": "DocumentIn",
         "description": "Briefing or settings document, validated by the publication's Kind."
       },
@@ -2164,7 +6736,9 @@
           }
         },
         "type": "object",
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "title": "EnqueueIn"
       },
       "ErrorOut": {
@@ -2187,8 +6761,40 @@
           }
         },
         "type": "object",
-        "required": ["error", "message"],
+        "required": [
+          "error",
+          "message"
+        ],
         "title": "ErrorOut"
+      },
+      "ExportOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
+          "byte_size": {
+            "type": "integer",
+            "title": "Byte Size"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revision_id",
+          "byte_size",
+          "created_at"
+        ],
+        "title": "ExportOut"
       },
       "IssueOut": {
         "properties": {
@@ -2220,8 +6826,24 @@
           }
         },
         "type": "object",
-        "required": ["code", "message", "path", "severity"],
+        "required": [
+          "code",
+          "message",
+          "path",
+          "severity"
+        ],
         "title": "IssueOut"
+      },
+      "JobIn": {
+        "properties": {
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          }
+        },
+        "type": "object",
+        "title": "JobIn"
       },
       "JobOut": {
         "properties": {
@@ -2350,9 +6972,39 @@
         ],
         "title": "JobOut"
       },
+      "JobRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "status"
+        ],
+        "title": "JobRef"
+      },
       "JobStatus": {
         "type": "string",
-        "enum": ["queued", "running", "paused", "succeeded", "failed", "cancelled"],
+        "enum": [
+          "queued",
+          "running",
+          "paused",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ],
         "title": "JobStatus"
       },
       "JobTypeOut": {
@@ -2372,7 +7024,11 @@
           }
         },
         "type": "object",
-        "required": ["type", "description", "payload_schema"],
+        "required": [
+          "type",
+          "description",
+          "payload_schema"
+        ],
         "title": "JobTypeOut"
       },
       "KindOut": {
@@ -2405,7 +7061,13 @@
           }
         },
         "type": "object",
-        "required": ["key", "label", "description", "stages", "sources"],
+        "required": [
+          "key",
+          "label",
+          "description",
+          "stages",
+          "sources"
+        ],
         "title": "KindOut"
       },
       "KindSchemasOut": {
@@ -2422,8 +7084,221 @@
           }
         },
         "type": "object",
-        "required": ["briefing", "settings"],
+        "required": [
+          "briefing",
+          "settings"
+        ],
         "title": "KindSchemasOut"
+      },
+      "LineReport": {
+        "properties": {
+          "standard": {
+            "type": "string",
+            "title": "Standard"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "line_min_mm": {
+            "type": "number",
+            "title": "Line Min Mm"
+          },
+          "line_max_mm": {
+            "type": "number",
+            "title": "Line Max Mm"
+          },
+          "min_region_mm": {
+            "type": "number",
+            "title": "Min Region Mm"
+          },
+          "tiny_region_allowance": {
+            "type": "integer",
+            "title": "Tiny Region Allowance"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PageLineStatus"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "unmeasured": {
+            "type": "integer",
+            "title": "Unmeasured",
+            "default": 0
+          },
+          "off_standard": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Off Standard"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "standard",
+          "label",
+          "line_min_mm",
+          "line_max_mm",
+          "min_region_mm",
+          "tiny_region_allowance"
+        ],
+        "title": "LineReport"
+      },
+      "NewPageIn": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Prompt",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "NewPageIn"
+      },
+      "OutlinePageIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Prompt",
+            "default": ""
+          },
+          "caption_text": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Caption Text",
+            "default": ""
+          },
+          "character_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Ids"
+          }
+        },
+        "type": "object",
+        "title": "OutlinePageIn"
+      },
+      "OutlinePutIn": {
+        "properties": {
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/OutlinePageIn"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "title": "OutlinePutIn"
+      },
+      "PageLineStatus": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "page_id": {
+            "type": "string",
+            "title": "Page Id"
+          },
+          "main_line_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Line Mm"
+          },
+          "detail_line_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Line Mm"
+          },
+          "tiny_regions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiny Regions"
+          },
+          "fixed_px": {
+            "type": "integer",
+            "title": "Fixed Px",
+            "default": 0
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "fixable": {
+            "type": "boolean",
+            "title": "Fixable",
+            "default": false
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "page_id",
+          "main_line_mm",
+          "detail_line_mm",
+          "tiny_regions",
+          "status"
+        ],
+        "title": "PageLineStatus"
       },
       "PageOut": {
         "properties": {
@@ -2465,8 +7340,368 @@
           }
         },
         "type": "object",
-        "required": ["id", "section_id", "position", "template", "data"],
+        "required": [
+          "id",
+          "section_id",
+          "position",
+          "template",
+          "data"
+        ],
         "title": "PageOut"
+      },
+      "PagePatch": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "caption_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption Text"
+          },
+          "character_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Ids"
+          }
+        },
+        "type": "object",
+        "title": "PagePatch"
+      },
+      "PageReadingIssue": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "words": {
+            "type": "integer",
+            "title": "Words"
+          },
+          "font_pt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font Pt"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "words"
+        ],
+        "title": "PageReadingIssue"
+      },
+      "Preflight": {
+        "properties": {
+          "physical_pages": {
+            "type": "integer",
+            "title": "Physical Pages"
+          },
+          "print_pages": {
+            "type": "integer",
+            "title": "Print Pages"
+          },
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "profile_name": {
+            "type": "string",
+            "title": "Profile Name"
+          },
+          "gutter_mm": {
+            "type": "number",
+            "title": "Gutter Mm"
+          },
+          "adjusted_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Adjusted Pages"
+          },
+          "off_standard_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Off Standard Pages"
+          },
+          "interior_errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Interior Errors"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "physical_pages",
+          "print_pages",
+          "profile",
+          "profile_name",
+          "gutter_mm",
+          "adjusted_pages",
+          "off_standard_pages",
+          "interior_errors",
+          "errors",
+          "warnings"
+        ],
+        "title": "Preflight"
+      },
+      "PresetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "tagline": {
+            "type": "string",
+            "title": "Tagline"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "page_size": {
+            "type": "string",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "tagline",
+          "description",
+          "page_size"
+        ],
+        "title": "PresetOut"
+      },
+      "ProseBookOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "briefing_ready": {
+            "type": "boolean",
+            "title": "Briefing Ready"
+          },
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/ChapterOut"
+            },
+            "type": "array",
+            "title": "Chapters"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ProseReviewOut"
+          },
+          "exports": {
+            "items": {
+              "$ref": "#/components/schemas/ProseExportOut"
+            },
+            "type": "array",
+            "title": "Exports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "language",
+          "briefing_ready",
+          "chapters",
+          "review",
+          "exports"
+        ],
+        "title": "ProseBookOut"
+      },
+      "ProseExportOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
+          "byte_size": {
+            "type": "integer",
+            "title": "Byte Size"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revision_id",
+          "byte_size",
+          "created_at"
+        ],
+        "title": "ProseExportOut"
+      },
+      "ProseReviewOut": {
+        "properties": {
+          "chapters": {
+            "type": "integer",
+            "title": "Chapters"
+          },
+          "completed_chapters": {
+            "type": "integer",
+            "title": "Completed Chapters"
+          },
+          "total_words": {
+            "type": "integer",
+            "title": "Total Words"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chapters",
+          "completed_chapters",
+          "total_words",
+          "issues",
+          "ok"
+        ],
+        "title": "ProseReviewOut"
+      },
+      "ProviderOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "image": {
+            "type": "boolean",
+            "title": "Image"
+          },
+          "text": {
+            "type": "boolean",
+            "title": "Text"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "image",
+          "text",
+          "ready",
+          "detail"
+        ],
+        "title": "ProviderOut"
       },
       "PublicationOut": {
         "properties": {
@@ -2538,7 +7773,12 @@
       },
       "PublicationStatus": {
         "type": "string",
-        "enum": ["draft", "in_progress", "ready", "archived"],
+        "enum": [
+          "draft",
+          "in_progress",
+          "ready",
+          "archived"
+        ],
         "title": "PublicationStatus"
       },
       "PublicationSummaryOut": {
@@ -2596,6 +7836,17 @@
           "page_count": {
             "type": "integer",
             "title": "Page Count"
+          },
+          "thumbnail_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Revision Id"
           }
         },
         "type": "object",
@@ -2610,7 +7861,8 @@
           "settings",
           "created_at",
           "updated_at",
-          "page_count"
+          "page_count",
+          "thumbnail_revision_id"
         ],
         "title": "PublicationSummaryOut"
       },
@@ -2690,6 +7942,347 @@
         ],
         "title": "PublicationTreeOut"
       },
+      "PuzzleBookOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "briefing_ready": {
+            "type": "boolean",
+            "title": "Briefing Ready"
+          },
+          "themes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Themes"
+          },
+          "puzzle_count": {
+            "type": "integer",
+            "title": "Puzzle Count"
+          },
+          "answer_key": {
+            "type": "boolean",
+            "title": "Answer Key"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/PuzzleSectionOut"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PuzzlePageOut"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "exports": {
+            "items": {
+              "$ref": "#/components/schemas/PuzzleExportOut"
+            },
+            "type": "array",
+            "title": "Exports"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "language",
+          "briefing_ready",
+          "themes",
+          "puzzle_count",
+          "answer_key",
+          "settings",
+          "sections",
+          "pages",
+          "exports"
+        ],
+        "title": "PuzzleBookOut"
+      },
+      "PuzzleExportOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision_id": {
+            "type": "string",
+            "title": "Revision Id"
+          },
+          "byte_size": {
+            "type": "integer",
+            "title": "Byte Size"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "revision_id",
+          "byte_size",
+          "created_at"
+        ],
+        "title": "PuzzleExportOut"
+      },
+      "PuzzlePageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "section_id": {
+            "type": "string",
+            "title": "Section Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "theme": {
+            "type": "string",
+            "title": "Theme"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Words"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payload"
+          },
+          "validation_issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Validation Issues"
+          },
+          "puzzle_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Puzzle Revision Id"
+          },
+          "solution_revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solution Revision Id"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "section_id",
+          "kind",
+          "index",
+          "title",
+          "theme",
+          "seed",
+          "status",
+          "error",
+          "words",
+          "payload",
+          "validation_issues",
+          "puzzle_revision_id",
+          "solution_revision_id",
+          "updated_at"
+        ],
+        "title": "PuzzlePageOut"
+      },
+      "PuzzleSectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "position"
+        ],
+        "title": "PuzzleSectionOut"
+      },
+      "ReadingReport": {
+        "properties": {
+          "age_band": {
+            "type": "string",
+            "title": "Age Band"
+          },
+          "age_label": {
+            "type": "string",
+            "title": "Age Label"
+          },
+          "age_assumed": {
+            "type": "boolean",
+            "title": "Age Assumed"
+          },
+          "structure": {
+            "type": "string",
+            "title": "Structure"
+          },
+          "word_cap": {
+            "type": "integer",
+            "title": "Word Cap"
+          },
+          "font_min_pt": {
+            "type": "number",
+            "title": "Font Min Pt"
+          },
+          "font_target_pt": {
+            "type": "number",
+            "title": "Font Target Pt"
+          },
+          "caption_enabled": {
+            "type": "boolean",
+            "title": "Caption Enabled"
+          },
+          "nominal_pt": {
+            "type": "number",
+            "title": "Nominal Pt"
+          },
+          "recommended_ratio": {
+            "type": "number",
+            "title": "Recommended Ratio"
+          },
+          "font_ok": {
+            "type": "boolean",
+            "title": "Font Ok"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PageReadingIssue"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "age_band",
+          "age_label",
+          "age_assumed",
+          "structure",
+          "word_cap",
+          "font_min_pt",
+          "font_target_pt",
+          "caption_enabled",
+          "nominal_pt",
+          "recommended_ratio",
+          "font_ok"
+        ],
+        "title": "ReadingReport"
+      },
       "RevisionOut": {
         "properties": {
           "id": {
@@ -2740,6 +8333,34 @@
         ],
         "title": "RevisionOut"
       },
+      "SectionCreateIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "word_search",
+              "crossword",
+              "maze",
+              "dot_to_dot",
+              "sudoku",
+              "cryptogram"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "SectionCreateIn"
+      },
       "SectionOut": {
         "properties": {
           "id": {
@@ -2775,12 +8396,25 @@
           }
         },
         "type": "object",
-        "required": ["id", "publication_id", "kind", "role", "title", "position"],
+        "required": [
+          "id",
+          "publication_id",
+          "kind",
+          "role",
+          "title",
+          "position"
+        ],
         "title": "SectionOut"
       },
       "SectionRole": {
         "type": "string",
-        "enum": ["front_matter", "body", "answer_key", "back_matter"],
+        "enum": [
+          "cover",
+          "front_matter",
+          "body",
+          "answer_key",
+          "back_matter"
+        ],
         "title": "SectionRole"
       },
       "StageIn": {
@@ -2793,8 +8427,47 @@
           }
         },
         "type": "object",
-        "required": ["stage"],
+        "required": [
+          "stage"
+        ],
         "title": "StageIn"
+      },
+      "SuggestBriefingIn": {
+        "properties": {
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field",
+            "description": "Specific field name to suggest, or null to suggest all text/list fields."
+          },
+          "current": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "title": "SuggestBriefingIn"
+      },
+      "SuggestBriefingOut": {
+        "properties": {
+          "suggestions": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Suggestions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "suggestions"
+        ],
+        "title": "SuggestBriefingOut"
       },
       "UpdateBlockIn": {
         "properties": {
@@ -2876,7 +8549,10 @@
           }
         },
         "type": "object",
-        "required": ["asset", "revision"],
+        "required": [
+          "asset",
+          "revision"
+        ],
         "title": "UploadOut"
       },
       "WorkspaceOut": {
@@ -2896,8 +8572,182 @@
           }
         },
         "type": "object",
-        "required": ["id", "name", "created_at"],
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
         "title": "WorkspaceOut"
+      },
+      "book_studio__studio__comics__api__PageCreateIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "layout": {
+            "type": "string",
+            "title": "Layout",
+            "default": "dramatic_4"
+          }
+        },
+        "type": "object",
+        "title": "PageCreateIn"
+      },
+      "book_studio__studio__comics__api__PagePatchIn": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layout"
+          },
+          "panels": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Panels"
+          },
+          "compose": {
+            "type": "boolean",
+            "title": "Compose",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PagePatchIn"
+      },
+      "book_studio__studio__puzzles__api__PageCreateIn": {
+        "properties": {
+          "section_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "theme": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Theme",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "PageCreateIn"
+      },
+      "book_studio__studio__puzzles__api__PagePatchIn": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "words": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Words"
+          },
+          "clues": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clues"
+          },
+          "regenerate": {
+            "type": "boolean",
+            "title": "Regenerate",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PagePatchIn"
       }
     }
   }

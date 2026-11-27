@@ -8,11 +8,15 @@ from book_studio.assets.application.service import AssetService, UploadPolicy
 from book_studio.assets.infrastructure.local_blob_storage import LocalBlobStorage
 from book_studio.assets.infrastructure.repository import SqlAssetRepository
 from book_studio.config import Settings, get_settings
+from book_studio.generation.application import accounts, llm
 from book_studio.generation.application.handlers import HandlerRegistry, default_handlers
 from book_studio.generation.application.service import JobService
 from book_studio.generation.infrastructure.store import SqlJobStore
+from book_studio.identity.application.service import IdentityService
+from book_studio.identity.infrastructure.repository import SqlIdentityRepository
 from book_studio.kinds.application.registry import KindRegistry, default_registry
 from book_studio.models import import_all_models
+from book_studio.production.application.ports import PdfxConverter
 from book_studio.publishing.application.service import PublicationService
 from book_studio.publishing.infrastructure.repository import SqlPublicationRepository
 from book_studio.shared.db import Database
@@ -29,6 +33,7 @@ class Runtime:
     kinds: KindRegistry
     handlers: HandlerRegistry
     job_store: SqlJobStore
+    pdfx: PdfxConverter
 
     # Per-request services: built around one Session (the unit of work).
     def workspace_service(self, session: Session) -> WorkspaceService:
@@ -48,7 +53,11 @@ class Runtime:
             self.kinds,
             self.asset_service(session),
             self.job_service(),
+            self.identity_service(session),
         )
+
+    def identity_service(self, session: Session) -> IdentityService:
+        return IdentityService(SqlIdentityRepository(session), session)
 
 
 def build_runtime(settings: Settings | None = None) -> Runtime:
@@ -57,6 +66,9 @@ def build_runtime(settings: Settings | None = None) -> Runtime:
     db = Database(settings.database_url)
     if settings.auto_migrate:
         upgrade_head(settings.database_url)
+    _install_providers(settings)
+    from book_studio.production.infrastructure.pdfx import GhostscriptPdfx
+
     runtime = Runtime(
         settings=settings,
         db=db,
@@ -64,7 +76,33 @@ def build_runtime(settings: Settings | None = None) -> Runtime:
         kinds=default_registry(),
         handlers=default_handlers(),
         job_store=SqlJobStore(db.sessionmaker),
+        pdfx=GhostscriptPdfx(),
     )
+    from book_studio.studio.coloring import jobs as coloring_jobs
+    from book_studio.studio.comics import jobs as comics_jobs
+    from book_studio.studio.prose import jobs as prose_jobs
+    from book_studio.studio.puzzles import jobs as puzzles_jobs
+
+    coloring_jobs.register(runtime.handlers, runtime)
+    comics_jobs.register(runtime.handlers, runtime)
+    prose_jobs.register(runtime.handlers, runtime)
+    puzzles_jobs.register(runtime.handlers, runtime)
     with db.session() as session:
         runtime.workspace_service(session).ensure_local()
     return runtime
+
+
+def _install_providers(settings: Settings) -> None:
+    """Registers the image providers and installs the text LLM and account adapters."""
+    import book_studio.generation.infrastructure.providers.gemini
+    import book_studio.generation.infrastructure.providers.openai
+    from book_studio.generation.infrastructure.codex_login import CodexLogin
+    from book_studio.generation.infrastructure.text_llm import DefaultTextLLM
+
+    if settings.enable_codex_provider:
+        import book_studio.generation.infrastructure.providers.codex  # noqa: F401
+
+        accounts.configure(CodexLogin())
+    else:
+        accounts.configure(None)
+    llm.configure(DefaultTextLLM(enable_codex=settings.enable_codex_provider))

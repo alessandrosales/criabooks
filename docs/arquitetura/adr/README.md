@@ -31,3 +31,4 @@ Formato: contexto → decisão → consequências → alternativas. Status inici
 | [0025](0025-dev-local-honcho.md) | Desenvolvimento local com `make dev` (honcho) |
 | [0026](0026-entrega-docs-e-esqueleto.md) | Primeira entrega: docs + esqueleto; port em fases |
 | [0027](0027-sse-por-polling-do-banco.md) | SSE lê as mudanças de jobs do banco por polling |
+| [0028](0028-studio-orquestracao.md) | Módulo `studio` para fluxos que atravessam contextos |

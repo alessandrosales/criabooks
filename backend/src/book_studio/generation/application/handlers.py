@@ -7,6 +7,8 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, Field
 
+from book_studio.shared.ids import WorkspaceId
+
 
 class PauseRequestedError(Exception):
     """Raised at a checkpoint when the user asked to pause; the runner parks the job."""
@@ -19,6 +21,15 @@ class CancelRequestedError(Exception):
 class JobContext(Protocol):
     @property
     def state(self) -> dict[str, Any]: ...
+
+    @property
+    def job_id(self) -> str: ...
+
+    @property
+    def workspace_id(self) -> WorkspaceId: ...
+
+    @property
+    def publication_id(self) -> str | None: ...
 
     def checkpoint(
         self, progress: float, message: str = "", state: dict[str, Any] | None = None

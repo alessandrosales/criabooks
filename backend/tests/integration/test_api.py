@@ -22,5 +22,5 @@ def test_unknown_kind_is_404(client: TestClient) -> None:
 
 def test_briefing_schema_has_ptbr_labels(client: TestClient) -> None:
     schema = client.get("/api/kinds/coloring_book/schemas").json()["briefing"]
-    assert schema["properties"]["theme"]["title"] == "Tema"
+    assert schema["properties"]["theme"]["title"] == "Ideia central"
     assert schema["properties"]["theme"]["x-ui-widget"] == "textarea"

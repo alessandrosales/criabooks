@@ -59,8 +59,15 @@ export function useJobEvents(publicationId?: string) {
         if (scope !== ALL && scope !== job.publication_id) continue
         qc.setQueryData<Job[]>(key, (list) => upsertJob(list, job))
       }
-      if (job.publication_id && TERMINAL.has(job.status)) {
-        void qc.invalidateQueries({ queryKey: publicationKeys.detail(job.publication_id) })
+      if (job.publication_id) {
+        // Pages, sheets and the cover are saved as a job advances: refresh the studio view
+        // on every event, and the whole publication when the job ends.
+        void qc.invalidateQueries({
+          queryKey: [...publicationKeys.detail(job.publication_id), "coloring"],
+        })
+        if (TERMINAL.has(job.status)) {
+          void qc.invalidateQueries({ queryKey: publicationKeys.detail(job.publication_id) })
+        }
       }
     }
     source.addEventListener("job", onJob)

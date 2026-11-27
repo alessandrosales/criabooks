@@ -27,13 +27,14 @@ Monólito modular ([ADR-0012](adr/0012-monolito-modular.md)). Cada contexto é u
 `shared/` é o *shared kernel*: nada de regra de negócio e nenhuma dependência de contexto (contrato `shared-kernel` do import-linter). Contém:
 - `ids.py` (`WorkspaceId`, `LOCAL_WORKSPACE_ID`, `new_id`) e `clock.py` (`utcnow`)
 - `errors.py`: `NotFoundError`, `ConflictError`, `InvalidInputError` (com `Issue`s), mapeados para 404/409/422 em `web/errors.py`
-- `provenance.py`: `Provenance` e `GeneratorSource`. Ficam aqui porque `assets` grava a proveniência e `generation`/`kinds` a produzem, sem que um importe o domínio do outro
+- `clock.py`, `provenance.py`: `Provenance` e `GeneratorSource`. Ficam aqui porque `assets` grava a proveniência e `generation`/`kinds` a produzem, sem que um importe o domínio do outro
 - `uow.py` (porta `UnitOfWork`), `db.py` (base declarativa, engine com WAL), `migrations.py`
 
 ## Fora dos contextos
 | Módulo | Papel |
 |---|---|
-| `bootstrap.py` | **Composition root**: o único lugar que liga adapters a casos de uso (`Runtime`) |
+| `bootstrap.py` | **Composition root**: o único lugar que liga adapters a casos de uso (`Runtime`); instala providers, LLM, conta ChatGPT e registra os jobs dos Tipos |
+| `studio/` | Fluxos que atravessam contextos, por Tipo ([ADR-0028](adr/0028-studio-orquestracao.md)): `studio/coloring/` |
 | `web/` | Dependências FastAPI compartilhadas (sessão, workspace atual, serviços) e o mapeamento de erros |
 | `main.py` | `create_app()`; `openapi.py` exporta o OpenAPI sem servidor (`book-studio-openapi`) |
 | `models.py` | Importa os módulos ORM de todos os contextos (Alembic e testes) |

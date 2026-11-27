@@ -105,6 +105,31 @@ class SqlPublicationRepository:
         )
         return {pid: int(n) for pid, n in rows}
 
+    def thumbnails(self, publication_ids: list[str]) -> dict[str, str]:
+        """One revision per publication for the library card: the cover, else the first page."""
+        if not publication_ids:
+            return {}
+        rows = self._s.execute(
+            select(
+                SectionRow.publication_id,
+                SectionRow.role,
+                SectionRow.position,
+                PageRow.position,
+                BlockRow.revision_id,
+            )
+            .join(PageRow, PageRow.section_id == SectionRow.id)
+            .join(BlockRow, BlockRow.page_id == PageRow.id)
+            .where(
+                SectionRow.publication_id.in_(publication_ids), BlockRow.revision_id.is_not(None)
+            )
+        )
+        best: dict[str, tuple[tuple[int, int, int], str]] = {}
+        for pub_id, role, s_pos, p_pos, revision in rows:
+            rank = (0 if role == SectionRole.COVER.value else 1, s_pos, p_pos)
+            if revision and (pub_id not in best or rank < best[pub_id][0]):
+                best[pub_id] = (rank, revision)
+        return {pub_id: revision for pub_id, (_, revision) in best.items()}
+
     # sections ---------------------------------------------------------------
     def add_section(self, s: Section) -> None:
         self._s.add(
@@ -159,6 +184,12 @@ class SqlPublicationRepository:
             select(PageRow).where(PageRow.section_id.in_(section_ids)).order_by(PageRow.position)
         )
         return [_page(r) for r in rows]
+
+    def update_page(self, p: Page) -> None:
+        row = self._s.get_one(PageRow, p.id)
+        row.template = p.template
+        row.data = p.data
+        row.position = p.position
 
     def delete_page(self, page_id: str) -> None:
         self._s.execute(delete(BlockRow).where(BlockRow.page_id == page_id))

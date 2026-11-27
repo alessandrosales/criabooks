@@ -37,3 +37,11 @@ export async function unwrap<T>(request: Promise<FetchResult<T>>): Promise<T> {
 export function revisionUrl(revisionId: string): string {
   return `${API_BASE_URL}/api/assets/revisions/${encodeURIComponent(revisionId)}/content`
 }
+
+/** Multipart upload (openapi-fetch does not build FormData bodies). Throws ApiError. */
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, { method: "POST", body: form })
+  const body = (await response.json().catch(() => undefined)) as unknown
+  if (!response.ok) throw new ApiError(response.status, body as Partial<ErrorBody> | undefined)
+  return body as T
+}

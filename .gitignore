@@ -12,6 +12,7 @@ htmlcov/
 node_modules/
 frontend/build/
 frontend/.react-router/
+frontend/.taste-skill/
 
 # Runtime data (SQLite, blobs)
 backend/var/

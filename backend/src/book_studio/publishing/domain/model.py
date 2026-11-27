@@ -18,6 +18,7 @@ class PublicationStatus(StrEnum):
 
 
 class SectionRole(StrEnum):
+    COVER = "cover"
     FRONT_MATTER = "front_matter"
     BODY = "body"
     ANSWER_KEY = "answer_key"

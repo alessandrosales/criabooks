@@ -1,5 +1,8 @@
+import { Loading03Icon, SparklesIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { type FormEvent, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
 
 import { Button } from "~/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "~/components/ui/field"
@@ -28,18 +31,23 @@ type Props = {
   schema: JsonSchema
   value: Record<string, unknown> | null | undefined
   onSubmit: (payload: Record<string, unknown>) => Promise<unknown>
+  onSuggest?: (
+    field: string | null,
+    current: Record<string, unknown>,
+  ) => Promise<Record<string, unknown>>
   submitLabel?: string
   idPrefix: string
 }
 
 /** Generic form for any Kind's JSON Schema (ADR-0013). Validation errors come from the API. */
-export function SchemaForm({ schema, value, onSubmit, submitLabel, idPrefix }: Props) {
+export function SchemaForm({ schema, value, onSubmit, onSuggest, submitLabel, idPrefix }: Props) {
   const { t } = useTranslation()
   const fields = useMemo(() => parseSchema(schema), [schema])
   const [values, setValues] = useState<FormValues>(() => initialValues(fields, value))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [general, setGeneral] = useState<string[]>([])
   const [pending, setPending] = useState(false)
+  const [suggesting, setSuggesting] = useState<string | null>(null)
 
   useEffect(() => {
     setValues(initialValues(fields, value))
@@ -50,7 +58,20 @@ export function SchemaForm({ schema, value, onSubmit, submitLabel, idPrefix }: P
   }
 
   const set = (name: string, next: string | boolean) => {
-    setValues((current) => ({ ...current, [name]: next }))
+    setValues((current) => {
+      const updated: FormValues = { ...current, [name]: next }
+      // Reset dependent selects when their current value is no longer valid for the parent choice
+      for (const f of fields) {
+        if (f.dependsOn === name && f.optionsBy) {
+          const allowed = f.optionsBy[String(next)] ?? f.optionsBy[""] ?? []
+          const curVal = String(updated[f.name] ?? "")
+          if (!allowed.some((opt) => opt.value === curVal)) {
+            updated[f.name] = ""
+          }
+        }
+      }
+      return updated
+    })
     setErrors(({ [name]: _cleared, ...rest }) => rest)
   }
 
@@ -74,26 +95,81 @@ export function SchemaForm({ schema, value, onSubmit, submitLabel, idPrefix }: P
     }
   }
 
+  const handleSuggest = async (fieldName: string | null) => {
+    if (!onSuggest) return
+    const key = fieldName ?? "__all__"
+    setSuggesting(key)
+    try {
+      const suggestions = await onSuggest(fieldName, toPayload(fields, values))
+      setValues((current) => {
+        const next: FormValues = { ...current }
+        for (const [k, v] of Object.entries(suggestions)) {
+          if (Array.isArray(v)) {
+            next[k] = v.map(String).join("\n")
+          } else if (typeof v === "string") {
+            next[k] = v
+          }
+        }
+        return next
+      })
+      toast.success(t("form.suggested"))
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("common.error"))
+    } finally {
+      setSuggesting(null)
+    }
+  }
+
   return (
     <form onSubmit={submit} noValidate>
       <FieldGroup>
-        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
-          {fields.map((field) => (
-            <div
-              key={field.name}
-              className={
-                field.kind === "textarea" || field.kind === "list" ? "lg:col-span-2" : undefined
-              }
+        {onSuggest && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
+            <p className="text-ink-soft text-xs">{t("form.suggestHint")}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={suggesting !== null}
+              onClick={() => void handleSuggest(null)}
             >
-              <SchemaField
-                id={`${idPrefix}-${field.name}`}
-                field={field}
-                value={values[field.name]}
-                error={errors[field.name]}
-                onChange={(next) => set(field.name, next)}
+              <HugeiconsIcon
+                icon={suggesting === "__all__" ? Loading03Icon : SparklesIcon}
+                size={15}
+                strokeWidth={1.9}
+                className={suggesting === "__all__" ? "animate-spin" : undefined}
+                aria-hidden
               />
-            </div>
-          ))}
+              {suggesting === "__all__" ? t("form.suggesting") : t("form.suggestAll")}
+            </Button>
+          </div>
+        )}
+        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
+          {fields.map((field) => {
+            const canSuggestField =
+              Boolean(onSuggest) &&
+              (field.kind === "text" || field.kind === "textarea" || field.kind === "list")
+            return (
+              <div
+                key={field.name}
+                className={
+                  field.kind === "textarea" || field.kind === "list" ? "lg:col-span-2" : undefined
+                }
+              >
+                <SchemaField
+                  id={`${idPrefix}-${field.name}`}
+                  field={field}
+                  value={values[field.name]}
+                  allValues={values}
+                  error={errors[field.name]}
+                  suggesting={suggesting === field.name}
+                  suggestDisabled={suggesting !== null}
+                  onSuggest={canSuggestField ? () => void handleSuggest(field.name) : undefined}
+                  onChange={(next) => set(field.name, next)}
+                />
+              </div>
+            )
+          })}
         </div>
         {general.length > 0 && <FieldError>{general.join(" ")}</FieldError>}
         <Button type="submit" disabled={pending} className="w-fit">
@@ -108,11 +184,25 @@ type FieldProps = {
   id: string
   field: FieldSpec
   value: string | boolean | undefined
+  allValues: FormValues
   error?: string
+  suggesting?: boolean
+  suggestDisabled?: boolean
+  onSuggest?: () => void
   onChange: (value: string | boolean) => void
 }
 
-function SchemaField({ id, field, value, error, onChange }: FieldProps) {
+function SchemaField({
+  id,
+  field,
+  value,
+  allValues,
+  error,
+  suggesting,
+  suggestDisabled,
+  onSuggest,
+  onChange,
+}: FieldProps) {
   const { t } = useTranslation()
   const invalid = Boolean(error)
   const hint =
@@ -122,6 +212,10 @@ function SchemaField({ id, field, value, error, onChange }: FieldProps) {
         ? [field.description, t("form.nullableHint")].filter(Boolean).join(" ")
         : field.description
   const text = typeof value === "string" ? value : ""
+  const resolvedOptions =
+    field.dependsOn && field.optionsBy
+      ? (field.optionsBy[String(allValues[field.dependsOn] ?? "")] ?? field.optionsBy[""] ?? [])
+      : field.options
 
   if (field.kind === "boolean") {
     return (
@@ -135,21 +229,42 @@ function SchemaField({ id, field, value, error, onChange }: FieldProps) {
 
   return (
     <Field data-invalid={invalid}>
-      <FieldLabel htmlFor={id}>
-        {field.label}
-        {field.required && <span className="sr-only"> ({t("form.required")})</span>}
-      </FieldLabel>
+      <div className="flex items-center justify-between gap-2">
+        <FieldLabel htmlFor={id}>
+          {field.label}
+          {field.required && <span className="sr-only"> ({t("form.required")})</span>}
+        </FieldLabel>
+        {onSuggest && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            disabled={suggestDisabled}
+            onClick={onSuggest}
+            className="h-6 gap-1 px-2 text-xs text-deep hover:bg-mint-soft"
+          >
+            <HugeiconsIcon
+              icon={suggesting ? Loading03Icon : SparklesIcon}
+              size={13}
+              strokeWidth={1.9}
+              className={suggesting ? "animate-spin" : undefined}
+              aria-hidden
+            />
+            {suggesting ? t("form.suggesting") : t("form.suggest")}
+          </Button>
+        )}
+      </div>
       {field.kind === "enum" ? (
         <Select
           value={text}
-          items={field.options}
+          items={resolvedOptions}
           onValueChange={(next) => onChange(String(next ?? ""))}
         >
           <SelectTrigger id={id} aria-invalid={invalid} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {field.options?.map((option) => (
+            {resolvedOptions?.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
               </SelectItem>

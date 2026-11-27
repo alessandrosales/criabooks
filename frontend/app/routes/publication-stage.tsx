@@ -1,21 +1,57 @@
 import { Trans } from "react-i18next"
 import { Navigate, useOutletContext, useParams } from "react-router"
 
+import { ColoringStage, isColoringStage } from "~/features/coloring/ColoringStage"
+import { ComicStage, isComicStage } from "~/features/comics/ComicStage"
+import { isProseStage, ProseStage } from "~/features/prose/ProseStage"
 import type { PublicationContext } from "~/features/publication/PublicationLayout"
 import { BriefingStage } from "~/features/publication/stages/BriefingStage"
 import { ComingSoonStage } from "~/features/publication/stages/ComingSoonStage"
+import { isPuzzleStage, PuzzleStage } from "~/features/puzzles/PuzzleStage"
 import type { RouteHandle } from "~/features/shell/crumbs"
 
 export const handle: RouteHandle = {
   crumbs: (match) => [{ label: <Trans i18nKey={`stages.${match.params.stage}`} /> }],
 }
 
+const PUZZLE_KINDS = new Set([
+  "word_search",
+  "crossword",
+  "maze",
+  "dot_to_dot",
+  "sudoku",
+  "cryptogram",
+  "activity_book",
+])
+
+const COMIC_KINDS = new Set(["manga", "webtoon", "comic"])
+
 export default function PublicationStage() {
   const { stage = "" } = useParams()
   const { publication, kind } = useOutletContext<PublicationContext>()
   if (kind && !kind.stages.includes(stage)) {
-    return <Navigate to={`/p/${publication.id}/${publication.current_stage}`} replace />
+    const fallback =
+      publication.kind === "coloring_book" && stage === "outline"
+        ? "identity"
+        : publication.kind === "coloring_book" && (stage === "cover" || stage === "review")
+          ? "pages"
+          : kind.stages.includes(publication.current_stage)
+            ? publication.current_stage
+            : (kind.stages[0] ?? "briefing")
+    return <Navigate to={`/p/${publication.id}/${fallback}`} replace />
   }
   if (stage === "briefing") return <BriefingStage />
+  if (publication.kind === "coloring_book" && isColoringStage(stage)) {
+    return <ColoringStage publicationId={publication.id} stage={stage} />
+  }
+  if (PUZZLE_KINDS.has(publication.kind) && isPuzzleStage(stage)) {
+    return <PuzzleStage publicationId={publication.id} stage={stage} />
+  }
+  if (COMIC_KINDS.has(publication.kind) && isComicStage(stage)) {
+    return <ComicStage publicationId={publication.id} stage={stage} />
+  }
+  if (publication.kind === "prose_book" && isProseStage(stage)) {
+    return <ProseStage publicationId={publication.id} stage={stage} />
+  }
   return <ComingSoonStage stage={stage} />
 }

@@ -16,12 +16,13 @@ dependencies = [
   "httpx>=0.27",
   "sse-starlette>=2.1",
   "python-multipart>=0.0.9",
+  "pillow>=10.3",
+  "numpy>=1.26",
+  "opencv-python-headless>=4.9",
+  "reportlab>=4.1",
+  "openai>=1.30",
+  "google-genai>=0.3",
 ]
-
-[project.optional-dependencies]
-imaging = ["pillow>=10.3", "numpy>=1.26", "opencv-python-headless>=4.9", "reportlab>=4.1"]
-openai = ["openai>=1.30"]
-gemini = ["google-genai>=0.3"]
 
 [dependency-groups]
 dev = [
@@ -39,6 +40,7 @@ dev = [
 book-studio-api = "book_studio.main:run"
 book-studio-worker = "book_studio.generation.infrastructure.worker:run"
 book-studio-openapi = "book_studio.openapi:main"
+book-studio-import-v1 = "book_studio.studio.coloring.importer:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -68,3 +70,18 @@ python_version = "3.12"
 files = ["src"]
 strict = true
 plugins = ["pydantic.mypy"]
+
+[tool.ruff.lint.per-file-ignores]
+# Ported from v1 as-is (long prompt strings); v1 ignored E501 too.
+"src/book_studio/kinds/plugins/coloring_book/*.py" = ["E501", "RUF001"]
+"src/book_studio/migrations/versions/*.py" = ["E501"]
+"src/book_studio/production/infrastructure/*.py" = ["E501"]
+"src/book_studio/production/domain/*.py" = ["E501"]
+"src/book_studio/generation/infrastructure/*.py" = ["E501"]
+"src/book_studio/generation/infrastructure/providers/*.py" = ["E501"]
+"src/book_studio/generation/domain/image_provider.py" = ["E501"]
+"src/book_studio/studio/coloring/*.py" = ["E501"]
+
+[[tool.mypy.overrides]]
+module = ["reportlab.*", "cv2.*"]
+ignore_missing_imports = true

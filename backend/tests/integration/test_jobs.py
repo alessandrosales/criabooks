@@ -59,7 +59,13 @@ def _runtime_with_hook(runtime: Runtime, hook: Any) -> Runtime:
     handlers = HandlerRegistry()
     handlers.register("diagnostics.tick", TickHandler(sleep=lambda _s: hook()))
     return Runtime(
-        runtime.settings, runtime.db, runtime.blobs, runtime.kinds, handlers, runtime.job_store
+        runtime.settings,
+        runtime.db,
+        runtime.blobs,
+        runtime.kinds,
+        handlers,
+        runtime.job_store,
+        runtime.pdfx,
     )
 
 
@@ -129,7 +135,7 @@ def test_stale_running_job_is_requeued(runtime: Runtime) -> None:
 
 def test_jobs_api_flow(client: TestClient) -> None:
     types = client.get("/api/jobs/types").json()
-    assert types[0]["type"] == "diagnostics.tick"
+    assert any(t["type"] == "diagnostics.tick" for t in types)
     job = client.post("/api/jobs", json={"type": "diagnostics.tick", "payload": FAST}).json()
     assert job["status"] == "queued"
     assert client.post(f"/api/jobs/{job['id']}/pause").json()["status"] == "paused"

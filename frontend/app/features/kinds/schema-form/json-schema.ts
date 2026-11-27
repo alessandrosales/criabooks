@@ -22,6 +22,8 @@ export type JsonSchema = {
   $defs?: Record<string, JsonSchema>
   "x-ui-widget"?: string
   "x-enum-labels"?: Record<string, string>
+  "x-depends-on"?: string
+  "x-options-by"?: Record<string, { value: string; label: string }[]>
 }
 
 export type FieldKind = "text" | "textarea" | "integer" | "number" | "boolean" | "enum" | "list"
@@ -37,6 +39,8 @@ export type FieldSpec = {
   min?: number
   max?: number
   options?: { value: string; label: string }[]
+  dependsOn?: string
+  optionsBy?: Record<string, { value: string; label: string }[]>
 }
 
 /** Raw editor state: numbers and lists are kept as text until submit. */
@@ -95,9 +99,11 @@ export function parseSchema(root: JsonSchema): FieldSpec[] {
     const kind = kindOf(schema)
     if (!kind) continue // unsupported shapes need a Kind-specific editor
     const labels = schema["x-enum-labels"] ?? raw["x-enum-labels"] ?? {}
+    const dependsOn = schema["x-depends-on"] ?? raw["x-depends-on"]
+    const optionsBy = schema["x-options-by"] ?? raw["x-options-by"]
     fields.push({
       name,
-      kind,
+      kind: optionsBy ? "enum" : kind,
       label: raw.title ?? schema.title ?? name,
       description: raw.description ?? schema.description,
       required: required.has(name),
@@ -109,6 +115,8 @@ export function parseSchema(root: JsonSchema): FieldSpec[] {
         value: String(v),
         label: labels[String(v)] ?? String(v),
       })),
+      dependsOn,
+      optionsBy,
     })
   }
   return fields

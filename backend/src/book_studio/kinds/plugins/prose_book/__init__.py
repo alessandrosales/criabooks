@@ -1,0 +1,1 @@
+"""Conventional prose book plugin."""

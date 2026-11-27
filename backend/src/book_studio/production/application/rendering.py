@@ -1,0 +1,106 @@
+"""Public rendering API of the production context: line art, line QA, captions, PDF, cover.
+
+Other contexts and the studio import from here, never from ``production.domain`` directly.
+"""
+
+from book_studio.production.domain.activity_render import (
+    render_cryptogram_page,
+    render_dot_to_dot_page,
+    render_maze_page,
+    render_sudoku_page,
+)
+from book_studio.production.domain.caption import (
+    caption_band_height,
+    caption_font_px,
+    draw_caption,
+    render_text_page,
+)
+from book_studio.production.domain.comics_render import (
+    PANEL_LAYOUTS,
+    apply_screentone,
+    compose_comic_page,
+    compose_webtoon_strip,
+    panel_rects,
+)
+from book_studio.production.domain.cover import CoverGeometry, compose_cover_pdf, cover_geometry
+from book_studio.production.domain.epub_fxl import compose_epub_fxl
+from book_studio.production.domain.epub_reflow import compose_epub_reflow
+from book_studio.production.domain.line_art import (
+    crop_content,
+    fit_color_to_page,
+    ink_ratio,
+    prepare_page,
+    score_line_art,
+    to_line_art,
+)
+from book_studio.production.domain.line_qa import (
+    AUTO_THICKEN_MM,
+    MAX_THICKEN_MM,
+    LineMetrics,
+    auto_thicken,
+    caption_rows,
+    measure_line_art,
+    thicken,
+    thicken_px_needed,
+)
+from book_studio.production.domain.pdf import (
+    PageAdjustment,
+    PageOp,
+    compose_pdf,
+    content_bbox_in,
+    describe_adjustment,
+    interior_adjustments,
+    plan_interior,
+)
+from book_studio.production.domain.print_profile import page_margins
+from book_studio.production.domain.prose_pdf import compose_prose_pdf
+from book_studio.production.domain.puzzle_render import (
+    render_crossword_page,
+    render_word_search_page,
+)
+
+__all__ = [
+    "AUTO_THICKEN_MM",
+    "MAX_THICKEN_MM",
+    "PANEL_LAYOUTS",
+    "CoverGeometry",
+    "LineMetrics",
+    "PageAdjustment",
+    "PageOp",
+    "apply_screentone",
+    "auto_thicken",
+    "caption_band_height",
+    "caption_font_px",
+    "caption_rows",
+    "compose_comic_page",
+    "compose_cover_pdf",
+    "compose_epub_fxl",
+    "compose_epub_reflow",
+    "compose_pdf",
+    "compose_prose_pdf",
+    "compose_webtoon_strip",
+    "content_bbox_in",
+    "cover_geometry",
+    "crop_content",
+    "describe_adjustment",
+    "draw_caption",
+    "fit_color_to_page",
+    "ink_ratio",
+    "interior_adjustments",
+    "measure_line_art",
+    "page_margins",
+    "panel_rects",
+    "plan_interior",
+    "prepare_page",
+    "render_crossword_page",
+    "render_cryptogram_page",
+    "render_dot_to_dot_page",
+    "render_maze_page",
+    "render_sudoku_page",
+    "render_text_page",
+    "render_word_search_page",
+    "score_line_art",
+    "thicken",
+    "thicken_px_needed",
+    "to_line_art",
+]

@@ -6,6 +6,7 @@ from typing import Any
 
 from book_studio.assets.application.service import AssetService
 from book_studio.generation.application.service import JobService
+from book_studio.identity.application.service import IdentityService
 from book_studio.kinds.application.registry import KindRegistry
 from book_studio.publishing.domain.model import (
     Block,
@@ -46,6 +47,7 @@ _NOT_FOUND = "Publicação não encontrada"
 class PublicationSummary:
     publication: Publication
     page_count: int
+    thumbnail_revision_id: str | None = None
 
 
 class PublicationService:
@@ -56,18 +58,22 @@ class PublicationService:
         kinds: KindRegistry,
         assets: AssetService,
         jobs: JobService,
+        identity: IdentityService,
     ) -> None:
         self._repo = repo
         self._uow = uow
         self._kinds = kinds
         self._assets = assets
         self._jobs = jobs
+        self._identity = identity
 
     # queries ----------------------------------------------------------------
     def summaries(self, ws: WorkspaceId) -> list[PublicationSummary]:
         pubs = self._repo.list_for_workspace(ws)
-        counts = self._repo.page_counts([p.id for p in pubs])
-        return [PublicationSummary(p, counts.get(p.id, 0)) for p in pubs]
+        ids = [p.id for p in pubs]
+        counts = self._repo.page_counts(ids)
+        thumbs = self._repo.thumbnails(ids)
+        return [PublicationSummary(p, counts.get(p.id, 0), thumbs.get(p.id)) for p in pubs]
 
     def get(self, ws: WorkspaceId, publication_id: str) -> Publication:
         pub = self._repo.get(ws, publication_id)
@@ -163,6 +169,7 @@ class PublicationService:
         pub = self.get(ws, publication_id)
         self._jobs.cancel_for_publication(ws, pub.id)
         blob_keys = self._assets.delete_for_publication(ws, pub.id)
+        self._identity.delete_for_publication(pub.id)
         self._repo.delete(pub.id)
         self._uow.commit()
         self._assets.purge_blobs(blob_keys)
@@ -210,6 +217,60 @@ class PublicationService:
         self._repo.add_page(page)
         self._touch(pub)
         return page
+
+    def get_page(self, ws: WorkspaceId, page_id: str) -> Page:
+        return self._page(ws, page_id)[0]
+
+    def update_page(
+        self,
+        ws: WorkspaceId,
+        page_id: str,
+        *,
+        data: dict[str, Any] | None = None,
+        template: str | None = None,
+        commit: bool = True,
+    ) -> Page:
+        page, pub = self._page(ws, page_id)
+        page = replace(
+            page,
+            data=data if data is not None else page.data,
+            template=template if template is not None else page.template,
+        )
+        self._repo.update_page(page)
+        if commit:
+            self._touch(pub)
+        return page
+
+    def ensure_section(
+        self, ws: WorkspaceId, publication_id: str, role: SectionRole, title: str
+    ) -> Section:
+        """The first section with ``role``, created (with the publication's Kind) if missing."""
+        pub = self.get(ws, publication_id)
+        for section in self._repo.list_sections(pub.id):
+            if section.role is role:
+                return section
+        return self.add_section(ws, publication_id, role, title)
+
+    def replace_pages(
+        self,
+        ws: WorkspaceId,
+        section_id: str,
+        pages: list[dict[str, Any]],
+        template: str | None = None,
+    ) -> list[Page]:
+        """Drops the section's pages (and blocks) and creates one page per ``data`` dict."""
+        section, pub = self._section(ws, section_id)
+        for old in self._repo.list_pages([section.id]):
+            self._repo.delete_page(old.id)
+        created = [Page(new_id(), section.id, i, template, dict(d)) for i, d in enumerate(pages)]
+        for page in created:
+            self._repo.add_page(page)
+        self._touch(pub)
+        return created
+
+    def page_blocks(self, ws: WorkspaceId, page_id: str) -> list[Block]:
+        page, _ = self._page(ws, page_id)
+        return self._repo.list_blocks([page.id])
 
     def delete_page(self, ws: WorkspaceId, page_id: str) -> None:
         page, pub = self._page(ws, page_id)

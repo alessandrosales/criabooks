@@ -1,23 +1,40 @@
+import { Activity01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { useTranslation } from "react-i18next"
-import { Outlet, useParams } from "react-router"
+import { NavLink, Outlet, useParams } from "react-router"
 
 import { Badge } from "~/components/ui/badge"
+import { Button } from "~/components/ui/button"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet"
 import { JobsPanel } from "~/features/jobs/JobsPanel"
+import { useJobEvents, useJobs } from "~/features/jobs/queries"
 import { useKindMap } from "~/features/kinds/queries"
 import { QueryState } from "~/features/shell/QueryState"
 import type { Kind, PublicationTree } from "~/lib/api/types"
-import { usePublication } from "./queries"
+import { cn } from "~/lib/utils"
+import { usePublication, useSetStage } from "./queries"
 
-export type PublicationContext = { publication: PublicationTree; kind: Kind | undefined }
+export type PublicationContext = {
+  publication: PublicationTree
+  kind: Kind | undefined
+  stages: string[]
+  stageIndex: number
+}
 
-/** Stage navigation lives in the app sidebar (AppSidebar → PublicationStages). */
 export function PublicationLayout() {
   const { t } = useTranslation()
-  const { id = "" } = useParams()
+  const { id = "", stage: currentRoute } = useParams()
   const publication = usePublication(id)
+  const jobs = useJobs(id)
+  useJobEvents(id || undefined)
   const kinds = useKindMap()
+  const setStage = useSetStage(id)
   const pub = publication.data
   const kind = pub ? kinds[pub.kind] : undefined
+  const stages = kind?.stages ?? (pub ? [pub.current_stage] : [])
+  const activeIndex = Math.max(0, stages.indexOf(currentRoute ?? ""))
+  const runningCount =
+    jobs.data?.filter((j) => j.status === "queued" || j.status === "running").length ?? 0
 
   return (
     <QueryState
@@ -27,19 +44,91 @@ export function PublicationLayout() {
     >
       {pub && (
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-heading font-semibold text-2xl tracking-tight">{pub.title}</h1>
-            <Badge variant="outline">{kind?.label ?? pub.kind}</Badge>
-            <Badge variant="secondary">{t(`status.${pub.status}`)}</Badge>
-          </div>
-          <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <section className="min-w-0">
-              <Outlet context={{ publication: pub, kind } satisfies PublicationContext} />
-            </section>
-            <aside>
-              <JobsPanel publicationId={pub.id} />
-            </aside>
-          </div>
+          <header className="sticky top-14 z-10 -mx-4 -mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-paper/95 px-4 py-3 backdrop-blur-md lg:-mx-6 lg:px-6">
+            <nav aria-label={t("stages.nav")} className="-mx-1 min-w-0 flex-1 overflow-x-auto">
+              <ol className="flex w-max items-center gap-1.5 px-1">
+                {stages.map((stage, index) => {
+                  const done = activeIndex > index
+                  const active = activeIndex === index
+                  return (
+                    <li key={stage} className="flex items-center gap-1.5">
+                      <NavLink
+                        to={`/p/${pub.id}/${stage}`}
+                        onClick={() => stage !== pub.current_stage && setStage.mutate(stage)}
+                        className={cn(
+                          "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                          active
+                            ? "border-deep bg-deep text-on-deep"
+                            : done
+                              ? "border-mint-deep bg-mint-soft text-deep hover:bg-mint"
+                              : "border-border bg-surface text-ink-soft hover:text-ink",
+                        )}
+                      >
+                        {done ? (
+                          <HugeiconsIcon
+                            icon={Tick02Icon}
+                            size={13}
+                            strokeWidth={2.2}
+                            aria-hidden
+                          />
+                        ) : (
+                          <span className="tabular opacity-75">{index + 1}</span>
+                        )}
+                        {t(`stages.${stage}`)}
+                      </NavLink>
+                      {index < stages.length - 1 && (
+                        <span
+                          aria-hidden
+                          className={cn("h-px w-4", done ? "bg-deep/40" : "bg-border")}
+                        />
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            </nav>
+
+            <Sheet>
+              <SheetTrigger
+                render={
+                  <Button
+                    variant={runningCount > 0 ? "secondary" : "outline"}
+                    size="sm"
+                    className="shrink-0 gap-1.5"
+                  />
+                }
+              >
+                <HugeiconsIcon icon={Activity01Icon} size={15} strokeWidth={1.9} aria-hidden />
+                {t("jobs.title")}
+                {runningCount > 0 && (
+                  <Badge variant="default" className="ml-0.5 px-1.5 py-0 text-[10px]">
+                    {runningCount}
+                  </Badge>
+                )}
+              </SheetTrigger>
+              <SheetContent side="right" className="w-full max-w-md overflow-y-auto bg-paper">
+                <SheetHeader>
+                  <SheetTitle>{t("jobs.title")}</SheetTitle>
+                </SheetHeader>
+                <div className="px-4 pb-6">
+                  <JobsPanel publicationId={pub.id} />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </header>
+
+          <section className="min-w-0">
+            <Outlet
+              context={
+                {
+                  publication: pub,
+                  kind,
+                  stages,
+                  stageIndex: activeIndex,
+                } satisfies PublicationContext
+              }
+            />
+          </section>
         </div>
       )}
     </QueryState>

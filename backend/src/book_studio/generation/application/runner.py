@@ -16,6 +16,7 @@ from book_studio.generation.application.handlers import (
 from book_studio.generation.domain.job import Job, JobStatus
 from book_studio.generation.domain.ports import JobStore
 from book_studio.shared.clock import utcnow
+from book_studio.shared.ids import WorkspaceId
 
 log = logging.getLogger("book_studio.worker")
 
@@ -32,6 +33,18 @@ class _Context:
     @property
     def state(self) -> dict[str, Any]:
         return self._state
+
+    @property
+    def job_id(self) -> str:
+        return self._job.id
+
+    @property
+    def workspace_id(self) -> WorkspaceId:
+        return self._job.workspace_id
+
+    @property
+    def publication_id(self) -> str | None:
+        return self._job.publication_id
 
     def checkpoint(
         self, progress: float, message: str = "", state: dict[str, Any] | None = None
@@ -75,7 +88,11 @@ class JobRunner:
     def _execute(self, job: Job) -> None:
         handler = self._handlers.get(job.type)
         if handler is None:
-            self._finish(job, JobStatus.FAILED, error=f"sem handler para {job.type}")
+            self._finish(
+                job,
+                JobStatus.FAILED,
+                error="O worker não reconheceu esta tarefa. Reinicie o worker e tente novamente.",
+            )
             return
         try:
             payload = handler.payload_schema.model_validate(job.payload)

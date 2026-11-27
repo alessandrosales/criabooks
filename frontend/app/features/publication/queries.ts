@@ -38,6 +38,18 @@ export function useSetBriefing(id: string) {
   })
 }
 
+export function useSuggestBriefing(id: string) {
+  return useMutation({
+    mutationFn: ({ field, current }: { field: string | null; current: Record<string, unknown> }) =>
+      unwrap(
+        api.POST("/api/publications/{publication_id}/briefing/suggest", {
+          ...path(id),
+          body: { field, current },
+        }),
+      ),
+  })
+}
+
 export function useSetSettings(id: string) {
   const merge = useMergePublication(id)
   return useMutation({

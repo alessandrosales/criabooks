@@ -158,6 +158,19 @@ class AssetService:
         revision = self.get_revision(workspace_id, revision_id)
         return self._blobs.get(revision.blob_key), revision.content_type
 
+    def latest_by_publication(
+        self, workspace_id: WorkspaceId, publication_id: str, media_type: MediaType
+    ) -> list[tuple[Asset, AssetRevision]]:
+        """Assets of one media type with their newest revision, newest first."""
+        out: list[tuple[Asset, AssetRevision]] = []
+        for asset in self._repo.list_for_publication(workspace_id, publication_id):
+            if asset.media_type is not media_type:
+                continue
+            revisions = self._repo.list_revisions(asset.id)
+            if revisions:
+                out.append((asset, revisions[-1]))
+        return sorted(out, key=lambda pair: pair[1].created_at, reverse=True)
+
     def delete_for_publication(self, workspace_id: WorkspaceId, publication_id: str) -> list[str]:
         """Deletes the rows inside the caller's transaction and returns the blob keys.
 

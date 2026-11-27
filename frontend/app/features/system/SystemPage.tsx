@@ -8,6 +8,7 @@ import { Button } from "~/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card"
 import { Field, FieldGroup, FieldLabel } from "~/components/ui/field"
 import { Input } from "~/components/ui/input"
+import { Hub } from "~/features/hub/Hub"
 import { JobsPanel } from "~/features/jobs/JobsPanel"
 import { useEnqueueJob } from "~/features/jobs/queries"
 import { useKinds } from "~/features/kinds/queries"
@@ -24,44 +25,38 @@ export function SystemPage() {
   const kinds = useKinds()
 
   return (
-    <main className="flex flex-col gap-8">
-      <div>
-        <h1 className="font-heading font-semibold text-2xl tracking-tight">{t("system.title")}</h1>
-        <p className="text-muted-foreground text-sm">{t("system.subtitle")}</p>
-      </div>
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <Card size="sm">
-          <CardHeader>
-            <CardTitle>{t("system.api")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Badge variant={health.isSuccess ? "secondary" : "destructive"}>
-              {health.isSuccess ? t("system.apiOk") : t("system.apiDown")}
-            </Badge>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardHeader>
-            <CardTitle>{t("system.kinds")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-wrap gap-2">
-              {kinds.data?.map((k) => (
-                <li key={k.key}>
-                  <Badge variant="outline">{k.label}</Badge>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-        <DiagnosticsCard />
-        <Card size="sm" className="md:col-span-2 xl:col-span-3">
-          <CardContent>
-            <JobsPanel />
-          </CardContent>
-        </Card>
-      </div>
-    </main>
+    <Hub title={t("system.title")} lede={t("system.subtitle")} motionKey="system">
+      <Card data-hub-card tone="cream" size="sm">
+        <CardHeader>
+          <CardTitle>{t("system.api")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Badge variant={health.isSuccess ? "secondary" : "destructive"}>
+            {health.isSuccess ? t("system.apiOk") : t("system.apiDown")}
+          </Badge>
+        </CardContent>
+      </Card>
+      <Card data-hub-card tone="cream" size="sm">
+        <CardHeader>
+          <CardTitle>{t("system.kinds")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="flex flex-wrap gap-2">
+            {kinds.data?.map((k) => (
+              <li key={k.key}>
+                <Badge variant="outline">{k.label}</Badge>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+      <DiagnosticsCard />
+      <Card data-hub-card tone="surface" size="sm" className="md:col-span-2 xl:col-span-3">
+        <CardContent>
+          <JobsPanel />
+        </CardContent>
+      </Card>
+    </Hub>
   )
 }
 
@@ -83,7 +78,7 @@ function DiagnosticsCard() {
   }
 
   return (
-    <Card size="sm">
+    <Card data-hub-card tone="deep" size="sm">
       <CardHeader>
         <CardTitle>{t("system.diagnostics")}</CardTitle>
         <CardDescription>{t("system.diagnosticsHint")}</CardDescription>

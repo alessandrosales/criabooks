@@ -1,0 +1,314 @@
+"""Interior PDF, wrap cover, KDP/print preflight and PDF/X (ported from v1 ``web/app.py``).
+
+Page images live in the blob store; they are materialized into a temporary directory
+for the PDF writers, and every exported file is stored back as a publication asset.
+"""
+
+from __future__ import annotations
+
+import re
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+
+from PIL import Image
+from pydantic import BaseModel
+
+from book_studio.production.application.ports import PdfxConverter
+from book_studio.production.application.rendering import (
+    CoverGeometry,
+    PageOp,
+    compose_cover_pdf,
+    compose_pdf,
+    cover_geometry,
+    describe_adjustment,
+    interior_adjustments,
+    plan_interior,
+)
+from book_studio.production.application.spec import PrintProfile, get_profile
+from book_studio.shared.errors import InvalidInputError
+from book_studio.shared.provenance import GeneratorSource
+from book_studio.studio.coloring.book import Book, BookStore, provenance
+from book_studio.studio.coloring.pipeline import is_rtl
+from book_studio.studio.coloring.reports import line_report, reading_report
+
+
+@dataclass
+class Materialized:
+    pages: list[Path]  # generated pages only, in order
+    planned: list[Path]  # every scripted page (missing ones point at a non-existent path)
+    cover: Path | None
+
+
+@contextmanager
+def materialize(store: BookStore, book: Book) -> Iterator[Materialized]:
+    with tempfile.TemporaryDirectory(prefix="book-studio-") as tmp:
+        root = Path(tmp)
+        pages: list[Path] = []
+        planned: list[Path] = []
+        for page in book.pages:
+            path = root / f"page-{page.index:03d}.png"
+            planned.append(path)
+            if page.status == "done" and page.art_revision_id:
+                path.write_bytes(store.read(page.art_revision_id))
+                pages.append(path)
+        cover: Path | None = None
+        if book.cover.revision_id:
+            cover = root / "cover.png"
+            cover.write_bytes(store.read(book.cover.revision_id))
+        yield Materialized(pages, planned, cover)
+
+
+def slug(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "livro"
+
+
+def _profile(book: Book) -> PrintProfile:
+    return get_profile(book.settings.print_profile.value)
+
+
+def _interior_ops(book: Book, files: Materialized, profile: PrintProfile | None) -> list[PageOp]:
+    s = book.settings
+    return plan_interior(
+        files.planned,
+        include_title_page=s.include_title_page,
+        blank_verso=s.blank_verso,
+        include_belongs_to_page=s.include_belongs_to_page,
+        include_color_test_page=s.include_color_test_page,
+        profile=profile,
+        rtl=is_rtl(book),
+    )
+
+
+def _publishable_pages(profile: PrintProfile, interior_pages: int) -> int:
+    pages = max(interior_pages, profile.min_pages)
+    return pages + (pages % 2)
+
+
+def _cover_geometry(book: Book, interior_pages: int) -> CoverGeometry:
+    profile = _profile(book)
+    pages = _publishable_pages(profile, interior_pages)
+    return cover_geometry(
+        book.config().trim_size_in,
+        profile.spine_in(pages, book.settings.paper.value),
+        profile.bleed_in,
+        rtl=is_rtl(book),
+    )
+
+
+def _spine_text_allowed(profile: PrintProfile, pages: int, geo: CoverGeometry) -> bool:
+    return (
+        profile.has_spine and pages >= profile.spine_text_min_pages and geo.spine_text_room() > 0.12
+    )
+
+
+class Preflight(BaseModel):
+    physical_pages: int
+    print_pages: int
+    profile: str
+    profile_name: str
+    gutter_mm: float
+    adjusted_pages: list[int]
+    off_standard_pages: list[int]
+    interior_errors: list[str]
+    errors: list[str]
+    warnings: list[str]
+
+
+class CoverGeometryOut(BaseModel):
+    profile: str
+    profile_name: str
+    pages: int
+    paper: str
+    has_spine: bool
+    spine_mm: float
+    spine_text: bool
+    bleed_mm: float
+    total_w_mm: float
+    total_h_mm: float
+    cover_ready: bool
+    pdfx_available: bool
+
+
+def preflight(store: BookStore, book: Book, pdfx: PdfxConverter) -> Preflight:
+    cfg = book.config()
+    errors: list[str] = []
+    warnings: list[str] = []
+    with materialize(store, book) as files:
+        if len(files.pages) != len(book.pages):
+            errors.append("Há ilustrações pendentes.")
+        profile = _profile(book)
+        physical_pages = len(_interior_ops(book, files, None))
+        ops = _interior_ops(book, files, profile)
+        rounded = len(ops)
+        if rounded < profile.min_pages:
+            errors.append(
+                f"{profile.name} exige pelo menos {profile.min_pages} páginas. Contagem prevista: {rounded}."
+            )
+        if rounded > profile.max_pages:
+            errors.append(
+                f"{profile.name} aceita no máximo {profile.max_pages} páginas. Contagem prevista: {rounded}."
+            )
+        if rounded > physical_pages:
+            warnings.append(
+                f"{rounded - physical_pages} página(s) em branco serão adicionadas para fechar "
+                f"múltiplo de {profile.page_multiple}."
+            )
+        if profile.supported_sizes and cfg.page_size not in profile.supported_sizes:
+            errors.append(f"O formato escolhido não é um tamanho padrão de {profile.name}.")
+        gutter = profile.gutter_in(rounded)
+        warnings.append(
+            f"Margem interna (lombada) de {gutter * 25.4:.1f} mm para {rounded} páginas; "
+            f"externa de {profile.outside(cfg.bleed_in > 0) * 25.4:.1f} mm."
+        )
+        if profile.spine_per_page_in:
+            warnings.append(f"Lombada estimada: {profile.spine_in(rounded) * 25.4:.1f} mm.")
+        try:
+            adjustments = interior_adjustments(ops, cfg, profile, rtl=is_rtl(book))
+        except (OSError, ValueError):
+            adjustments = []
+        warnings.extend(describe_adjustment(adj) for adj in adjustments)
+        warnings.extend(profile.notes)
+        trim_w, trim_h = cfg.trim_size_in
+        for path in files.pages:
+            with Image.open(path) as image:
+                width, height = image.size
+            if min(width / trim_w, height / trim_h) < 300:
+                warnings.append(
+                    f"{path.name} tem menos de 300 pixels por polegada no tamanho de impressão."
+                )
+    warnings.extend(reading_report(book).warnings)
+    lines = line_report(book)
+    warnings.extend(lines.warnings)
+    interior_errors = errors.copy()
+    geo = _cover_geometry(book, rounded)
+    if book.cover.revision_id is None:
+        errors.append("Gere a capa para montar a capa completa (contracapa e lombada).")
+    if profile.has_spine:
+        if _spine_text_allowed(profile, rounded, geo):
+            warnings.append(f"Lombada de {geo.spine_w * 25.4:.1f} mm com título e autor.")
+        else:
+            warnings.append(
+                f"Lombada de {geo.spine_w * 25.4:.1f} mm sem texto "
+                f"(texto na lombada a partir de {profile.spine_text_min_pages} páginas)."
+            )
+    warnings.append(
+        "Revise direitos, metadados e a declaração de conteúdo gerado por IA antes de publicar."
+    )
+    if not pdfx.available():
+        warnings.append("Ghostscript não encontrado: a exportação PDF/X fica indisponível.")
+    warnings.append("Confira os arquivos no KDP Print Previewer e revise uma prova física.")
+    return Preflight(
+        physical_pages=physical_pages,
+        print_pages=rounded,
+        profile=profile.id,
+        profile_name=profile.name,
+        gutter_mm=round(gutter * 25.4, 1),
+        adjusted_pages=[a.page_number for a in adjustments],
+        off_standard_pages=lines.off_standard,
+        interior_errors=interior_errors,
+        errors=errors,
+        warnings=warnings,
+    )
+
+
+def geometry(store: BookStore, book: Book, pdfx: PdfxConverter) -> CoverGeometryOut:
+    profile = _profile(book)
+    with materialize(store, book) as files:
+        pages = len(_interior_ops(book, files, profile))
+    geo = _cover_geometry(book, pages)
+    return CoverGeometryOut(
+        profile=profile.id,
+        profile_name=profile.name,
+        pages=pages,
+        paper=book.settings.paper.value,
+        has_spine=profile.has_spine,
+        spine_mm=round(geo.spine_w * 25.4, 1),
+        spine_text=_spine_text_allowed(profile, pages, geo),
+        bleed_mm=round(geo.bleed * 25.4, 1),
+        total_w_mm=round(geo.total_w * 25.4, 1),
+        total_h_mm=round(geo.total_h * 25.4, 1),
+        cover_ready=book.cover.revision_id is not None,
+        pdfx_available=pdfx.available(),
+    )
+
+
+def _finish(
+    store: BookStore, path: Path, name: str, pdfx: PdfxConverter | None, mode: str, title: str
+) -> str:
+    if pdfx is not None:
+        out = path.with_name(path.stem + "-x.pdf")
+        pdfx.convert(path, out, mode=mode, title=title)  # type: ignore[arg-type]
+        path, name = out, name.replace(".pdf", "-pdfx.pdf")
+    return store.put_file(
+        path.read_bytes(),
+        name,
+        "application/pdf",
+        provenance(GeneratorSource.PROCEDURAL, role="export", file=name),
+    )
+
+
+def export_interior(
+    store: BookStore,
+    book: Book,
+    *,
+    preview: bool = False,
+    pdfx: PdfxConverter | None = None,
+    with_cover: bool = False,
+) -> str:
+    """Interior PDF (no cover unless ``with_cover``: the preview the author reads). Returns revision id."""
+    report_errors = preflight(store, book, pdfx or _NoPdfx()).interior_errors
+    if report_errors and not preview:
+        raise InvalidInputError("O miolo ainda não está pronto: " + " ".join(report_errors))
+    s = book.settings
+    with materialize(store, book) as files:
+        if not files.pages:
+            raise InvalidInputError("Gere ao menos uma página para montar o miolo")
+        path = files.pages[0].parent / "interior.pdf"
+        compose_pdf(
+            files.pages,
+            path,
+            book.config(),
+            include_title_page=s.include_title_page,
+            blank_verso=s.blank_verso,
+            include_belongs_to_page=s.include_belongs_to_page,
+            include_color_test_page=s.include_color_test_page,
+            cover_image=files.cover if with_cover and s.cover_include else None,
+            synopsis=book.story_synopsis,
+            profile=_profile(book),
+            rtl=is_rtl(book),
+        )
+        name = f"{slug(book.title)}-{'livro' if with_cover else 'miolo'}.pdf"
+        return _finish(store, path, name, pdfx, "gray", book.title)
+
+
+def export_cover(store: BookStore, book: Book, *, pdfx: PdfxConverter | None = None) -> str:
+    if book.cover.revision_id is None:
+        raise InvalidInputError("Gere a capa antes de exportar a capa completa")
+    profile = _profile(book)
+    with materialize(store, book) as files:
+        pages = len(_interior_ops(book, files, profile))
+        geo = _cover_geometry(book, pages)
+        assert files.cover is not None
+        path = files.cover.parent / "cover.pdf"
+        compose_cover_pdf(
+            path,
+            files.cover,
+            geo,
+            title=book.cover.title.strip() or book.title,
+            author=book.author,
+            synopsis=book.story_synopsis,
+            spine_text=_spine_text_allowed(profile, pages, geo),
+            barcode_area=profile.id == "kdp_paperback",
+        )
+        return _finish(store, path, f"{slug(book.title)}-capa.pdf", pdfx, "cmyk", book.title)
+
+
+class _NoPdfx:
+    def available(self) -> bool:
+        return False
+
+    def convert(self, src: Path, dst: Path, *, mode: str, title: str) -> Path:  # pragma: no cover
+        raise InvalidInputError("PDF/X indisponível")

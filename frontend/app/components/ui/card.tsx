@@ -1,17 +1,33 @@
 import { cn } from "cn"
 import type * as React from "react"
 
+type CardTone = "surface" | "cream" | "mint" | "deep"
+
+// Tokens re-scoped per tone so every shadcn part inside a card keeps its contrast.
+const TONE: Record<CardTone, string> = {
+  surface: "bg-surface text-ink ring-1 ring-border",
+  cream:
+    "bg-cream text-ink [--muted-foreground:var(--ink-soft)] [--muted:var(--cream-deep)] [--border:rgba(24,26,36,0.14)] [--accent:var(--cream-deep)]",
+  mint: "bg-mint text-ink [--muted-foreground:var(--ink-soft)] [--muted:var(--mint-deep)] [--border:rgba(19,78,74,0.2)] [--accent:var(--mint-deep)] [--secondary:var(--surface)]",
+  deep: "bg-deep text-on-deep [--foreground:var(--on-deep)] [--muted-foreground:var(--on-deep-soft)] [--muted:var(--deep-raised)] [--border:var(--deep-line)] [--input:var(--deep-line)] [--accent:var(--deep-raised)] [--accent-foreground:var(--on-deep)] [--ring:var(--mint)] [--primary:var(--mint)] [--primary-foreground:var(--deep)] [--secondary:var(--deep-raised)] [--secondary-foreground:var(--on-deep)]",
+}
+
 function Card({
   className,
   size = "default",
+  tone = "surface",
+  notch = tone !== "surface",
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> & { size?: "default" | "sm"; tone?: CardTone; notch?: boolean }) {
   return (
     <div
       data-slot="card"
       data-size={size}
+      data-tone={tone}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden bg-card py-(--card-spacing) text-sm text-card-foreground shadow-sm ring-1 ring-foreground/5 [--card-spacing:--spacing(8)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(5)] *:[img:first-child]:rounded-none *:[img:last-child]:rounded-none",
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-[calc(var(--radius)*0.5)] py-(--card-spacing) text-sm [--card-spacing:--spacing(7)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(5)]",
+        TONE[tone],
+        notch && "notch",
         className,
       )}
       {...props}
@@ -36,7 +52,10 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("font-heading text-lg font-semibold tracking-wider uppercase", className)}
+      className={cn(
+        "font-heading text-lg leading-snug font-semibold tracking-[-0.015em]",
+        className,
+      )}
       {...props}
     />
   )

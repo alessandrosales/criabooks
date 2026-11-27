@@ -14,6 +14,7 @@ import {
 } from "~/components/ui/item"
 import { Progress } from "~/components/ui/progress"
 import type { Job } from "~/lib/api/types"
+import { formatJobError, useJobLabel } from "./InlineJobStatus"
 import { TERMINAL, useJobAction, useJobEvents, useJobs } from "./queries"
 
 export function JobsPanel({ publicationId }: { publicationId?: string }) {
@@ -46,6 +47,7 @@ export function JobsPanel({ publicationId }: { publicationId?: string }) {
 
 function JobItem({ job }: { job: Job }) {
   const { t } = useTranslation()
+  const labelOf = useJobLabel()
   const action = useJobAction()
   const run = (kind: "pause" | "resume" | "cancel") =>
     action.mutate({ id: job.id, action: kind }, { onError: (e) => toast.error(e.message) })
@@ -57,12 +59,15 @@ function JobItem({ job }: { job: Job }) {
     : job.pause_requested
       ? t("jobs.pausing")
       : null
+  const label = labelOf(job.type)
 
   return (
     <Item variant="outline" size="sm" role="listitem">
       <ItemContent className="min-w-0">
-        <ItemTitle className="truncate font-mono text-xs">{job.type}</ItemTitle>
-        <ItemDescription aria-live="polite">{job.error ?? note ?? job.message}</ItemDescription>
+        <ItemTitle className="truncate text-sm">{label}</ItemTitle>
+        <ItemDescription aria-live="polite">
+          {formatJobError(job.error) ?? note ?? job.message}
+        </ItemDescription>
       </ItemContent>
       <ItemActions>
         <Badge variant={job.status === "failed" ? "destructive" : "secondary"}>
@@ -71,7 +76,7 @@ function JobItem({ job }: { job: Job }) {
       </ItemActions>
       {active && (
         <ItemFooter className="flex-col items-stretch gap-2">
-          <Progress value={Math.round(job.progress * 100)} aria-label={job.type} />
+          <Progress value={Math.round(job.progress * 100)} aria-label={label} />
           <div className="flex gap-2">
             {canPause && (
               <Button

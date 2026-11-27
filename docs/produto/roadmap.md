@@ -1,51 +1,74 @@
 # Roadmap
 
-O port da v1 é feito contexto a contexto. Cada fase termina com `make check` verde e uma demo funcionando.
+Legenda: ✅ feito · ⏳ em andamento · ⬜ a fazer. Atualizado em 27/11/2026.
 
-## Fase 0: Fundação ✅ (esta entrega)
-- Monorepo `backend/` + `frontend/` + `docs/`; `git init`
-- Esqueleto dos 7 contextos com as camadas `domain/application/infrastructure/api`
-- Contrato de plugin de Tipo + registry + Tipos `coloring_book`, `word_search` e `crossword` declarados (sem geradores)
-- API `/health`, `/api/kinds` e `/api/kinds/{key}/schemas`
-- Frontend SPA (React Router + shadcn preset), TanStack Query, `openapi-fetch` e i18n pt-BR
-- Documentação de produto, formatos, arquitetura e ADRs
+Testes, e2e e Sonar ficam para uma rodada própria depois que todas as fases estiverem implementadas (decisão de 27/11/2026). Até lá, cada fase só precisa compilar, passar no typecheck e rodar.
+
+## Fase 0: Fundação ✅
+- [x] Monorepo `backend/` + `frontend/` + `docs/`; `git init`
+- [x] Esqueleto dos 7 contextos com as camadas `domain/application/infrastructure/api`
+- [x] Contrato de plugin de Tipo + registry + Tipos `coloring_book`, `word_search` e `crossword` declarados
+- [x] API `/health`, `/api/kinds` e `/api/kinds/{key}/schemas`
+- [x] Frontend SPA (React Router + shadcn preset), TanStack Query, `openapi-fetch` e i18n pt-BR
+- [x] Documentação de produto, formatos, arquitetura e ADRs
 
 ## Fase 1: Núcleo editorial e infraestrutura ✅
-- `workspace`: workspace `local` implícito
-- `publishing`: Publicação, Seção, Página e Bloco com SQLAlchemy + Alembic (SQLite); CRUD via API
-- `assets`: `LocalBlobStorage`, Ativo e Revisão com proveniência
-- `generation`: fila de jobs no banco, worker com pausar/continuar/cancelar, progresso por SSE
-- Frontend: biblioteca, criação de publicação escolhendo o Tipo, workspace com as etapas e formulário genérico de briefing a partir do JSON Schema
-- Página **Sistema** com o job `diagnostics.tick` (testa worker, pausa, cancelamento e SSE de ponta a ponta)
-- Fronteiras entre contextos verificadas por `import-linter` (`make lint`); e2e com Playwright (`make e2e`)
-- Ficou para a fase 2: upload de arquivos pela UI (a API `POST /api/assets` já existe) e a tela de configurações de provedores
+- [x] `workspace`: workspace `local` implícito
+- [x] `publishing`: Publicação, Seção, Página e Bloco com SQLAlchemy + Alembic (SQLite); CRUD via API
+- [x] `assets`: `LocalBlobStorage`, Ativo e Revisão com proveniência; upload via API
+- [x] `generation`: fila de jobs no banco, worker com pausar/continuar/cancelar, progresso por SSE
+- [x] Frontend: biblioteca, nova publicação, workspace com as etapas, formulário genérico de briefing; layout em tela cheia com sidebar shadcn
+- [x] Página **Sistema** com o job de diagnóstico
+- [x] Fronteiras entre contextos verificadas por `import-linter`
+- [x] Tela de configurações de provedores (entregue na fase 2)
+- [ ] Upload genérico de arquivos pela UI (hoje só referência de personagem e âncora têm upload)
 
-## Fase 2: Livro de colorir (paridade com a v1)
-- Portar `processing/line_art.py`, `line_qa.py`, `caption.py` e `typography.py` para `production`
-- Portar `print_profile.py`, `layout/pdf.py`, `cover.py` e `pdfx.py` para `production`
-- Portar `identity.py`, `brief.py` (bíblia) e character sheets para `identity`
-- Portar `presets.py`, `standards.py`, `story.py` e `prompts.py` para o plugin `coloring_book` (prompts viram templates Jinja2)
-- Portar `providers/{codex,openai,gemini}` e `auth/codex.py` para `generation`
-- Importador v1 → v2 (`book-studio import-v1 <pasta>`)
+## Fase 2: Livro de colorir (paridade com a v1) ⏳
+Núcleo:
+- [x] `production`: line art, QA de traço, legendas, perfil de impressão, PDF de miolo, capa wrap e PDF/X
+- [x] `generation`: providers codex, openai e gemini; login do ChatGPT por device code; fachadas `llm` e `images`
+- [x] `identity`: bíblia, história, elenco (design + character sheet) e âncora de estilo por publicação
+- [x] Plugin `coloring_book`: presets, padrões editoriais, briefing/bíblia, roteiro, prompts, layout e tipografia portados da v1
+- [x] `studio/coloring` ([ADR-0028](../arquitetura/adr/0028-studio-orquestracao.md)): pipeline, 10 jobs no worker, relatórios de leitura e traço, preflight
+- [x] Frontend: etapas Identidade, Roteiro, Páginas, Capa, Revisão e Exportação; piloto automático; Configurações com ChatGPT
+- [x] Importador `book-studio-import-v1`
+- [ ] Commit da fase 2
 
-## Fase 3: Puzzles
-- `word_search`: gerador por seed, direções por dificuldade, normalização de acentos, listas temáticas por LLM validadas contra dicionário e gabarito automático
-- `crossword` (cruzadas diretas): preenchimento de grade com backtracking em dicionário pt-BR, pistas por LLM validadas e gabarito
-- Renderizadores de página de puzzle e solução; tela de pré-visualização e edição da grade
+Complementos da v1 ainda não portados:
+- [ ] Prompts como templates Jinja2 ([ADR-0024](../arquitetura/adr/0024-prompts-como-templates.md)); hoje são as strings da v1, em Python
+- [ ] Páginas extras (texto inicial/final, boas-vindas e agradecimento com ilustração) e logo da editora
+- [ ] Presets personalizados
+- [ ] Elenco global reutilizável entre livros
+- [ ] Detecção de fonte por imagem de referência (módulo portado, falta API e tela)
+- [x] Sugestões no briefing (premissas e campos por LLM)
+- [ ] Inserção de página contextual por LLM
+- [ ] Backup em zip (export/import do workspace)
 
-## Fase 4: Seções mistas e livro de atividades
-- Seções de Tipos diferentes numa publicação ([ADR-0020](../arquitetura/adr/0020-secoes-tipadas.md))
-- Novos Tipos procedurais: labirinto, ligar pontos, sudoku e criptograma
+## Fase 3: Puzzles ✅
+- [x] `word_search`: gerador por seed, direções por dificuldade, normalização de acentos, listas temáticas por LLM validadas contra dicionário, gabarito automático
+- [x] `crossword` (cruzadas diretas): grade por backtracking em dicionário pt-BR, pistas por LLM validadas, gabarito
+- [x] Renderizadores de página de puzzle e de solução; pré-visualização e edição da grade
 
-## Fase 5: Motor de quadrinhos
-- `manga` (RTL, P&B, retícula), `webtoon` (tira vertical fatiada, Canal de Saída `webtoon_strip`) e `comic` (LTR, cor)
-- Grade de painéis, posicionamento de balões por direção de leitura
-- Canal de Saída `epub_fxl` com `page-progression-direction`
+## Fase 4: Seções mistas e livro de atividades ✅
+- [x] Seções de Tipos diferentes numa publicação, com UI ([ADR-0020](../arquitetura/adr/0020-secoes-tipadas.md)); o modelo de dados já suporta
+- [x] Novos Tipos procedurais: labirinto, ligar pontos, sudoku e criptograma
 
-## Depois
-- **Livro convencional** (com ou sem imagens, por `illustration_level`): motor de composição de texto com figuras + `epub_reflow`. Abre caminho para revista e apostila
-- Picture book, apostila/workbook, livro-jogo/escape (grafo de seções), tutorial "aprenda a desenhar", planner/journal (low-content), papercraft, revista (diagramação editorial e Série/Edição)
-- SaaS: autenticação, Postgres, S3/R2, Redis/arq, Docker Compose e cotas
+## Fase 5: Motor de quadrinhos ✅
+- [x] `manga` (RTL, P&B, retícula), `webtoon` (tira vertical, Canal de Saída `webtoon_strip`) e `comic` (LTR, cor)
+- [x] Grade de painéis, balões por direção de leitura
+- [x] Canal de Saída `epub_fxl`
+- [x] Generalizar as regras de identidade (hoje no plugin de colorir) para os Tipos ilustrados
+
+## Depois ⏳
+- [x] **Livro convencional** (`prose_book`, com ou sem imagens): motor de composição de texto com figuras + `epub_reflow`
+- [ ] Picture book, apostila/workbook, livro-jogo/escape, tutorial, planner/journal, papercraft, revista
+- [ ] SaaS: autenticação, Postgres, S3/R2, Redis/arq, Docker Compose e cotas
+
+## Rodada de testes e qualidade ⏳
+- [x] Atualizar os testes existentes (`tests/integration/test_jobs.py` quebrou com o campo `pdfx` do `Runtime`)
+- [x] Testes dos Tipos novos (puzzles, atividades, quadrinhos, EPUB FXL/reflow e livro convencional)
+- [ ] e2e Playwright dos fluxos principais
+- [ ] `sonar-check` com relatório de cobertura
 
 ## Ordem dos Tipos (justificativa)
 | Ordem | Tipo | Por quê |

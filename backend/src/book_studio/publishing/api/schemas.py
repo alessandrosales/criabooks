@@ -47,10 +47,15 @@ class PublicationOut(BaseModel):
 
 class PublicationSummaryOut(PublicationOut):
     page_count: int
+    thumbnail_revision_id: str | None
 
     @classmethod
     def of_summary(cls, s: PublicationSummary) -> "PublicationSummaryOut":
-        return cls(**PublicationOut.of(s.publication).model_dump(), page_count=s.page_count)
+        return cls(
+            **PublicationOut.of(s.publication).model_dump(),
+            page_count=s.page_count,
+            thumbnail_revision_id=s.thumbnail_revision_id,
+        )
 
 
 class BlockOut(BaseModel):

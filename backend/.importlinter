@@ -74,12 +74,13 @@ forbidden_modules =
 allow_indirect_imports = True
 
 [importlinter:contract:kinds-boundary]
-name = kinds never reaches into publishing, production or infrastructure of others
+name = kinds never reaches into publishing, nor into production's domain or infrastructure
 type = forbidden
 source_modules = book_studio.kinds
 forbidden_modules =
     book_studio.publishing
-    book_studio.production
+    book_studio.production.domain
+    book_studio.production.infrastructure
     book_studio.assets.infrastructure
     book_studio.generation.infrastructure
 allow_indirect_imports = True
@@ -96,3 +97,22 @@ forbidden_modules =
     book_studio.production
     book_studio.publishing
     book_studio.workspace
+
+[importlinter:contract:studio-uses-application-layers]
+name = studio orchestrates contexts only through their application layers (ADR-0028)
+type = forbidden
+source_modules = book_studio.studio
+forbidden_modules =
+    book_studio.assets.domain
+    book_studio.assets.infrastructure
+    book_studio.generation.domain
+    book_studio.generation.infrastructure
+    book_studio.identity.domain
+    book_studio.identity.infrastructure
+    book_studio.production.domain
+    book_studio.production.infrastructure
+    book_studio.publishing.domain
+    book_studio.publishing.infrastructure
+    book_studio.workspace.domain
+    book_studio.workspace.infrastructure
+allow_indirect_imports = True
