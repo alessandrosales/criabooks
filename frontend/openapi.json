@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Book Studio API",
+    "title": "Criabooks API",
     "version": "2.0.0a0"
   },
   "paths": {
@@ -2368,6 +2368,67 @@
         }
       }
     },
+    "/api/publications/suggest-title": {
+      "post": {
+        "tags": [
+          "publications"
+        ],
+        "summary": "Suggest Publication Title",
+        "operationId": "suggest_publication_title",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestTitleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestTitleOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/coloring/layout-presets/{category}/{name}": {
       "get": {
         "tags": [
@@ -4378,6 +4439,290 @@
             "description": "Unprocessable Entity"
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Patch Comic Character",
+        "operationId": "patch_comic_character",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterPatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/bible": {
+      "put": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Set Comic Bible",
+        "operationId": "set_comic_bible",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideBibleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/anchor": {
+      "post": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Upload Comic Anchor",
+        "description": "Uses an uploaded image as the comic's style anchor.",
+        "operationId": "upload_comic_anchor",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_comic_anchor"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Clear Comic Anchor",
+        "operationId": "clear_comic_anchor",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
       }
     },
     "/api/comics/{publication_id}/pages": {
@@ -4619,10 +4964,14 @@
             "schema": {
               "enum": [
                 "script",
+                "bible",
+                "concept",
                 "anchor",
                 "sheet",
                 "page",
                 "pages",
+                "page_edit",
+                "review",
                 "export"
               ],
               "type": "string",
@@ -4974,6 +5323,293 @@
         }
       }
     },
+    "/api/prose/{publication_id}/bible": {
+      "put": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Set Prose Bible",
+        "operationId": "set_prose_bible",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideBibleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProseBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/prose/{publication_id}/characters": {
+      "post": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Add Prose Character",
+        "operationId": "add_prose_character",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProseBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/prose/{publication_id}/characters/{character_id}": {
+      "patch": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Patch Prose Character",
+        "operationId": "patch_prose_character",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterPatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProseBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Delete Prose Character",
+        "operationId": "delete_prose_character",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "character_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Character Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/prose/{publication_id}/jobs/{job}": {
       "post": {
         "tags": [
@@ -4998,7 +5634,11 @@
             "schema": {
               "enum": [
                 "outline",
+                "bible",
+                "concept",
                 "chapter",
+                "chapter_edit",
+                "review",
                 "export"
               ],
               "type": "string",
@@ -5486,6 +6126,78 @@
         }
       }
     },
+    "/api/puzzles/{publication_id}/bible": {
+      "put": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Set Puzzle Bible",
+        "operationId": "set_puzzle_bible",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideBibleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PuzzleBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/puzzles/{publication_id}/jobs/{job}": {
       "post": {
         "tags": [
@@ -5510,8 +6222,12 @@
             "schema": {
               "enum": [
                 "outline",
+                "bible",
+                "concept",
                 "generate",
                 "page",
+                "page_edit",
+                "review",
                 "export"
               ],
               "type": "string",
@@ -5849,6 +6565,20 @@
         ],
         "title": "Body_uploadColoringAnchor"
       },
+      "Body_upload_comic_anchor": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "Body_upload_comic_anchor"
+      },
       "BookOut": {
         "properties": {
           "id": {
@@ -6125,6 +6855,18 @@
             "type": "string",
             "title": "Status"
           },
+          "review": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -6378,6 +7120,18 @@
         },
         "type": "object",
         "title": "CharacterPatch"
+      },
+      "CharacterPatchIn": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "CharacterPatchIn"
       },
       "CodexOut": {
         "properties": {
@@ -6683,6 +7437,26 @@
             "type": "boolean",
             "title": "Briefing Ready"
           },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "unit_label": {
+            "type": "string",
+            "title": "Unit Label"
+          },
+          "bible": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bible"
+          },
           "reading_direction": {
             "type": "string",
             "title": "Reading Direction"
@@ -6741,6 +7515,9 @@
           "title",
           "language",
           "briefing_ready",
+          "page_count",
+          "unit_label",
+          "bible",
           "reading_direction",
           "screentone",
           "anchor_revision_id",
@@ -6780,6 +7557,17 @@
               }
             ],
             "title": "Sheet Revision Id"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
           }
         },
         "type": "object",
@@ -6872,6 +7660,18 @@
               }
             ],
             "title": "Art Revision Id"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
           },
           "updated_at": {
             "anyOf": [
@@ -7253,6 +8053,145 @@
         ],
         "title": "ExportOut"
       },
+      "GuideBeat": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 800,
+            "title": "Summary",
+            "default": ""
+          },
+          "pages": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Pages",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "GuideBeat"
+      },
+      "GuideBible": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "logline": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Logline",
+            "default": ""
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Summary",
+            "default": ""
+          },
+          "tone": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Tone",
+            "default": ""
+          },
+          "moral": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Moral",
+            "default": ""
+          },
+          "world_rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "World Rules"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/GuideCharacter"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Characters"
+          },
+          "beats": {
+            "items": {
+              "$ref": "#/components/schemas/GuideBeat"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "title": "Beats"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "GuideBible",
+        "description": "The story guide document (\"Conceito e regras\"); stored as the identity bible."
+      },
+      "GuideBibleIn": {
+        "properties": {
+          "bible": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuideBible"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "bible"
+        ],
+        "title": "GuideBibleIn"
+      },
+      "GuideCharacter": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Name",
+            "default": ""
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Role",
+            "default": ""
+          },
+          "look": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Look",
+            "default": ""
+          },
+          "personality": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Personality",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "GuideCharacter"
+      },
       "IssueOut": {
         "properties": {
           "code": {
@@ -7356,6 +8295,22 @@
               }
             ],
             "title": "Result"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
           },
           "attempts": {
             "type": "integer",
@@ -8179,6 +9134,41 @@
             "type": "boolean",
             "title": "Briefing Ready"
           },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "unit_label": {
+            "type": "string",
+            "title": "Unit Label"
+          },
+          "chapter_count": {
+            "type": "integer",
+            "title": "Chapter Count"
+          },
+          "with_cast": {
+            "type": "boolean",
+            "title": "With Cast"
+          },
+          "bible": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bible"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/ProseCharacterOut"
+            },
+            "type": "array",
+            "title": "Characters"
+          },
           "chapters": {
             "items": {
               "$ref": "#/components/schemas/ChapterOut"
@@ -8203,11 +9193,40 @@
           "title",
           "language",
           "briefing_ready",
+          "kind",
+          "unit_label",
+          "chapter_count",
+          "with_cast",
+          "bible",
+          "characters",
           "chapters",
           "review",
           "exports"
         ],
         "title": "ProseBookOut"
+      },
+      "ProseCharacterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "title": "ProseCharacterOut"
       },
       "ProseExportOut": {
         "properties": {
@@ -8584,6 +9603,18 @@
             "type": "boolean",
             "title": "Briefing Ready"
           },
+          "bible": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bible"
+          },
           "themes": {
             "items": {
               "type": "string"
@@ -8633,6 +9664,7 @@
           "title",
           "language",
           "briefing_ready",
+          "bible",
           "themes",
           "puzzle_count",
           "answer_key",
@@ -8764,6 +9796,18 @@
               }
             ],
             "title": "Solution Revision Id"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
           },
           "updated_at": {
             "anyOf": [
@@ -8992,7 +10036,9 @@
               "maze",
               "dot_to_dot",
               "sudoku",
-              "cryptogram"
+              "cryptogram",
+              "planner",
+              "papercraft"
             ],
             "title": "Kind"
           },
@@ -9117,6 +10163,47 @@
           "suggestions"
         ],
         "title": "SuggestBriefingOut"
+      },
+      "SuggestTitleIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Kind",
+            "description": "Selected publication kind key."
+          },
+          "language": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Language",
+            "description": "Target content language code.",
+            "default": "pt-BR"
+          },
+          "current_title": {
+            "type": "string",
+            "title": "Current Title",
+            "description": "Optional current title to avoid repeating when asking for another idea.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "SuggestTitleIn"
+      },
+      "SuggestTitleOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "SuggestTitleOut"
       },
       "UpdateBlockIn": {
         "properties": {

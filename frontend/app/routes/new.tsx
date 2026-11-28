@@ -8,7 +8,7 @@ export const handle: RouteHandle = {
 }
 
 export function meta() {
-  return [{ title: "Nova publicação · Book Studio" }]
+  return [{ title: "Nova publicação · Criabooks" }]
 }
 
 export default NewPublicationPage

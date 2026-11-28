@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
 from book_studio.shared.clock import utcnow
+from book_studio.studio import guide
 from book_studio.studio.prose import pipeline
 from book_studio.studio.prose.book import ChapterState, ProseStore
 from book_studio.web.deps import JobsDep, RuntimeDep, WorkspaceDep
@@ -29,6 +30,7 @@ class ChapterOut(BaseModel):
     figure_alt: str
     figure_revision_id: str | None
     status: str
+    review: dict[str, Any] | None = None
     updated_at: datetime | None
 
     @classmethod
@@ -44,6 +46,7 @@ class ChapterOut(BaseModel):
             figure_alt=c.figure_alt,
             figure_revision_id=c.figure_revision_id,
             status=c.status,
+            review=c.review,
             updated_at=c.updated_at,
         )
 
@@ -63,11 +66,23 @@ class ProseReviewOut(BaseModel):
     ok: bool
 
 
+class ProseCharacterOut(BaseModel):
+    id: str
+    name: str
+    description: str
+
+
 class ProseBookOut(BaseModel):
     id: str
     title: str
     language: str
     briefing_ready: bool
+    kind: str
+    unit_label: str
+    chapter_count: int
+    with_cast: bool
+    bible: dict[str, Any] | None
+    characters: list[ProseCharacterOut]
     chapters: list[ChapterOut]
     review: ProseReviewOut
     exports: list[ProseExportOut]
@@ -101,6 +116,15 @@ def _book_out(store: ProseStore) -> ProseBookOut:
         title=book.title,
         language=book.language,
         briefing_ready=book.briefing is not None,
+        kind=book.kind,
+        unit_label=book.unit_label,
+        chapter_count=book.briefing.chapter_count if book.briefing else 8,
+        with_cast=book.with_cast,
+        bible=book.bible.model_dump() if book.bible is not None else None,
+        characters=[
+            ProseCharacterOut(id=c.id, name=c.name, description=c.description)
+            for c in book.identity.characters
+        ],
         chapters=[ChapterOut.of(c) for c in book.chapters],
         review=ProseReviewOut(**pipeline.review_prose(book)),
         exports=exports,
@@ -155,9 +179,69 @@ def update_prose_chapter(
     if body.figure_alt is not None:
         ch.figure_alt = body.figure_alt.strip()
     ch.status = "done" if ch.word_count > 0 else "pending"
+    if body.body is not None:
+        ch.review = None
     ch.updated_at = utcnow()
     store.save_chapter(ch)
     return ChapterOut.of(ch)
+
+
+class GuideBibleIn(BaseModel):
+    bible: guide.GuideBible | None
+
+
+@router.put("/bible", response_model=ProseBookOut, operation_id="set_prose_bible")
+def set_prose_bible(
+    publication_id: str, body: GuideBibleIn, runtime: RuntimeDep, ws: WorkspaceDep
+) -> ProseBookOut:
+    store = ProseStore(runtime, ws, publication_id)
+    store.load()
+    store.save_bible(body.bible)
+    return _book_out(store)
+
+
+class CharacterIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=600)
+
+
+class CharacterPatchIn(BaseModel):
+    description: str = Field(default="", max_length=600)
+
+
+@router.post("/characters", response_model=ProseBookOut, operation_id="add_prose_character")
+def add_prose_character(
+    publication_id: str, body: CharacterIn, runtime: RuntimeDep, ws: WorkspaceDep
+) -> ProseBookOut:
+    store = ProseStore(runtime, ws, publication_id)
+    store.load()
+    store.add_character(body.name.strip(), body.description.strip())
+    return _book_out(store)
+
+
+@router.patch(
+    "/characters/{character_id}", response_model=ProseBookOut, operation_id="patch_prose_character"
+)
+def patch_prose_character(
+    publication_id: str,
+    character_id: str,
+    body: CharacterPatchIn,
+    runtime: RuntimeDep,
+    ws: WorkspaceDep,
+) -> ProseBookOut:
+    store = ProseStore(runtime, ws, publication_id)
+    store.load()
+    store.update_character_description(character_id, body.description)
+    return _book_out(store)
+
+
+@router.delete("/characters/{character_id}", status_code=204, operation_id="delete_prose_character")
+def delete_prose_character(
+    publication_id: str, character_id: str, runtime: RuntimeDep, ws: WorkspaceDep
+) -> None:
+    store = ProseStore(runtime, ws, publication_id)
+    store.load()
+    store.delete_character(character_id)
 
 
 @router.delete("/chapters/{chapter_id}", status_code=204, operation_id="delete_prose_chapter")
@@ -173,7 +257,7 @@ def delete_prose_chapter(
 @router.post("/jobs/{job}", operation_id="enqueue_prose_job")
 def enqueue_prose_job(
     publication_id: str,
-    job: Literal["outline", "chapter", "export"],
+    job: Literal["outline", "bible", "concept", "chapter", "chapter_edit", "review", "export"],
     payload: dict[str, Any] | None,
     runtime: RuntimeDep,
     jobs: JobsDep,

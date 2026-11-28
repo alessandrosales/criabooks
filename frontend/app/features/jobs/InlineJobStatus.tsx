@@ -1,3 +1,6 @@
+import { Cancel01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
@@ -11,6 +14,27 @@ export function useJobLabel() {
   const { data: types } = useJobTypes()
   const map = new Map((types ?? []).map((item) => [item.type, item.description]))
   return (type: string) => map.get(type) ?? type
+}
+
+const DISMISSED_KEY = "book-studio:dismissed-job-errors"
+
+/** Failed jobs the author closed; kept for the browser session so they stay closed. */
+function useDismissedJobs() {
+  const [ids, setIds] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set()
+    try {
+      return new Set(JSON.parse(sessionStorage.getItem(DISMISSED_KEY) ?? "[]") as string[])
+    } catch {
+      return new Set()
+    }
+  })
+  const dismiss = (id: string) =>
+    setIds((prev) => {
+      const next = new Set(prev).add(id)
+      sessionStorage.setItem(DISMISSED_KEY, JSON.stringify([...next].slice(-100)))
+      return next
+    })
+  return { ids, dismiss }
 }
 
 export function formatJobError(error: string | null | undefined): string | null {
@@ -29,13 +53,17 @@ export function InlineJobStatus({
   publicationId,
   types,
   excludeTypes,
+  labels,
 }: {
   publicationId: string
   types?: string[]
   excludeTypes?: string[]
+  /** Per-Kind names for job types (e.g. "Âncora visual do mangá"); falls back to the API's. */
+  labels?: Record<string, string>
 }) {
   const { data: jobs } = useJobs(publicationId)
   const labelOf = useJobLabel()
+  const dismissed = useDismissedJobs()
   const allowed = types ? new Set(types) : null
   const excluded = excludeTypes ? new Set(excludeTypes) : null
 
@@ -50,7 +78,10 @@ export function InlineJobStatus({
   // Only show a failure if the most recent job of these types failed (ignore older failures).
   const latestOfType =
     relevant.length === 0 ? (jobs ?? []).find((job) => matches(job.type)) : undefined
-  const latestFailed = latestOfType?.status === "failed" ? latestOfType : undefined
+  const latestFailed =
+    latestOfType?.status === "failed" && !dismissed.ids.has(latestOfType.id)
+      ? latestOfType
+      : undefined
 
   const list = latestFailed ? [latestFailed] : relevant
   if (list.length === 0) return null
@@ -58,13 +89,26 @@ export function InlineJobStatus({
   return (
     <div className="flex flex-col gap-2">
       {list.map((job) => (
-        <InlineJobCard key={job.id} job={job} label={labelOf(job.type)} />
+        <InlineJobCard
+          key={job.id}
+          job={job}
+          label={labels?.[job.type] || labelOf(job.type)}
+          onDismiss={job.status === "failed" ? () => dismissed.dismiss(job.id) : undefined}
+        />
       ))}
     </div>
   )
 }
 
-function InlineJobCard({ job, label }: { job: Job; label: string }) {
+function InlineJobCard({
+  job,
+  label,
+  onDismiss,
+}: {
+  job: Job
+  label: string
+  onDismiss?: () => void
+}) {
   const { t } = useTranslation()
   const action = useJobAction()
   const run = (kind: "pause" | "resume" | "cancel") =>
@@ -97,6 +141,18 @@ function InlineJobCard({ job, label }: { job: Job; label: string }) {
             {t(`jobs.status.${job.status}`)}
           </Badge>
         </div>
+        {onDismiss && (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            className="-my-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            aria-label={t("jobs.dismiss")}
+            title={t("jobs.dismiss")}
+            onClick={onDismiss}
+          >
+            <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2} aria-hidden />
+          </Button>
+        )}
         {active && (
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-ink-soft tabular">{pct}%</span>

@@ -115,7 +115,9 @@ class AutopilotHandler(_Handler):
         has_plan = bool(book.pages) and any(p.prompt.strip() for p in book.pages)
         if not state.get("blueprint") and not (payload.resume and has_plan):
             state["phase"] = "blueprint"
-            ctx.checkpoint(0.03, "Criando conceito, elenco e roteiro completo…", state)
+            ctx.checkpoint(
+                0.03, "Criando conceito, elenco e roteiro completo…", state, focus="outline"
+            )
             target = payload.pages or (book.briefing.page_count if book.briefing else 12)
             pipeline.apply_blueprint(store, book, target)
         state["blueprint"] = True
@@ -132,24 +134,30 @@ class AutopilotHandler(_Handler):
         )
         done = 0
 
-        def step(phase: str, message: str) -> None:
+        def step(phase: str, message: str, focus: str | None = None) -> None:
             state["phase"] = phase
-            ctx.checkpoint(0.08 + 0.9 * done / max(1, total), message, state)
+            ctx.checkpoint(0.08 + 0.9 * done / max(1, total), message, state, focus=focus)
 
         if needs_anchor:
-            step("anchor", "Gerando âncora visual de estilo do livro…")
+            step("anchor", "Gerando âncora visual de estilo do livro…", "anchor")
             pipeline.ensure_anchor(store, book)
             done += 1
 
         for i, char in enumerate(sheets, start=1):
-            step("sheets", f"Gerando character sheet ({i}/{len(sheets)}): {char.name}…")
+            step(
+                "sheets",
+                f"Gerando character sheet ({i}/{len(sheets)}): {char.name}…",
+                f"character:{char.id}",
+            )
             pipeline.render_sheet(store, book, char)
             done += 1
         if payload.stop_after == "sheets":
             return {"stopped_after": "sheets"}
 
         for page in pages:
-            step("pages", f"Ilustrando página {page.index} de {len(book.pages)}…")
+            step(
+                "pages", f"Ilustrando página {page.index} de {len(book.pages)}…", f"page:{page.id}"
+            )
             pipeline.generate_page(store, book, page)
             done += 1
 
@@ -166,7 +174,7 @@ class AutopilotHandler(_Handler):
         if book.settings.cover_include and (
             book.cover.revision_id is None or payload.redo_finishing
         ):
-            step("cover", "Criando a capa…")
+            step("cover", "Criando a capa…", "cover")
             try:
                 pipeline.render_cover(store, book)
             except Exception as exc:
@@ -186,7 +194,7 @@ class AutopilotHandler(_Handler):
 class BibleHandler(_Handler):
     def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
         store = _store(self.runtime, ctx)
-        ctx.checkpoint(0.1, "Escrevendo o guia da história…")
+        ctx.checkpoint(0.1, "Escrevendo o guia da história…", focus="bible")
         bible = pipeline.generate_bible(store, store.load())
         return {"characters": len(bible.characters)}
 
@@ -204,18 +212,18 @@ class ConceptHandler(_Handler):
         _reset_stuck(store, book)
 
         if not state.get("anchor") and (payload.redo or book.identity.anchor_revision_id is None):
-            ctx.checkpoint(0.05, "Gerando a âncora visual…", state)
+            ctx.checkpoint(0.05, "Gerando a âncora visual…", state, focus="anchor")
             pipeline.generate_anchor(store, book)
         state["anchor"] = True
 
         if not state.get("bible") and (payload.redo or book.story_bible is None):
-            ctx.checkpoint(0.25, "Escrevendo o conceito e as regras…", state)
+            ctx.checkpoint(0.25, "Escrevendo o conceito e as regras…", state, focus="bible")
             bible = pipeline.generate_bible(store, book)
             store.save_bible(book, bible.model_copy(update={"locked": True}))
         state["bible"] = True
 
         if not state.get("cast"):
-            ctx.checkpoint(0.45, "Montando o elenco…", state)
+            ctx.checkpoint(0.45, "Montando o elenco…", state, focus="cast")
             pipeline.sync_bible_cast(store, book)
         state["cast"] = True
 
@@ -232,6 +240,7 @@ class ConceptHandler(_Handler):
                 0.5 + 0.45 * len(finished) / max(1, total),
                 f"Gerando character sheet ({len(finished) + 1}/{total}): {char.name}…",
                 state,
+                focus=f"character:{char.id}",
             )
             pipeline.render_sheet(store, book, char)
             finished.append(char.id)
@@ -244,7 +253,7 @@ class ConceptHandler(_Handler):
             and not state.get("outline")
             and (not has_outline or (payload.redo and not has_art))
         ):
-            ctx.checkpoint(0.97, "Escrevendo o roteiro…", state)
+            ctx.checkpoint(0.97, "Escrevendo o roteiro…", state, focus="outline")
             target = book.briefing.page_count if book.briefing else 12
             pipeline.apply_blueprint(store, book, target)
             outline = "written"
@@ -264,7 +273,7 @@ class BlueprintHandler(_Handler):
         assert isinstance(payload, BlueprintPayload)
         store = _store(self.runtime, ctx)
         book = store.load()
-        ctx.checkpoint(0.1, "Criando conceito, elenco e roteiro completo…")
+        ctx.checkpoint(0.1, "Criando conceito, elenco e roteiro completo…", focus="outline")
         target = payload.pages or (book.briefing.page_count if book.briefing else 12)
         pipeline.apply_blueprint(store, book, target)
         return {"pages": len(book.pages)}
@@ -276,7 +285,7 @@ class AnchorHandler(_Handler):
     def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
         assert isinstance(payload, AnchorPayload)
         store = _store(self.runtime, ctx)
-        ctx.checkpoint(0.1, "Gerando âncora visual de estilo…")
+        ctx.checkpoint(0.1, "Gerando âncora visual de estilo…", focus="anchor")
         pipeline.generate_anchor(store, store.load(), payload.world)
         return None
 
@@ -289,7 +298,7 @@ class SheetHandler(_Handler):
         store = _store(self.runtime, ctx)
         book = store.load()
         char = book.character(payload.character_id)
-        ctx.checkpoint(0.1, f"Gerando character sheet: {char.name}…")
+        ctx.checkpoint(0.1, f"Gerando character sheet: {char.name}…", focus=f"character:{char.id}")
         char.sheet_status = "generating"
         char.error = None
         store.save_character(char)
@@ -311,7 +320,7 @@ class PageHandler(_Handler):
         store = _store(self.runtime, ctx)
         book = store.load()
         page = book.page(payload.page_id)
-        ctx.checkpoint(0.1, f"Ilustrando página {page.index}…")
+        ctx.checkpoint(0.1, f"Ilustrando página {page.index}…", focus=f"page:{page.id}")
         pipeline.generate_page(store, book, page, candidates=payload.candidates, seed=payload.seed)
         return None
 
@@ -326,7 +335,7 @@ class PageEditHandler(_Handler):
         store = _store(self.runtime, ctx)
         book = store.load()
         page = book.page(payload.page_id)
-        ctx.checkpoint(0.1, f"Ajustando a página {page.index}…")
+        ctx.checkpoint(0.1, f"Ajustando a página {page.index}…", focus=f"page:{page.id}")
         pipeline.edit_page(store, book, page, payload.instruction)
         return None
 
@@ -352,7 +361,10 @@ class ReviewHandler(_Handler):
         issues = failures = 0
         for page in targets:
             ctx.checkpoint(
-                len(finished) / max(1, total), f"Revisando a página {page.index}…", state
+                len(finished) / max(1, total),
+                f"Revisando a página {page.index}…",
+                state,
+                focus=f"page:{page.id}",
             )
             try:
                 review = pipeline.review_page(store, book, page)
@@ -404,7 +416,12 @@ class PagesHandler(_Handler):
         total = len(targets) + len(finished)
         failures = 0
         for page in targets:
-            ctx.checkpoint(len(finished) / max(1, total), f"Ilustrando página {page.index}…", state)
+            ctx.checkpoint(
+                len(finished) / max(1, total),
+                f"Ilustrando página {page.index}…",
+                state,
+                focus=f"page:{page.id}",
+            )
             ensure_anchor_first = book.identity.anchor_revision_id is None
             if ensure_anchor_first:
                 pipeline.ensure_anchor(store, book)
@@ -422,7 +439,7 @@ class PagesHandler(_Handler):
 class CoverHandler(_Handler):
     def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
         store = _store(self.runtime, ctx)
-        ctx.checkpoint(0.1, "Criando a capa…")
+        ctx.checkpoint(0.1, "Criando a capa…", focus="cover")
         pipeline.render_cover(store, store.load())
         return None
 
@@ -430,7 +447,9 @@ class CoverHandler(_Handler):
 class FinishingHandler(_Handler):
     def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
         store = _store(self.runtime, ctx)
-        ctx.checkpoint(0.1, "Lendo o livro para criar título, sinopse e direção de capa…")
+        ctx.checkpoint(
+            0.1, "Lendo o livro para criar título, sinopse e direção de capa…", focus="finishing"
+        )
         pipeline.apply_finishing(store, store.load())
         return None
 

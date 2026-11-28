@@ -6,7 +6,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from book_studio.kinds.domain.kind import (
-    NO_IDENTITY_STAGES,
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
     ValidationIssue,
@@ -43,7 +43,7 @@ class CrosswordKind:
         key="crossword",
         label="Palavras cruzadas",
         description="Cruzadas diretas com grade procedural e pistas por LLM validadas.",
-        stages=NO_IDENTITY_STAGES,
+        stages=GUIDED_STAGES,
         sources=(GeneratorSource.PROCEDURAL, GeneratorSource.LLM_TEXT),
     )
     briefing_schema = CrosswordBriefing

@@ -29,6 +29,8 @@ class JobOut(BaseModel):
     message: str
     error: str | None
     result: dict[str, Any] | None
+    payload: dict[str, Any] = Field(default_factory=dict)
+    focus: str | None = None
     attempts: int
     pause_requested: bool
     cancel_requested: bool
@@ -49,6 +51,8 @@ class JobOut(BaseModel):
             message=j.message,
             error=j.error,
             result=j.result,
+            payload=j.payload,
+            focus=j.state.get("focus") if not j.status.is_terminal else None,
             attempts=j.attempts,
             pause_requested=j.pause_requested,
             cancel_requested=j.cancel_requested,

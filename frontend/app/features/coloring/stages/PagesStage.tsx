@@ -27,6 +27,7 @@ import {
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "~/components/ui/field"
 import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
+import { useAiBusy } from "~/features/jobs/busy"
 import { InlineJobStatus } from "~/features/jobs/InlineJobStatus"
 import { TERMINAL, useJobs } from "~/features/jobs/queries"
 import type { ColoringBook, ColoringPage } from "~/lib/api/types"
@@ -230,11 +231,15 @@ function PageCard({
   const hasProblems = problems.length > 0
   const reviewPassed = Boolean(review?.ok) && page.status === "done"
   const fixable = review && !review.error && hasProblems
+  const ai = useAiBusy(book.id)
+  const target = `page:${page.id}`
+  const busy = ai.isBusy(target) || page.status === "generating"
 
   return (
     <div
       className={cn(
         "flex h-full flex-col gap-2 border p-3 transition-colors",
+        busy && "border-mint-deep",
         hasProblems && "border-destructive/60 bg-destructive/5",
         reviewPassed && "border-mint-deep bg-mint-soft/25",
       )}
@@ -243,7 +248,7 @@ function PageCard({
         <span className="truncate font-semibold">
           {page.index}. {page.title || t("coloring.pages.untitled")}
         </span>
-        {page.status === "generating" ? (
+        {busy ? (
           <StatusBadge status={page.status} />
         ) : reviewPassed ? (
           <Badge variant="secondary" className="gap-1 bg-mint text-deep">
@@ -264,6 +269,8 @@ function PageCard({
         alt={page.title}
         className="aspect-[17/22] w-full border"
         fallback={t("coloring.pages.noArt")}
+        busy={busy}
+        busyLabel={ai.label(target)}
       />
       {hasProblems && (
         <div className="flex flex-col gap-2 rounded-md border border-destructive/30 bg-surface p-2.5 text-xs">

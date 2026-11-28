@@ -1,9 +1,11 @@
-import { Add01Icon, BookOpen02Icon, Delete02Icon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { toast } from "sonner"
+
+import { BrandMark } from "~/components/brand-mark"
 
 import {
   AlertDialog,
@@ -138,13 +140,8 @@ export function LibraryPage() {
               <li data-hub-card>
                 <Card tone="mint" className="h-full min-h-64 justify-between">
                   <CardHeader className="gap-3">
-                    <div className="grid size-10 place-items-center rounded-xl bg-deep/10 text-deep">
-                      <HugeiconsIcon
-                        icon={BookOpen02Icon}
-                        size={20}
-                        strokeWidth={1.8}
-                        aria-hidden
-                      />
+                    <div className="grid size-10 place-items-center rounded-xl bg-deep/10 p-2">
+                      <BrandMark variant="symbol" decorative className="h-full w-full" />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <CardTitle>{t("library.startTitle")}</CardTitle>

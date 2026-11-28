@@ -32,9 +32,19 @@ class JobContext(Protocol):
     def publication_id(self) -> str | None: ...
 
     def checkpoint(
-        self, progress: float, message: str = "", state: dict[str, Any] | None = None
+        self,
+        progress: float,
+        message: str = "",
+        state: dict[str, Any] | None = None,
+        *,
+        focus: str | None = None,
     ) -> None:
-        """Persists progress/state and raises if a pause or cancel was requested."""
+        """Persists progress/state and raises if a pause or cancel was requested.
+
+        ``focus`` names what is being generated right now ("anchor", "bible", "cast",
+        "outline", "cover", "character:<id>", "page:<id>", "chapter:<id>") so the UI can
+        show a loading state on that item.
+        """
         ...
 
 

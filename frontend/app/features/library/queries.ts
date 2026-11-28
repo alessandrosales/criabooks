@@ -26,6 +26,21 @@ export function useCreatePublication() {
   })
 }
 
+export function useSuggestTitle() {
+  return useMutation({
+    mutationFn: (body: { kind: string; language: string; current_title?: string }) =>
+      unwrap(
+        api.POST("/api/publications/suggest-title", {
+          body: {
+            kind: body.kind,
+            language: body.language,
+            current_title: body.current_title ?? "",
+          },
+        }),
+      ),
+  })
+}
+
 export function useDeletePublication() {
   const qc = useQueryClient()
   return useMutation({

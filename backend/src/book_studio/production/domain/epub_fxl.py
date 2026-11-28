@@ -17,13 +17,13 @@ def compose_epub_fxl(
     language: str,
     page_pngs: Sequence[bytes],
     reading_direction: str = "ltr",
-    author: str = "Book Studio",
+    author: str = "Criabooks",
 ) -> bytes:
     """Builds a valid EPUB 3 Fixed-Layout package with ``page-progression-direction``."""
     book_uid = f"urn:uuid:{uuid.uuid4()}"
     progression = "rtl" if reading_direction == "rtl" else "ltr"
     safe_title = html.escape(title)
-    safe_author = html.escape(author or "Book Studio")
+    safe_author = html.escape(author or "Criabooks")
     safe_lang = html.escape(language or "pt-BR")
 
     # Determine viewport dimensions from the first page

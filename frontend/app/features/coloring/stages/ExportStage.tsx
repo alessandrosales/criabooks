@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { Book, type BookHandle } from "~/components/bookshelf"
+import { BrandMark } from "~/components/brand-mark"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
 import {
@@ -338,10 +339,10 @@ export function ExportStage({ book }: { book: ColoringBook }) {
           <Book
             key={singleSided ? "single" : "double"}
             controlsRef={bookRef}
-            cloth="#1c4a3e"
-            foil="#f3ecdd"
+            cloth="#004f3e"
+            foil="#f6f5ef"
             title={bookTitle}
-            author="Book Studio"
+            author="Criabooks"
             series={bookTitle}
             blurb={blurb}
             runningHead={bookTitle}
@@ -351,20 +352,25 @@ export function ExportStage({ book }: { book: ColoringBook }) {
             autoOpen
             closeOnOutsideClick={false}
             front={
-              <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-                <p className="font-mono text-[10px] tracking-[0.18em] text-[#8a8072] uppercase">
-                  Book Studio
-                </p>
-                <h2 className="font-serif text-2xl leading-tight text-[#221e19]">{bookTitle}</h2>
-                {book.synopsis && (
-                  <p className="max-w-xs text-xs leading-relaxed text-[#6e6559]">{book.synopsis}</p>
-                )}
+              <div className="flex h-full flex-col items-center justify-between py-6 text-center">
+                <div className="flex flex-1 flex-col items-center justify-center gap-4">
+                  <h2 className="font-serif text-2xl leading-tight text-[#221e19]">{bookTitle}</h2>
+                  {book.synopsis && (
+                    <p className="max-w-xs text-xs leading-relaxed text-[#6e6559]">
+                      {book.synopsis}
+                    </p>
+                  )}
+                </div>
+                <BrandMark variant="vertical" className="h-10 w-auto opacity-90" />
               </div>
             }
             back={
-              <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-                <p className="font-serif text-lg text-[#221e19]">{bookTitle}</p>
-                <p className="max-w-xs text-xs leading-relaxed text-[#6e6559]">{blurb}</p>
+              <div className="flex h-full flex-col items-center justify-between py-6 text-center">
+                <div className="flex flex-1 flex-col items-center justify-center gap-3">
+                  <p className="font-serif text-lg text-[#221e19]">{bookTitle}</p>
+                  <p className="max-w-xs text-xs leading-relaxed text-[#6e6559]">{blurb}</p>
+                </div>
+                <BrandMark variant="horizontal" className="h-5 w-auto opacity-85" />
               </div>
             }
           />

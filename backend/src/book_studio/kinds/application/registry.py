@@ -85,12 +85,19 @@ def default_registry() -> KindRegistry:
     from book_studio.kinds.plugins.crossword.kind import CrosswordKind
     from book_studio.kinds.plugins.cryptogram.kind import CryptogramKind
     from book_studio.kinds.plugins.dot_to_dot.kind import DotToDotKind
+    from book_studio.kinds.plugins.gamebook.kind import GamebookKind
+    from book_studio.kinds.plugins.magazine.kind import MagazineKind
     from book_studio.kinds.plugins.manga.kind import MangaKind
     from book_studio.kinds.plugins.maze.kind import MazeKind
+    from book_studio.kinds.plugins.papercraft.kind import PapercraftKind
+    from book_studio.kinds.plugins.picture_book.kind import PictureBookKind
+    from book_studio.kinds.plugins.planner.kind import PlannerKind
     from book_studio.kinds.plugins.prose_book.kind import ProseBookKind
     from book_studio.kinds.plugins.sudoku.kind import SudokuKind
+    from book_studio.kinds.plugins.tutorial.kind import TutorialKind
     from book_studio.kinds.plugins.webtoon.kind import WebtoonKind
     from book_studio.kinds.plugins.word_search.kind import WordSearchKind
+    from book_studio.kinds.plugins.workbook.kind import WorkbookKind
 
     return KindRegistry(
         [
@@ -106,5 +113,12 @@ def default_registry() -> KindRegistry:
             WebtoonKind(),
             ComicKind(),
             ProseBookKind(),
+            PictureBookKind(),
+            WorkbookKind(),
+            GamebookKind(),
+            TutorialKind(),
+            MagazineKind(),
+            PlannerKind(),
+            PapercraftKind(),
         ]
     )

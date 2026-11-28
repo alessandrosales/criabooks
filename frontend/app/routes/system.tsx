@@ -8,7 +8,7 @@ export const handle: RouteHandle = {
 }
 
 export function meta() {
-  return [{ title: "Sistema · Book Studio" }]
+  return [{ title: "Sistema · Criabooks" }]
 }
 
 export default SystemPage

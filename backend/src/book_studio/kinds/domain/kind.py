@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from book_studio.shared.provenance import GeneratorSource
 
 __all__ = [
-    "NO_IDENTITY_STAGES",
+    "GUIDED_STAGES",
     "GeneratorSource",
     "KindDescriptor",
     "PublicationKind",
@@ -50,7 +50,10 @@ class ValidationIssue(BaseModel):
 
 
 # Stages for kinds without a visual identity (no cast, no style anchor), e.g. puzzles.
-NO_IDENTITY_STAGES: tuple[Stage, ...] = tuple(s for s in Stage if s is not Stage.IDENTITY)
+# Every Kind follows the coloring book flow: briefing (intent) → story guide → pages
+# (with per-page edits and the AI review) → export. Outline lives inside the guide;
+# cover and review live inside pages.
+GUIDED_STAGES: tuple[Stage, ...] = (Stage.BRIEFING, Stage.IDENTITY, Stage.PAGES, Stage.EXPORT)
 
 
 class PublicationKind(Protocol):

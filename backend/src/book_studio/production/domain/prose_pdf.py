@@ -129,7 +129,7 @@ def compose_prose_pdf(
         story.append(Paragraph(f"Copyright © {html.escape(author.strip())}", credits_style))
     if isbn.strip():
         story.append(Paragraph(f"ISBN: {html.escape(isbn.strip())}", credits_style))
-    story.append(Paragraph("Composto com Book Studio.", credits_style))
+    story.append(Paragraph("Composto com Criabooks.", credits_style))
     story.append(PageBreak())
 
     # 3. Optional dedication

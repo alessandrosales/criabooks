@@ -70,7 +70,7 @@ def character_fingerprint(name: str, description: str) -> str:
 
 
 def build_style_anchor_prompt(kind: str, style_prompt: str, world: str) -> str:
-    """Builds a style-anchor prompt adapted to manga, webtoon, or comic aesthetics."""
+    """Builds a style-anchor prompt adapted to manga, webtoon, comic or picture book."""
     base_by_kind = {
         "manga": (
             "Japanese manga key visual in crisp black-and-white ink with classic halftone "
@@ -83,6 +83,10 @@ def build_style_anchor_prompt(kind: str, style_prompt: str, world: str) -> str:
         "comic": (
             "Western graphic novel key visual in rich editorial ink and full color, expressive "
             "dynamic shading, clean print-ready composition, no text or speech bubbles."
+        ),
+        "picture_book": (
+            "Children's picture book key visual, warm full-color illustration with soft "
+            "painterly textures, friendly rounded shapes, gentle lighting, no text."
         ),
     }
     base = base_by_kind.get(kind, "Clean editorial illustration key visual, no text.")
@@ -100,6 +104,7 @@ def build_character_sheet_prompt(kind: str, name: str, description: str, style_p
         "manga": "black-and-white manga ink with clean screentone shading",
         "webtoon": "full-color Korean webtoon cel-shaded digital art",
         "comic": "full-color Western comic book ink and color",
+        "picture_book": "warm full-color children's picture book illustration",
     }.get(kind, "clean illustration")
     parts = [
         f"Character model turnaround sheet (front, 3/4, side views and 3 expressions) in {medium}.",

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
 from book_studio.shared.clock import utcnow
+from book_studio.studio import guide
 from book_studio.studio.puzzles import pipeline
 from book_studio.studio.puzzles.book import (
     PuzzlePageState,
@@ -48,6 +49,7 @@ class PuzzlePageOut(BaseModel):
     validation_issues: list[str]
     puzzle_revision_id: str | None
     solution_revision_id: str | None
+    review: dict[str, Any] | None = None
     updated_at: datetime | None
 
     @classmethod
@@ -67,6 +69,7 @@ class PuzzlePageOut(BaseModel):
             validation_issues=p.validation_issues,
             puzzle_revision_id=p.puzzle_revision_id,
             solution_revision_id=p.solution_revision_id,
+            review=p.review,
             updated_at=p.updated_at,
         )
 
@@ -84,6 +87,7 @@ class PuzzleBookOut(BaseModel):
     title: str
     language: str
     briefing_ready: bool
+    bible: dict[str, Any] | None
     themes: list[str]
     puzzle_count: int
     answer_key: bool
@@ -94,7 +98,16 @@ class PuzzleBookOut(BaseModel):
 
 
 class SectionCreateIn(BaseModel):
-    kind: Literal["word_search", "crossword", "maze", "dot_to_dot", "sudoku", "cryptogram"]
+    kind: Literal[
+        "word_search",
+        "crossword",
+        "maze",
+        "dot_to_dot",
+        "sudoku",
+        "cryptogram",
+        "planner",
+        "papercraft",
+    ]
     title: str = Field(min_length=1, max_length=120)
 
 
@@ -132,7 +145,8 @@ def _book_out(store: PuzzleStore) -> PuzzleBookOut:
         title=book.title,
         language=book.language,
         briefing_ready=book.briefing_raw is not None,
-        themes=book.themes,
+        bible=book.bible.model_dump() if book.bible is not None else None,
+        themes=book.guide_themes or book.themes,
         puzzle_count=book.puzzle_count,
         answer_key=book.answer_key,
         settings=book.settings_raw,
@@ -243,10 +257,26 @@ def delete_puzzle_page(
     store.delete_page(page_id)
 
 
+class GuideBibleIn(BaseModel):
+    bible: guide.GuideBible | None
+
+
+@router.put("/bible", response_model=PuzzleBookOut, operation_id="set_puzzle_bible")
+def set_puzzle_bible(
+    publication_id: str, body: GuideBibleIn, runtime: RuntimeDep, ws: WorkspaceDep
+) -> PuzzleBookOut:
+    store = PuzzleStore(runtime, ws, publication_id)
+    store.load()
+    store.save_bible(body.bible)
+    return _book_out(store)
+
+
 @router.post("/jobs/{job}", operation_id="enqueue_puzzle_job")
 def enqueue_puzzle_job(
     publication_id: str,
-    job: Literal["outline", "generate", "page", "export"],
+    job: Literal[
+        "outline", "bible", "concept", "generate", "page", "page_edit", "review", "export"
+    ],
     payload: dict[str, Any] | None,
     runtime: RuntimeDep,
     jobs: JobsDep,

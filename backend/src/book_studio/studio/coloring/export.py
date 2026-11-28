@@ -34,6 +34,13 @@ from book_studio.studio.coloring.book import Book, BookStore, provenance
 from book_studio.studio.coloring.pipeline import is_rtl
 from book_studio.studio.coloring.reports import line_report, reading_report
 
+_PRODUCTION_ASSETS = Path(__file__).resolve().parents[2] / "production" / "assets"
+
+
+def _publisher_logo(variant: str = "vertical") -> Path | None:
+    path = _PRODUCTION_ASSETS / f"criabooks-logo-{variant}.png"
+    return path if path.exists() else None
+
 
 @dataclass
 class Materialized:
@@ -277,6 +284,7 @@ def export_interior(
             include_color_test_page=s.include_color_test_page,
             cover_image=files.cover if with_cover and s.cover_include else None,
             synopsis=book.story_synopsis,
+            publisher_logo=_publisher_logo("vertical"),
             profile=_profile(book),
             rtl=is_rtl(book),
         )
@@ -300,6 +308,7 @@ def export_cover(store: BookStore, book: Book, *, pdfx: PdfxConverter | None = N
             title=book.cover.title.strip() or book.title,
             author=book.author,
             synopsis=book.story_synopsis,
+            publisher_logo=_publisher_logo("horizontal"),
             spine_text=_spine_text_allowed(profile, pages, geo),
             barcode_area=profile.id == "kdp_paperback",
         )

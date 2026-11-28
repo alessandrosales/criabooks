@@ -30,8 +30,9 @@ from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
+from book_studio.studio.guide import GuideBible, read_bible
 
-COMIC_KINDS = frozenset({"manga", "webtoon", "comic"})
+COMIC_KINDS = frozenset({"manga", "webtoon", "comic", "picture_book"})
 COMIC_ART_BLOCK = "comic_page"
 
 
@@ -49,6 +50,7 @@ class ComicPageState:
     updated_at: datetime | None = None
     art_block_id: str | None = None
     art_revision_id: str | None = None
+    review: dict[str, Any] | None = None
 
     def data(self) -> dict[str, Any]:
         return {
@@ -57,6 +59,7 @@ class ComicPageState:
             "panels": self.panels,
             "status": self.status,
             "error": self.error,
+            "review": self.review,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
 
@@ -75,6 +78,7 @@ class ComicPageState:
             updated_at=datetime.fromisoformat(d["updated_at"]) if d.get("updated_at") else None,
             art_block_id=art.id if art else None,
             art_revision_id=art.revision_id if art else None,
+            review=d.get("review") if isinstance(d.get("review"), dict) else None,
         )
 
 
@@ -108,8 +112,20 @@ class ComicBook:
         return str((self.briefing_raw or {}).get("theme", ""))
 
     @property
+    def bible(self) -> GuideBible | None:
+        return read_bible(self.identity)
+
+    @property
     def world(self) -> str:
+        """World rules from the story guide (older briefings still carry a ``world``)."""
+        bible = self.bible
+        if bible is not None and bible.world_rules:
+            return "; ".join(r for r in bible.world_rules if r.strip())
         return str((self.briefing_raw or {}).get("world", ""))
+
+    @property
+    def avoid(self) -> str:
+        return str((self.briefing_raw or {}).get("avoid", ""))
 
     @property
     def page_count(self) -> int:
@@ -232,6 +248,12 @@ class ComicStore:
     def update_character(self, char: Character) -> None:
         with self.services() as sv:
             sv.identity.update_character(self.ws, self.publication_id, char)
+
+    def save_bible(self, bible: GuideBible | None) -> None:
+        with self.services() as sv:
+            sv.identity.set_bible(
+                self.ws, self.publication_id, bible.model_dump() if bible is not None else None
+            )
 
     def set_anchor(self, revision_id: str | None) -> None:
         with self.services() as sv:

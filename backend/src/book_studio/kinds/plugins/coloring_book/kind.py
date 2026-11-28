@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from pydantic.config import JsonDict
 
 from book_studio.kinds.domain.kind import (
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
     Stage,
@@ -293,12 +294,7 @@ class ColoringBookSettings(BaseModel):
     )
 
 
-COLORING_STAGES: tuple[Stage, ...] = (
-    Stage.BRIEFING,
-    Stage.IDENTITY,
-    Stage.PAGES,
-    Stage.EXPORT,
-)
+COLORING_STAGES: tuple[Stage, ...] = GUIDED_STAGES
 
 
 class ColoringBookKind:

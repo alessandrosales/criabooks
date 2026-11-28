@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, Field
 
 from book_studio.kinds.domain.kind import (
-    NO_IDENTITY_STAGES,
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
     ValidationIssue,
@@ -207,7 +207,7 @@ class DotToDotKind:
         key="dot_to_dot",
         label="Ligar pontos",
         description="Contornos numerados sem sobreposição com gabarito automático.",
-        stages=NO_IDENTITY_STAGES,
+        stages=GUIDED_STAGES,
         sources=(GeneratorSource.PROCEDURAL,),
     )
     briefing_schema = DotToDotBriefing

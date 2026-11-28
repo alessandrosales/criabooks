@@ -8,7 +8,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from book_studio.kinds.domain.kind import (
-    NO_IDENTITY_STAGES,
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
     ValidationIssue,
@@ -43,7 +43,9 @@ class ProseBookBriefing(BaseModel):
         min_length=3,
         max_length=2000,
         title="Premissa do livro",
-        description="Resumo da história ou tese central da obra.",
+        description=(
+            "A ideia ou tese central em poucas linhas. Personagens, tom e regras ficam no guia."
+        ),
         json_schema_extra={"x-ui-widget": "textarea"},
     )
     genre: BookGenre = Field(
@@ -61,6 +63,13 @@ class ProseBookBriefing(BaseModel):
     )
     chapter_count: int = Field(default=10, ge=1, le=120, title="Quantidade de capítulos")
     audience: str = Field(default="adultos", min_length=3, title="Público")
+    avoid: str = Field(
+        default="",
+        max_length=600,
+        title="Evitar",
+        description="Temas, termos ou abordagens que não podem aparecer.",
+        json_schema_extra={"x-ui-widget": "textarea"},
+    )
 
 
 class ProseBookSettings(BaseModel):
@@ -101,7 +110,7 @@ class ProseBookKind:
         key="prose_book",
         label="Livro convencional",
         description="Texto em capítulos com figuras opcionais, PDF diagramado e EPUB reflowable.",
-        stages=NO_IDENTITY_STAGES,
+        stages=GUIDED_STAGES,
         sources=(GeneratorSource.LLM_TEXT, GeneratorSource.PROCEDURAL, GeneratorSource.UPLOAD),
     )
     briefing_schema = ProseBookBriefing

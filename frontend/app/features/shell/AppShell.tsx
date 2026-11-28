@@ -1,6 +1,5 @@
 import {
   Add01Icon,
-  BookOpen01Icon,
   LibraryIcon,
   ServerStack01Icon,
   Settings01Icon,
@@ -9,6 +8,8 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { Fragment } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, NavLink, Outlet, useLocation, useMatches, useParams } from "react-router"
+
+import { BrandMark } from "~/components/brand-mark"
 
 import {
   Breadcrumb,
@@ -60,12 +61,16 @@ export function AppShell() {
         <SidebarHeader className="h-14 justify-center px-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
           <Link
             to="/"
-            className="flex items-center gap-2.5 overflow-hidden px-1 font-heading text-base font-semibold tracking-[-0.02em] text-ink group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+            aria-label={t("app.name")}
+            className="flex items-center overflow-hidden px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
           >
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-deep text-on-deep">
-              <HugeiconsIcon icon={BookOpen01Icon} size={17} strokeWidth={1.9} aria-hidden />
+            <BrandMark
+              variant="horizontal"
+              className="h-7 w-auto group-data-[collapsible=icon]:hidden"
+            />
+            <span className="hidden size-8 shrink-0 place-items-center rounded-lg bg-deep p-1.5 group-data-[collapsible=icon]:grid">
+              <BrandMark variant="symbol" tone="light" decorative className="h-full w-full" />
             </span>
-            <span className="truncate group-data-[collapsible=icon]:hidden">{t("app.name")}</span>
           </Link>
         </SidebarHeader>
 

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { AiBusyImage } from "~/components/ai-busy"
 import { ZoomableImage } from "~/components/image-lightbox"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
+import { Spinner } from "~/components/ui/spinner"
 import { revisionUrl } from "~/lib/api/client"
 import { cn } from "~/lib/utils"
 import { type ColoringJob, useStartJob } from "./queries"
@@ -14,12 +16,26 @@ export function RevisionImage({
   alt,
   className,
   fallback,
+  busy,
+  busyLabel,
 }: {
   revisionId: string | null | undefined
   alt: string
   className?: string
   fallback?: ReactNode
+  /** The AI is producing this image: shows a shimmer and the worker's message on top. */
+  busy?: boolean
+  busyLabel?: string
 }) {
+  if (busy) {
+    return (
+      <AiBusyImage label={busyLabel} className={className}>
+        {revisionId ? (
+          <img src={revisionUrl(revisionId)} alt="" className="size-full bg-white object-contain" />
+        ) : null}
+      </AiBusyImage>
+    )
+  }
   if (!revisionId) {
     return (
       <div
@@ -66,6 +82,7 @@ export function JobButton({
   variant = "outline",
   size = "sm",
   disabled,
+  busy,
   onStarted,
 }: {
   publicationId: string
@@ -75,16 +92,21 @@ export function JobButton({
   variant?: "default" | "outline" | "ghost" | "secondary"
   size?: "xs" | "sm" | "default"
   disabled?: boolean
+  /** The AI is already producing what this button asks for. */
+  busy?: boolean
   onStarted?: () => void
 }) {
   const start = useStartJob(publicationId)
+  const working = busy || start.isPending
   return (
     <Button
       variant={variant}
       size={size}
-      disabled={disabled || start.isPending}
+      disabled={disabled || working}
+      aria-busy={working || undefined}
       onClick={() => start.mutate({ job, payload }, { onSuccess: () => onStarted?.() })}
     >
+      {working && <Spinner className="size-3.5" aria-hidden />}
       {children}
     </Button>
   )

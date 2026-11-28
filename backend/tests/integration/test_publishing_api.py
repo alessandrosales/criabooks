@@ -80,8 +80,8 @@ def test_settings_are_validated(client: TestClient, word_search: dict[str, Any])
 
 def test_stage_must_belong_to_kind(client: TestClient, word_search: dict[str, Any]) -> None:
     url = f"/api/publications/{word_search['id']}/stage"
-    # Puzzles have no identity stage (ADR-0014).
-    assert client.put(url, json={"stage": "identity"}).status_code == 422
+    # Every Kind follows briefing → guide → pages → export; the outline lives in the guide.
+    assert client.put(url, json={"stage": "outline"}).status_code == 422
     assert client.put(url, json={"stage": "pages"}).json()["current_stage"] == "pages"
 
 

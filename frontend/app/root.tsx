@@ -6,6 +6,7 @@ import "./i18n"
 
 import { QueryClientProvider } from "@tanstack/react-query"
 
+import { BrandMark } from "./components/brand-mark"
 import { Toaster } from "./components/ui/sonner"
 import { TooltipProvider } from "./components/ui/tooltip"
 import { queryClient } from "./lib/query"
@@ -16,6 +17,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#004f3e" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <Meta />
         <Links />
       </head>
@@ -30,8 +35,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export function HydrateFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper text-sm text-ink-soft">
-      Carregando Book Studio…
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper text-sm text-ink-soft">
+      <BrandMark variant="vertical" className="h-16 w-auto" />
+      <span>Carregando Criabooks…</span>
     </div>
   )
 }

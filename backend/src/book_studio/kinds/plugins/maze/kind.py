@@ -11,7 +11,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from book_studio.kinds.domain.kind import (
-    NO_IDENTITY_STAGES,
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
     ValidationIssue,
@@ -202,7 +202,7 @@ class MazeKind:
         key="maze",
         label="Labirinto",
         description="Labirintos perfeitos por seed com solução garantida e gabarito.",
-        stages=NO_IDENTITY_STAGES,
+        stages=GUIDED_STAGES,
         sources=(GeneratorSource.PROCEDURAL,),
     )
     briefing_schema = MazeBriefing

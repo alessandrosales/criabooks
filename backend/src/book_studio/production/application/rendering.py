@@ -21,6 +21,7 @@ from book_studio.production.domain.comics_render import (
     compose_comic_page,
     compose_webtoon_strip,
     panel_rects,
+    panel_size,
 )
 from book_studio.production.domain.cover import CoverGeometry, compose_cover_pdf, cover_geometry
 from book_studio.production.domain.epub_fxl import compose_epub_fxl
@@ -58,11 +59,21 @@ from book_studio.production.domain.puzzle_render import (
     render_crossword_page,
     render_word_search_page,
 )
+from book_studio.production.domain.stationery_render import (
+    PAPERCRAFT_MODELS,
+    PLANNER_TEMPLATES,
+    papercraft_model_for,
+    planner_template_for,
+    render_papercraft_page,
+    render_planner_page,
+)
 
 __all__ = [
     "AUTO_THICKEN_MM",
     "MAX_THICKEN_MM",
     "PANEL_LAYOUTS",
+    "PAPERCRAFT_MODELS",
+    "PLANNER_TEMPLATES",
     "CoverGeometry",
     "LineMetrics",
     "PageAdjustment",
@@ -90,12 +101,17 @@ __all__ = [
     "measure_line_art",
     "page_margins",
     "panel_rects",
+    "panel_size",
+    "papercraft_model_for",
     "plan_interior",
+    "planner_template_for",
     "prepare_page",
     "render_crossword_page",
     "render_cryptogram_page",
     "render_dot_to_dot_page",
     "render_maze_page",
+    "render_papercraft_page",
+    "render_planner_page",
     "render_sudoku_page",
     "render_text_page",
     "render_word_search_page",

@@ -39,6 +39,24 @@ class ExportPayload(BaseModel):
     include_answer_key: bool | None = None
 
 
+class NoPayload(BaseModel):
+    pass
+
+
+class ConceptPayload(BaseModel):
+    redo: bool = False
+    outline: bool = True
+
+
+class PageEditPayload(BaseModel):
+    page_id: str
+    instruction: str = Field(min_length=2, max_length=1200)
+
+
+class ReviewPayload(BaseModel):
+    page_ids: list[str] | None = None
+
+
 class _Handler:
     def __init__(self, runtime: Runtime) -> None:
         self.runtime = runtime
@@ -51,7 +69,7 @@ class OutlineHandler(_Handler):
         assert isinstance(payload, OutlinePayload)
         store = _store(self.runtime, ctx)
         book = store.load()
-        ctx.checkpoint(0.1, "Montando roteiro e listas temáticas…")
+        ctx.checkpoint(0.1, "Montando roteiro e listas temáticas…", focus="outline")
         pages = pipeline.build_outline(store, book, count=payload.count, use_llm=payload.use_llm)
         return {"pages": len(pages)}
 
@@ -64,7 +82,7 @@ class GenerateHandler(_Handler):
         store = _store(self.runtime, ctx)
         book = store.load()
         if not book.pages:
-            ctx.checkpoint(0.05, "Montando roteiro inicial…")
+            ctx.checkpoint(0.05, "Montando roteiro inicial…", focus="outline")
             pipeline.build_outline(store, book, use_llm=payload.use_llm_clues)
 
         state = dict(ctx.state)
@@ -79,8 +97,9 @@ class GenerateHandler(_Handler):
         for page in targets:
             ctx.checkpoint(
                 len(finished) / max(1, total),
-                f"Gerando puzzle {page.index} de {len(book.pages)}…",
+                f"Gerando a página {page.index} de {len(book.pages)}…",
                 state,
+                focus=f"page:{page.id}",
             )
             pipeline.generate_puzzle_page(store, book, page, use_llm_clues=payload.use_llm_clues)
             finished.append(page.id)
@@ -96,11 +115,99 @@ class PageHandler(_Handler):
         store = _store(self.runtime, ctx)
         book = store.load()
         page = book.page(payload.page_id)
-        ctx.checkpoint(0.15, f"Gerando puzzle {page.index}…")
+        ctx.checkpoint(0.15, f"Gerando a página {page.index}…", focus=f"page:{page.id}")
         pipeline.generate_puzzle_page(
             store, book, page, new_seed=payload.seed, use_llm_clues=payload.use_llm_clues
         )
         return {"page_id": page.id}
+
+
+class BibleHandler(_Handler):
+    payload_schema = NoPayload
+
+    def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
+        store = _store(self.runtime, ctx)
+        ctx.checkpoint(0.15, "Escrevendo o conceito e as regras…", focus="bible")
+        bible = pipeline.generate_bible(store, store.load())
+        return {"blocks": len(bible.beats)}
+
+
+class ConceptHandler(_Handler):
+    """The whole guide: concept and rules → page plan."""
+
+    payload_schema = ConceptPayload
+
+    def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
+        assert isinstance(payload, ConceptPayload)
+        store = _store(self.runtime, ctx)
+        book = store.load()
+        if payload.redo or book.bible is None:
+            ctx.checkpoint(0.15, "Escrevendo o conceito e as regras…", focus="bible")
+            bible = pipeline.generate_bible(store, book)
+            store.save_bible(bible.model_copy(update={"locked": True}))
+            book = store.load()
+        outline = "kept"
+        generated = any(p.puzzle_revision_id for p in book.pages)
+        if payload.outline and (not book.pages or (payload.redo and not generated)):
+            ctx.checkpoint(
+                0.5, "Montando o plano de páginas e as listas temáticas…", focus="outline"
+            )
+            pipeline.build_outline(store, book)
+            outline = "written"
+        return {"outline": outline}
+
+
+class PageEditHandler(_Handler):
+    payload_schema = PageEditPayload
+
+    def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
+        assert isinstance(payload, PageEditPayload)
+        store = _store(self.runtime, ctx)
+        book = store.load()
+        page = book.page(payload.page_id)
+        ctx.checkpoint(0.15, f"Ajustando a página {page.index}…", focus=f"page:{page.id}")
+        pipeline.edit_puzzle_page(store, book, page, payload.instruction)
+        return {"page_id": page.id}
+
+
+class ReviewHandler(_Handler):
+    """AI review of the generated pages (content and legibility)."""
+
+    payload_schema = ReviewPayload
+
+    def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
+        assert isinstance(payload, ReviewPayload)
+        store = _store(self.runtime, ctx)
+        book = store.load()
+        state = dict(ctx.state)
+        finished: list[str] = list(state.get("finished", []))
+        wanted = payload.page_ids
+        targets = [
+            p
+            for p in book.pages
+            if p.puzzle_revision_id and (wanted is None or p.id in wanted) and p.id not in finished
+        ]
+        total = len(targets) + len(finished)
+        issues = failures = 0
+        for page in targets:
+            ctx.checkpoint(
+                len(finished) / max(1, total),
+                f"Revisando a página {page.index}…",
+                state,
+                focus=f"page:{page.id}",
+            )
+            try:
+                review = pipeline.review_puzzle_page(store, book, page)
+                issues += 0 if review["ok"] else 1
+            except Exception as exc:
+                failures += 1
+                page.review = {"revision_id": page.puzzle_revision_id, "error": str(exc)}
+                store.save_page(page)
+            finished.append(page.id)
+            state["finished"] = finished
+        if targets and failures == len(targets):
+            raise RuntimeError("A revisão falhou em todas as páginas; veja o erro em cada página")
+        return {"pages": len(finished), "issues": issues, "failures": failures}
 
 
 class ExportHandler(_Handler):
@@ -110,16 +217,20 @@ class ExportHandler(_Handler):
         assert isinstance(payload, ExportPayload)
         store = _store(self.runtime, ctx)
         book = store.load()
-        ctx.checkpoint(0.2, "Montando PDF dos puzzles…")
+        ctx.checkpoint(0.2, "Montando o PDF…")
         rev_id = pipeline.export_pdf(store, book, include_answer_key=payload.include_answer_key)
         return {"revision_id": rev_id}
 
 
 def register(registry: HandlerRegistry, runtime: Runtime) -> None:
     for job_type, handler, description in (
-        ("puzzles.outline", OutlineHandler(runtime), "Roteiro e listas de puzzles"),
-        ("puzzles.generate", GenerateHandler(runtime), "Geração das grades de puzzles"),
-        ("puzzles.page", PageHandler(runtime), "Geração de um puzzle"),
-        ("puzzles.export", ExportHandler(runtime), "Exportação de PDF de puzzles"),
+        ("puzzles.outline", OutlineHandler(runtime), "Plano de páginas"),
+        ("puzzles.generate", GenerateHandler(runtime), "Geração das páginas"),
+        ("puzzles.page", PageHandler(runtime), "Geração de uma página"),
+        ("puzzles.bible", BibleHandler(runtime), "Conceito e regras do livro"),
+        ("puzzles.concept", ConceptHandler(runtime), "Guia (conceito e plano de páginas)"),
+        ("puzzles.page_edit", PageEditHandler(runtime), "Ajuste de página por IA"),
+        ("puzzles.review", ReviewHandler(runtime), "Revisão das páginas por IA"),
+        ("puzzles.export", ExportHandler(runtime), "Exportação do PDF"),
     ):
         registry.register(job_type, handler, description)

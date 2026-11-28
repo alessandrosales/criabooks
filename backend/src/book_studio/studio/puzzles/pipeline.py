@@ -6,6 +6,11 @@ import re
 import tempfile
 from pathlib import Path
 
+from book_studio.generation.application.llm import (
+    available_text_providers,
+    call_text_llm,
+    extract_json_object,
+)
 from book_studio.kinds.plugins._puzzles.dictionary import theme_fallback_words
 from book_studio.kinds.plugins.crossword.generator import (
     CrosswordPuzzle,
@@ -43,10 +48,14 @@ from book_studio.kinds.plugins.word_search.generator import (
 from book_studio.kinds.plugins.word_search.kind import Difficulty
 from book_studio.production.application.rendering import (
     compose_pdf,
+    papercraft_model_for,
+    planner_template_for,
     render_crossword_page,
     render_cryptogram_page,
     render_dot_to_dot_page,
     render_maze_page,
+    render_papercraft_page,
+    render_planner_page,
     render_sudoku_page,
     render_text_page,
     render_word_search_page,
@@ -55,7 +64,9 @@ from book_studio.production.application.spec import BookConfig, CaptionConfig
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
+from book_studio.studio import guide
 from book_studio.studio.puzzles.book import (
+    NO_SOLUTION_KINDS,
     PuzzleBook,
     PuzzlePageState,
     PuzzleStore,
@@ -69,11 +80,59 @@ KIND_PREFIX: dict[str, str] = {
     "dot_to_dot": "Ligar pontos",
     "sudoku": "Sudoku",
     "cryptogram": "Criptograma",
+    "planner": "Página",
+    "papercraft": "Molde",
 }
+PLANNER_TITLES = {
+    "monthly": "Mês",
+    "weekly": "Semana",
+    "daily": "Dia",
+    "habit_tracker": "Hábitos",
+    "lined": "Notas",
+    "dot_grid": "Pontilhado",
+    "journal": "Diário",
+}
+PAPERCRAFT_TITLES = {"cube": "Cubo", "box": "Caixa", "pyramid": "Pirâmide"}
 
 
 def _slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "puzzles"
+
+
+def _slot_title(book: PuzzleBook, kind: str, prefix: str, local_i: int) -> str:
+    if kind == "planner":
+        template = planner_template_for(book.planner_settings.templates, local_i)
+        return f"{PLANNER_TITLES[template]} #{local_i}"
+    if kind == "papercraft":
+        model = papercraft_model_for(book.papercraft_settings.models, local_i)
+        return f"{PAPERCRAFT_TITLES[model]} #{local_i}"
+    return f"{prefix} #{local_i}"
+
+
+def _section_position(book: PuzzleBook, page: PuzzlePageState) -> int:
+    """1-based position of the page inside its section."""
+    same = [p.id for p in book.pages if p.section_id == page.section_id]
+    return same.index(page.id) + 1 if page.id in same else page.index
+
+
+def _journal_prompt(book: PuzzleBook, theme: str, seed: int) -> str:
+    fallback = (
+        f"{theme}: o que você quer lembrar de hoje?",
+        f"{theme}: pelo que você é grato agora?",
+        f"{theme}: qual pequeno passo você pode dar amanhã?",
+        f"{theme}: o que te fez sorrir esta semana?",
+    )[seed % 4]
+    if not available_text_providers():
+        return fallback
+    try:
+        answer = call_text_llm(
+            "Escreva uma única pergunta de diário, curta, positiva e aberta. "
+            "Responda só com a pergunta.",
+            f"Tema: {theme}. Público: {book.audience}. Idioma: {book.language}. Variação {seed}.",
+        )
+    except Exception:
+        return fallback
+    return answer.strip().strip('"')[:220] or fallback
 
 
 def build_outline(
@@ -84,7 +143,7 @@ def build_outline(
     use_llm: bool = True,
 ) -> list[PuzzlePageState]:
     """Creates puzzle slots distributed across the book's typed sections."""
-    themes = book.themes or [book.title]
+    themes = book.guide_themes or book.themes or [book.title]
     total = max(1, min(count or book.puzzle_count, 500))
     sections = book.sections
     base_seed = book.base_seed
@@ -132,7 +191,7 @@ def build_outline(
                     section_id=sec.id,
                     kind=sec.kind,
                     index=global_idx,
-                    title=f"{prefix} #{local_i}",
+                    title=_slot_title(book, sec.kind, prefix, local_i),
                     theme=theme,
                     seed=base_seed + global_idx,
                     status="pending",
@@ -229,6 +288,28 @@ def render_puzzle_page(store: PuzzleStore, book: PuzzleBook, page: PuzzlePageSta
             hints=cr.hints,
             show_solution=True,
         )
+    elif page.kind == "planner":
+        pl = page.payload or {}
+        page.validation_issues = []
+        puzzle_png = render_planner_page(
+            title=title,
+            subtitle=subtitle if pl.get("template") != "monthly" else "",
+            template=str(pl.get("template", "lined")),
+            year=int(pl.get("year", 2027)),
+            month=int(pl.get("month", 1)),
+            prompt=str(pl.get("prompt", "")),
+        )
+        solution_png = puzzle_png
+    elif page.kind == "papercraft":
+        pc = page.payload or {}
+        page.validation_issues = []
+        puzzle_png = render_papercraft_page(
+            title=title,
+            subtitle=subtitle,
+            model=str(pc.get("model", "cube")),
+            label=str(pc.get("label", "")),
+        )
+        solution_png = puzzle_png
     else:
         raise InvalidInputError(f"Tipo de puzzle não suportado: {page.kind}")
 
@@ -239,6 +320,7 @@ def render_puzzle_page(store: PuzzleStore, book: PuzzleBook, page: PuzzlePageSta
     s_rev = store.put_png_bytes(solution_png, f"solution-{page.index:03d}.png", prov)
     store.set_page_images(page, p_rev, s_rev)
     page.status = "done"
+    page.review = None
     page.error = None
     page.updated_at = utcnow()
     store.save_page(page)
@@ -319,6 +401,30 @@ def generate_puzzle_page(
             page.payload = generate_cryptogram(
                 seed=page.seed, hint_letters=cr_cfg.hint_letters
             ).model_dump(mode="json")
+        elif page.kind == "planner":
+            pl_cfg = book.planner_settings
+            position = _section_position(book, page)
+            template = planner_template_for(pl_cfg.templates, position)
+            monthly_before = sum(
+                1
+                for i in range(1, position)
+                if planner_template_for(pl_cfg.templates, i) == "monthly"
+            )
+            month0 = pl_cfg.start_month - 1 + monthly_before
+            page.payload = {
+                "template": template,
+                "year": pl_cfg.year + month0 // 12,
+                "month": month0 % 12 + 1,
+                "prompt": (
+                    _journal_prompt(book, page.theme or book.title, page.seed)
+                    if template == "journal"
+                    else ""
+                ),
+            }
+        elif page.kind == "papercraft":
+            pc_cfg = book.papercraft_settings
+            model = papercraft_model_for(pc_cfg.models, _section_position(book, page))
+            page.payload = {"model": model, "label": page.theme}
         else:
             raise InvalidInputError(f"Tipo de puzzle não suportado: {page.kind}")
 
@@ -331,6 +437,105 @@ def generate_puzzle_page(
         raise
 
     return page
+
+
+# -- story guide, AI edit and review -------------------------------------------------
+KIND_LABEL = {
+    "planner": "Planner / diário",
+    "papercraft": "Papercraft",
+    "word_search": "Caça-palavras",
+    "crossword": "Palavras cruzadas",
+    "maze": "Labirintos",
+    "dot_to_dot": "Ligue os pontos",
+    "sudoku": "Sudoku",
+    "cryptogram": "Criptogramas",
+    "activity_book": "Livro de atividades",
+}
+WORD_KINDS = frozenset({"word_search", "crossword"})
+
+
+def generate_bible(store: PuzzleStore, book: PuzzleBook) -> guide.GuideBible:
+    """Concept and rules of the puzzle book; each beat is one themed block of pages."""
+    bible = guide.generate_bible(
+        kind=book.kind,
+        kind_label=KIND_LABEL.get(book.kind, book.kind),
+        title=book.title,
+        language=book.language,
+        briefing=book.briefing_raw,
+        units=book.puzzle_count,
+        unit_label="páginas",
+        with_cast=False,
+    )
+    store.save_bible(bible)
+    return bible
+
+
+def edit_puzzle_page(
+    store: PuzzleStore, book: PuzzleBook, page: PuzzlePageState, instruction: str
+) -> PuzzlePageState:
+    """Applies a change to a word puzzle's theme and word list, then regenerates it."""
+    text = instruction.strip()
+    if page.kind not in WORD_KINDS:
+        raise InvalidInputError("O ajuste por IA vale para caça-palavras e cruzadas.")
+    if not text:
+        raise InvalidInputError("Descreva a alteração da página.")
+    if not available_text_providers():
+        raise InvalidInputError("Configure um provedor de texto para ajustar com IA.")
+    instructions = (
+        "Você ajusta passatempos. Responda apenas com JSON válido no formato "
+        '{"theme": "...", "words": ["..."]}. Palavras simples, sem espaços, adequadas ao '
+        "público e ao tema; mantenha a quantidade atual de palavras."
+    )
+    prompt = (
+        f"{KIND_LABEL.get(page.kind, page.kind)} para {book.audience}, idioma {book.language}.\n"
+        f"Diretrizes: {guide.guidelines_for(book.kind)}\n"
+        f"Guia: {guide.bible_context(book.bible) or 'sem guia'}\n"
+        f"Tema atual: {page.theme}. Palavras atuais: {', '.join(page.words)}.\n"
+        f"Alteração pedida: {text}"
+    )
+    data = extract_json_object(call_text_llm(instructions, prompt))
+    words = [re.sub(r"\s+", "", str(w)).upper() for w in data.get("words") or [] if str(w).strip()]
+    if words:
+        page.words = words[: max(len(page.words), 6)]
+    if str(data.get("theme") or "").strip():
+        page.theme = str(data["theme"]).strip()[:120]
+    page.review = None
+    return generate_puzzle_page(store, book, page)
+
+
+_REVIEW_KEYS = {
+    "content": (
+        "palavras, pistas e textos corretos, sem erros de grafia, adequados ao tema e ao público"
+    ),
+    "layout": "página legível: grade completa, numeração e instruções claras, nada cortado",
+}
+
+
+def review_puzzle_page(
+    store: PuzzleStore, book: PuzzleBook, page: PuzzlePageState
+) -> dict[str, object]:
+    """AI review of a rendered page (content and legibility) next to the procedural check."""
+    if page.puzzle_revision_id is None:
+        raise InvalidInputError("Página ainda não gerada.")
+    prompt = (
+        f"{KIND_LABEL.get(page.kind, page.kind)} para {book.audience}. "
+        f"Diretrizes: {guide.guidelines_for(book.kind)}\n"
+        f"Tema: {page.theme or 'livre'}. Palavras esperadas: {', '.join(page.words) or '—'}.\n"
+        f"Guia: {guide.bible_context(book.bible) or 'sem guia'}"
+    )
+    review = guide.ask_review(
+        guide.review_instructions(_REVIEW_KEYS),
+        prompt,
+        tuple(_REVIEW_KEYS),
+        image=store.read(page.puzzle_revision_id),
+        revision_id=page.puzzle_revision_id,
+    )
+    if page.validation_issues:
+        review["ok"] = False
+        review["validation"] = {"ok": False, "notes": "; ".join(page.validation_issues)}
+    page.review = review
+    store.save_page(page)
+    return review
 
 
 def update_crossword_clues(
@@ -410,17 +615,18 @@ def export_pdf(
             path.write_bytes(store.read(p.puzzle_revision_id))
             puzzle_images.append(path)
 
-        if with_key:
+        solvable = [p for p in ready if p.kind not in NO_SOLUTION_KINDS]
+        if with_key and solvable:
             divider = root / "answer-key-divider.png"
             render_text_page(
                 (1650, 2250),
                 "Gabarito",
-                f"Respostas das {len(ready)} atividades de {book.title}.",
+                f"Respostas das {len(solvable)} atividades de {book.title}.",
                 CaptionConfig(),
             ).save(divider, "PNG")
             back_images.append(divider)
 
-            for p in ready:
+            for p in solvable:
                 if p.solution_revision_id:
                     s_path = root / f"solution-{p.index:03d}.png"
                     s_path.write_bytes(store.read(p.solution_revision_id))

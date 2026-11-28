@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, File, UploadFile
 from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
 from book_studio.production.application.rendering import PANEL_LAYOUTS
 from book_studio.shared.clock import utcnow
+from book_studio.shared.errors import NotFoundError
+from book_studio.shared.provenance import GeneratorSource
+from book_studio.studio import guide
 from book_studio.studio.comics import pipeline
-from book_studio.studio.comics.book import ComicPageState, ComicStore
+from book_studio.studio.comics.book import ComicPageState, ComicStore, comic_provenance
 from book_studio.web.deps import JobsDep, RuntimeDep, WorkspaceDep
 from book_studio.web.errors import ERROR_RESPONSES
 
@@ -25,6 +29,7 @@ class ComicCharacterOut(BaseModel):
     description: str
     sheet_status: str
     sheet_revision_id: str | None
+    error: str | None = None
 
 
 class ComicPageOut(BaseModel):
@@ -36,6 +41,7 @@ class ComicPageOut(BaseModel):
     status: str
     error: str | None
     art_revision_id: str | None
+    review: dict[str, Any] | None = None
     updated_at: datetime | None
 
     @classmethod
@@ -49,6 +55,7 @@ class ComicPageOut(BaseModel):
             status=p.status,
             error=p.error,
             art_revision_id=p.art_revision_id,
+            review=p.review,
             updated_at=p.updated_at,
         )
 
@@ -75,6 +82,9 @@ class ComicBookOut(BaseModel):
     title: str
     language: str
     briefing_ready: bool
+    page_count: int
+    unit_label: str
+    bible: dict[str, Any] | None
     reading_direction: str
     screentone: bool
     anchor_revision_id: str | None
@@ -119,6 +129,7 @@ def _book_out(store: ComicStore) -> ComicBookOut:
             description=c.description,
             sheet_status=c.sheet_status.value,
             sheet_revision_id=c.sheet_revision_id,
+            error=c.error,
         )
         for c in book.identity.characters
     ]
@@ -129,6 +140,9 @@ def _book_out(store: ComicStore) -> ComicBookOut:
         title=book.title,
         language=book.language,
         briefing_ready=book.briefing_raw is not None,
+        page_count=book.page_count,
+        unit_label=pipeline.unit_label(book),
+        bible=book.bible.model_dump() if book.bible is not None else None,
         reading_direction=book.reading_direction,
         screentone=book.screentone,
         anchor_revision_id=book.identity.anchor_revision_id,
@@ -162,6 +176,67 @@ def delete_comic_character(
     store = ComicStore(runtime, ws, publication_id)
     store.load()
     store.delete_character(character_id)
+
+
+class CharacterPatchIn(BaseModel):
+    description: str = Field(default="", max_length=600)
+
+
+@router.patch(
+    "/characters/{character_id}", response_model=ComicBookOut, operation_id="patch_comic_character"
+)
+def patch_comic_character(
+    publication_id: str,
+    character_id: str,
+    body: CharacterPatchIn,
+    runtime: RuntimeDep,
+    ws: WorkspaceDep,
+) -> ComicBookOut:
+    store = ComicStore(runtime, ws, publication_id)
+    book = store.load()
+    char = next((c for c in book.identity.characters if c.id == character_id), None)
+    if char is None:
+        raise NotFoundError("Personagem não encontrado")
+    store.update_character(replace(char, description=body.description.strip()))
+    return _book_out(store)
+
+
+class GuideBibleIn(BaseModel):
+    bible: guide.GuideBible | None
+
+
+@router.put("/bible", response_model=ComicBookOut, operation_id="set_comic_bible")
+def set_comic_bible(
+    publication_id: str, body: GuideBibleIn, runtime: RuntimeDep, ws: WorkspaceDep
+) -> ComicBookOut:
+    store = ComicStore(runtime, ws, publication_id)
+    store.load()
+    store.save_bible(body.bible)
+    return _book_out(store)
+
+
+@router.post("/anchor", response_model=ComicBookOut, operation_id="upload_comic_anchor")
+async def upload_comic_anchor(
+    publication_id: str,
+    runtime: RuntimeDep,
+    ws: WorkspaceDep,
+    image: Annotated[UploadFile, File()],
+) -> ComicBookOut:
+    """Uses an uploaded image as the comic's style anchor."""
+    store = ComicStore(runtime, ws, publication_id)
+    store.load()
+    png = await guide.read_image_upload(image)
+    rev = store.put_png(png, "anchor.png", comic_provenance(GeneratorSource.UPLOAD))
+    store.set_anchor(rev)
+    return _book_out(store)
+
+
+@router.delete("/anchor", response_model=ComicBookOut, operation_id="clear_comic_anchor")
+def clear_comic_anchor(publication_id: str, runtime: RuntimeDep, ws: WorkspaceDep) -> ComicBookOut:
+    store = ComicStore(runtime, ws, publication_id)
+    store.load()
+    store.set_anchor(None)
+    return _book_out(store)
 
 
 @router.post("/pages", response_model=ComicPageOut, operation_id="add_comic_page")
@@ -224,7 +299,18 @@ def delete_comic_page(
 @router.post("/jobs/{job}", operation_id="enqueue_comic_job")
 def enqueue_comic_job(
     publication_id: str,
-    job: Literal["script", "anchor", "sheet", "page", "pages", "export"],
+    job: Literal[
+        "script",
+        "bible",
+        "concept",
+        "anchor",
+        "sheet",
+        "page",
+        "pages",
+        "page_edit",
+        "review",
+        "export",
+    ],
     payload: dict[str, Any] | None,
     runtime: RuntimeDep,
     jobs: JobsDep,

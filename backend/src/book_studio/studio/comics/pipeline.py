@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import re
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,7 @@ from PIL import Image
 from book_studio.generation.application.images import (
     ProviderError,
     default_image_provider,
+    generate_matching,
     get_provider,
 )
 from book_studio.generation.application.llm import (
@@ -31,11 +33,13 @@ from book_studio.production.application.rendering import (
     compose_epub_fxl,
     compose_pdf,
     compose_webtoon_strip,
+    panel_size,
 )
 from book_studio.production.application.spec import BookConfig
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
+from book_studio.studio import guide
 from book_studio.studio.comics.book import (
     ComicBook,
     ComicPageState,
@@ -44,12 +48,151 @@ from book_studio.studio.comics.book import (
     reset_sheet_status,
 )
 
+KIND_LABEL = {
+    "manga": "Mangá",
+    "webtoon": "Webtoon",
+    "comic": "HQ",
+    "picture_book": "Livro ilustrado infantil",
+}
+
+
+# How each Kind names its art unit and who writes its script.
+PANEL_NOUN = {
+    "manga": "quadro de mangá",
+    "webtoon": "bloco de webtoon",
+    "comic": "quadro de HQ",
+}
+SCRIPT_WRITER = {
+    "manga": "roteirista de mangá (name/storyboard japonês)",
+    "webtoon": "roteirista de webtoon (episódios em rolagem vertical)",
+    "comic": "roteirista de HQ ocidental",
+    "picture_book": "autor de livro ilustrado infantil",
+}
+LETTERING = {
+    "manga": "letras de mangá legíveis",
+    "webtoon": "letras de webtoon legíveis",
+    "comic": "letras de HQ legíveis",
+    "picture_book": "letra de livro infantil grande e legível",
+}
+
+
+def unit_label(book: ComicBook) -> str:
+    return "blocos verticais" if book.kind == "webtoon" else "páginas"
+
+
+# -- story guide ---------------------------------------------------------------------
+def generate_bible(store: ComicStore, book: ComicBook) -> guide.GuideBible:
+    """Writes "Conceito e regras" from the briefing with the comic Kind's guidelines."""
+    bible = guide.generate_bible(
+        kind=book.kind,
+        kind_label=KIND_LABEL.get(book.kind, book.kind),
+        title=book.title,
+        language=book.language,
+        briefing=book.briefing_raw,
+        units=book.page_count,
+        unit_label=unit_label(book),
+        with_cast=True,
+    )
+    store.save_bible(bible)
+    book.identity = replace(book.identity, bible=bible.model_dump())
+    return bible
+
+
+def sync_cast(store: ComicStore, book: ComicBook) -> int:
+    """Adds the guide's characters to the cast (existing ones are kept as they are)."""
+    added = guide.sync_cast(book.bible, book.identity.characters, store.add_character)
+    if added:
+        fresh = store.load()
+        book.identity = fresh.identity
+    return added
+
+
+def _cast_context(book: ComicBook, text: str = "") -> str:
+    """Looks of the cast members named in ``text`` (or all of them when empty)."""
+    low = text.lower()
+    lines = [
+        f"{c.name}: {c.description}"
+        for c in book.identity.characters
+        if c.description.strip() and (not low or c.name.lower() in low)
+    ]
+    return "; ".join(lines)
+
+
+_BALLOON_STYLE = {
+    "speech": "balão de fala arredondado com rabicho apontando para quem fala",
+    "shout": "balão de grito com contorno serrilhado e letras maiores",
+    "narration": "recordatório retangular (caixa de narração), sem rabicho",
+    "thought": "balão de pensamento em nuvem com bolinhas",
+    "caption": (
+        "texto da história integrado à ilustração, numa área limpa (céu, chão, parede), "
+        "sem caixa nem balão, em letra de livro infantil grande e muito legível"
+    ),
+}
+
+
+def _lettering(book: ComicBook, panel: dict[str, Any]) -> str:
+    """Lettering instructions: the image model draws balloons, captions and SFX itself."""
+    balloons = [
+        b
+        for b in panel.get("balloons") or []
+        if isinstance(b, dict) and str(b.get("text", "")).strip()
+    ]
+    sfx = str(panel.get("sfx", "")).strip()
+    order = {
+        "rtl": "da direita para a esquerda",
+        "vertical": "de cima para baixo",
+    }.get(book.reading_direction, "da esquerda para a direita")
+    if not balloons and not sfx:
+        return (
+            "Letreiramento: este quadro não tem falas nem onomatopeias; não desenhe balões, "
+            "legendas, letras ou qualquer texto."
+        )
+    letters = LETTERING.get(book.kind, "letras legíveis")
+    lines = [
+        f"Letreiramento (desenhe você mesmo, dentro da arte, em {book.language}): escolha a "
+        "posição de cada balão onde ele não cubra rostos, mãos nem a ação principal, dentro "
+        f"do quadro e sem ser cortado pela borda; ordem de leitura {order}. Texto exatamente "
+        f"como abaixo, com ortografia e acentos corretos, {letters}:"
+    ]
+    for i, b in enumerate(balloons, start=1):
+        style = _BALLOON_STYLE.get(str(b.get("style", "speech")), _BALLOON_STYLE["speech"])
+        lines.append(f'{i}. {style}: "{str(b["text"]).strip()}"')
+    if sfx:
+        lines.append(f'Onomatopeia desenhada integrada à cena: "{sfx}".')
+    lines.append("Nenhum outro texto além destes.")
+    return "\n".join(lines)
+
+
+def _panel_prompt(book: ComicBook, panel: dict[str, Any], scene: str | None = None) -> str:
+    scene = (scene if scene is not None else str(panel.get("prompt", ""))).strip()
+    parts = [
+        (
+            f"Ilustração de página inteira de livro infantil: {scene}"
+            if book.kind == "picture_book"
+            else f"Um único {PANEL_NOUN.get(book.kind, 'quadro')}: {scene}"
+        ),
+        "Uma só cena contínua ocupando todo o quadro, sem divisões internas, sem grade de "
+        "quadros e sem bordas desenhadas",
+        book.style_prompt.strip(),
+        guide.guidelines_for(book.kind),
+    ]
+    cast = _cast_context(book, scene)
+    if cast:
+        parts.append(f"Personagens (manter o visual): {cast}")
+    if book.world.strip():
+        parts.append(f"Mundo: {book.world.strip()}")
+    if book.avoid.strip():
+        parts.append(f"Evitar: {book.avoid.strip()}")
+    return ". ".join(p for p in parts if p) + "\n" + _lettering(book, panel)
+
 
 def _slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "quadrinho"
 
 
 def _default_layout(kind: str) -> str:
+    if kind == "picture_book":
+        return "full_1"
     if kind == "webtoon":
         return "widescreen_3"
     if kind == "manga":
@@ -70,18 +213,34 @@ def build_script(
     panel_count = len(PANEL_LAYOUTS[default_layout])
     built: list[ComicPageState] = []
 
-    if use_llm and available_text_providers() and book.theme:
+    if use_llm and available_text_providers() and (book.theme or book.bible):
         instructions = (
-            "Você é roteirista de quadrinhos. Responda apenas em JSON válido no formato "
+            f"Você é {SCRIPT_WRITER.get(book.kind, 'roteirista')}. Siga o guia da história "
+            "e só as diretrizes deste tipo, sem convenções de outros formatos. Responda "
+            "apenas em JSON válido no formato "
             '{"pages": [{"title": "...", "layout": "dramatic_4", "panels": '
             '[{"prompt": "...", "sfx": "", "balloons": [{"text": "...", "style": "speech"}]}]}]}. '
-            f"Layouts válidos: {', '.join(PANEL_LAYOUTS.keys())}."
+            f"Layouts válidos: {', '.join(PANEL_LAYOUTS.keys())}. "
+            "Estilos de balão: speech (fala), shout (grito), thought (pensamento), "
+            "narration (recordatório). No máximo 2 balões por painel, frases curtas; painéis "
+            "sem fala têm balloons vazio. A arte e os balões são desenhados juntos pela IA "
+            "de imagem, então o 'prompt' descreve só a cena, sem texto."
         )
+        if book.kind == "picture_book":
+            instructions += (
+                " Livro ilustrado: use sempre o layout full_1, com um único painel por "
+                "página, e o texto da página (1 a 3 frases curtas) em um único balão com "
+                "style 'caption'."
+            )
         prompt = (
-            f"Crie um roteiro de {total} páginas para {book.kind} em {book.language}. "
+            f"Crie um roteiro de {total} {unit_label(book)} para "
+            f"{KIND_LABEL.get(book.kind, book.kind)} em {book.language}. "
             f"Premissa: {book.theme}. Mundo: {book.world or 'livre'}. "
             f"Direção de leitura: {book.reading_direction}. "
-            f"Cada página deve ter {panel_count} painéis com descrições claras e diálogos curtos."
+            f"Cada página deve ter {panel_count} painéis com descrições claras e diálogos curtos. "
+            f"Diretrizes do tipo: {guide.guidelines_for(book.kind)}\n"
+            f"Guia da história:\n{guide.bible_context(book.bible) or 'ainda não definido'}\n"
+            f"Evitar: {book.avoid or 'nada específico'}."
         )
         try:
             data = extract_json_object(call_text_llm(instructions, prompt))
@@ -124,9 +283,7 @@ def build_script(
                 {
                     "prompt": f"Cena {idx}.{p_i}: {book.theme or book.title}",
                     "sfx": "",
-                    "balloons": (
-                        [{"text": f"Fala do quadro {p_i}.", "style": "speech"}] if p_i <= 2 else []
-                    ),
+                    "balloons": [],
                 }
                 for p_i in range(1, panel_count + 1)
             ]
@@ -193,7 +350,12 @@ def render_comic_page(
     *,
     use_ai: bool = True,
 ) -> ComicPageState:
-    """Composes one comic page (AI panel art when available + grid + balloons + screentone)."""
+    """Composes one comic page.
+
+    With AI, each panel is drawn in its own aspect ratio and lettered by the image model
+    (balloons, captions and SFX placed where they fit). Without AI it is a storyboard with
+    balloons laid out procedurally.
+    """
     page.status = "generating"
     page.error = None
     store.save_page(page)
@@ -213,39 +375,25 @@ def render_comic_page(
             if (provider_inst is not None and book.identity.anchor_revision_id)
             else None
         )
-        for p in page.panels:
+        for i, p in enumerate(page.panels, start=1):
             prompt = str(p.get("prompt", "")).strip()
             if provider_inst is not None and prompt:
-                full = f"{prompt}. {book.style_prompt}".strip()
                 try:
-                    panel_imgs.append(
-                        provider_inst.generate(
-                            full, target_size=(1024, 1024), style_reference=anchor_bytes
-                        )
+                    img = generate_matching(
+                        provider_inst,
+                        _panel_prompt(book, p),
+                        target_size=_panel_target(page, i),
+                        style_reference=anchor_bytes,
                     )
                 except Exception:
                     panel_imgs.append(None)
+                    continue
+                p["art_revision_id"] = _store_panel(store, page, i, img)
+                panel_imgs.append(img)
             else:
-                panel_imgs.append(None)
+                panel_imgs.append(_stored_panel(store, p))
 
-        png = compose_comic_page(
-            layout=page.layout,
-            panels=page.panels,
-            panel_images=panel_imgs,
-            reading_direction=book.reading_direction,
-            screentone=book.screentone,
-        )
-        source = GeneratorSource.AI_IMAGE if any(panel_imgs) else GeneratorSource.PROCEDURAL
-        rev_id = store.put_png(
-            png,
-            f"comic-page-{page.index:03d}.png",
-            comic_provenance(source, layout=page.layout, reading_direction=book.reading_direction),
-        )
-        store.set_page_art(page, rev_id)
-        page.status = "done"
-        page.error = None
-        page.updated_at = utcnow()
-        store.save_page(page)
+        _compose_and_save(store, book, page, panel_imgs)
     except Exception as exc:
         page.status = "error"
         page.error = str(exc)
@@ -254,6 +402,169 @@ def render_comic_page(
         raise
 
     return page
+
+
+def _panel_target(page: ComicPageState, index: int) -> tuple[int, int]:
+    """Generate each panel in its own shape, so nothing is cropped when it is placed."""
+    try:
+        return panel_size(page.layout, index - 1)
+    except IndexError:
+        return (1024, 1024)
+
+
+def _store_panel(store: ComicStore, page: ComicPageState, index: int, img: Image.Image) -> str:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return store.put_png(
+        buf.getvalue(),
+        f"comic-page-{page.index:03d}-panel-{index}.png",
+        comic_provenance(GeneratorSource.AI_IMAGE, role="panel", panel=index),
+    )
+
+
+def _stored_panel(store: ComicStore, panel: dict[str, Any]) -> Image.Image | None:
+    rev = panel.get("art_revision_id")
+    if not isinstance(rev, str) or not rev:
+        return None
+    try:
+        return store.read_image(rev)
+    except Exception:
+        return None
+
+
+def _compose_and_save(
+    store: ComicStore,
+    book: ComicBook,
+    page: ComicPageState,
+    panel_imgs: list[Image.Image | None],
+) -> None:
+    png = compose_comic_page(
+        layout=page.layout,
+        panels=page.panels,
+        panel_images=panel_imgs,
+        reading_direction=book.reading_direction,
+        screentone=book.screentone,
+    )
+    source = GeneratorSource.AI_IMAGE if any(panel_imgs) else GeneratorSource.PROCEDURAL
+    rev_id = store.put_png(
+        png,
+        f"comic-page-{page.index:03d}.png",
+        comic_provenance(source, layout=page.layout, reading_direction=book.reading_direction),
+    )
+    store.set_page_art(page, rev_id)
+    page.status = "done"
+    page.error = None
+    page.review = None
+    page.updated_at = utcnow()
+    store.save_page(page)
+
+
+def edit_comic_page(
+    store: ComicStore,
+    book: ComicBook,
+    page: ComicPageState,
+    instruction: str,
+    *,
+    panel: int | None = None,
+) -> ComicPageState:
+    """Changes the page keeping each panel's current art as the anchor.
+
+    ``panel`` (1-based) limits the change to one panel; otherwise every panel with art
+    is redrawn with only the requested change. The note is kept in the panel script so
+    a later regeneration follows it.
+    """
+    text = instruction.strip()
+    if not text:
+        raise InvalidInputError("Descreva a alteração da página.")
+    if page.art_revision_id is None:
+        raise InvalidInputError("Componha a página antes de ajustá-la.")
+    targets = [i for i in range(1, len(page.panels) + 1) if panel is None or i == panel]
+    if not targets:
+        raise InvalidInputError("Quadro inexistente nesta página.")
+    name, model = _resolve_provider(book)
+    provider_inst = get_provider(name, model=model)
+    anchor_bytes = (
+        store.read(book.identity.anchor_revision_id) if book.identity.anchor_revision_id else None
+    )
+    page.status = "generating"
+    page.error = None
+    store.save_page(page)
+    try:
+        panel_imgs: list[Image.Image | None] = []
+        for i, p in enumerate(page.panels, start=1):
+            current = _stored_panel(store, p)
+            if i not in targets:
+                panel_imgs.append(current)
+                continue
+            scene = str(p.get("prompt", "")).strip()
+            prompt = (
+                "Redesenhe este quadro mantendo composição, personagens, estilo e a posição "
+                f"dos balões; altere apenas: {text}.\nQuadro original: {_panel_prompt(book, p)}"
+            )
+            source = store.read(p["art_revision_id"]) if current is not None else None
+            img = generate_matching(
+                provider_inst,
+                prompt,
+                target_size=_panel_target(page, i),
+                style_reference=anchor_bytes,
+                edit_source=source,
+            )
+            p["art_revision_id"] = _store_panel(store, page, i, img)
+            note = f"Ajuste: {text}"
+            p["prompt"] = f"{scene}\n{note}".strip()[:1200]
+            panel_imgs.append(img)
+        _compose_and_save(store, book, page, panel_imgs)
+    except Exception as exc:
+        page.status = "done" if page.art_revision_id else "error"
+        page.error = str(exc)
+        page.updated_at = utcnow()
+        store.save_page(page)
+        raise
+    return page
+
+
+_REVIEW_KEYS = {
+    "text": (
+        "balões, recordatórios e onomatopeias legíveis, sem letras deformadas, e o texto "
+        "corresponde ao roteiro"
+    ),
+    "deformation": "anatomia, rostos, mãos e objetos sem deformações ou artefatos",
+    "style": (
+        "coerência com as diretrizes do tipo, com a âncora de estilo e com o visual do "
+        "elenco; direção de leitura respeitada"
+    ),
+}
+
+
+def review_comic_page(store: ComicStore, book: ComicBook, page: ComicPageState) -> dict[str, Any]:
+    """AI review of a composed page: lettering, deformations and style vs. the Kind."""
+    if page.art_revision_id is None:
+        raise InvalidInputError("Página sem arte composta.")
+    expected = " | ".join(
+        str(b.get("text", "")).strip()
+        for panel in page.panels
+        for b in panel.get("balloons") or []
+        if str(b.get("text", "")).strip()
+    )
+    prompt = (
+        f"Tipo: {KIND_LABEL.get(book.kind, book.kind)}. Diretrizes: "
+        f"{guide.guidelines_for(book.kind)}\n"
+        f"Direção de leitura: {book.reading_direction}. "
+        f"Elenco: {_cast_context(book) or 'livre'}.\n"
+        f"Texto esperado nos balões: {expected or 'nenhum'}.\n"
+        f"Página {page.index}: {page.title}."
+    )
+    review = guide.ask_review(
+        guide.review_instructions(_REVIEW_KEYS),
+        prompt,
+        tuple(_REVIEW_KEYS),
+        image=store.read(page.art_revision_id),
+        revision_id=page.art_revision_id,
+    )
+    review["expected_text"] = expected
+    page.review = review
+    store.save_page(page)
+    return review
 
 
 def export_comic(

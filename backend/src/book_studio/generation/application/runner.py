@@ -47,10 +47,19 @@ class _Context:
         return self._job.publication_id
 
     def checkpoint(
-        self, progress: float, message: str = "", state: dict[str, Any] | None = None
+        self,
+        progress: float,
+        message: str = "",
+        state: dict[str, Any] | None = None,
+        *,
+        focus: str | None = None,
     ) -> None:
         if state is not None:
             self._state = dict(state)
+        if focus:
+            self._state["focus"] = focus
+        else:
+            self._state.pop("focus", None)
         flags = self._store.report(
             self._job.id, self._clock(), max(0.0, min(1.0, progress)), message, self._state
         )

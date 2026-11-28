@@ -23,6 +23,7 @@ INK = (18, 18, 18)
 # Normalized panel rectangles (x, y, w, h) in LTR reading order.
 # When reading_direction == "rtl", x coordinates are mirrored (1 - x - w) so panel 1 is top-right.
 PANEL_LAYOUTS: dict[str, tuple[tuple[float, float, float, float], ...]] = {
+    "full_1": ((0.0, 0.0, 1.0, 1.0),),
     "grid_4": (
         (0.0, 0.0, 0.49, 0.49),
         (0.51, 0.0, 0.49, 0.49),
@@ -62,6 +63,9 @@ PANEL_LAYOUTS: dict[str, tuple[tuple[float, float, float, float], ...]] = {
 }
 
 
+BLEED_LAYOUTS = frozenset({"full_1"})
+
+
 def panel_rects(
     layout: str, *, reading_direction: str = "ltr"
 ) -> list[tuple[float, float, float, float]]:
@@ -70,6 +74,35 @@ def panel_rects(
     if reading_direction == "rtl":
         return [(round(1.0 - x - w, 4), y, w, h) for x, y, w, h in base]
     return list(base)
+
+
+def panel_box(
+    layout: str,
+    index: int,
+    *,
+    reading_direction: str = "ltr",
+    width: int = COMIC_W,
+    height: int = COMIC_H,
+) -> tuple[int, int, int, int]:
+    """Pixel box (x0, y0, x1, y1) of one panel on the composed page."""
+    nx, ny, nw, nh = panel_rects(layout, reading_direction=reading_direction)[index]
+    if layout in BLEED_LAYOUTS:  # full-page illustration: edge to edge, no gutter
+        return 0, 0, width, height
+    inner_w = width - 2 * COMIC_MARGIN
+    inner_h = height - 2 * COMIC_MARGIN
+    x0 = int(COMIC_MARGIN + nx * inner_w)
+    y0 = int(COMIC_MARGIN + ny * inner_h)
+    pw = max(120, int(nw * inner_w) - GUTTER // 2)
+    ph = max(120, int(nh * inner_h) - GUTTER // 2)
+    return x0, y0, x0 + pw, y0 + ph
+
+
+def panel_size(layout: str, index: int, *, long_side: int = 1536) -> tuple[int, int]:
+    """Generation size for a panel: the panel's own aspect ratio, scaled to ``long_side``."""
+    x0, y0, x1, y1 = panel_box(layout, index)
+    w, h = x1 - x0, y1 - y0
+    scale = long_side / max(w, h)
+    return max(256, int(w * scale)), max(256, int(h * scale))
 
 
 def apply_screentone(image: Image.Image) -> Image.Image:
@@ -136,20 +169,21 @@ def compose_comic_page(
     width: int = COMIC_W,
     height: int = COMIC_H,
 ) -> bytes:
-    """Composes a full comic/manga page with panel grid, art, screentone, and speech balloons."""
+    """Composes a full comic/manga page: panel grid, art and screentone.
+
+    Panels with AI art arrive already lettered (the image model draws balloons, captions
+    and SFX where they fit the scene), so nothing is drawn over them. Balloons and SFX are
+    only laid out here for storyboard panels, which have no art yet.
+    """
     canvas = Image.new("RGB", (width, height), (255, 255, 255))
     draw = ImageDraw.Draw(canvas)
     rects = panel_rects(layout, reading_direction=reading_direction)
-    inner_w = width - 2 * COMIC_MARGIN
-    inner_h = height - 2 * COMIC_MARGIN
 
-    for idx, (nx, ny, nw, nh) in enumerate(rects):
-        x0 = int(COMIC_MARGIN + nx * inner_w)
-        y0 = int(COMIC_MARGIN + ny * inner_h)
-        pw = max(120, int(nw * inner_w) - GUTTER // 2)
-        ph = max(120, int(nh * inner_h) - GUTTER // 2)
-        x1 = x0 + pw
-        y1 = y0 + ph
+    for idx in range(len(rects)):
+        x0, y0, x1, y1 = panel_box(
+            layout, idx, reading_direction=reading_direction, width=width, height=height
+        )
+        pw, ph = x1 - x0, y1 - y0
 
         art = panel_images[idx] if idx < len(panel_images) else None
         panel_data = panels[idx] if idx < len(panels) else {}
@@ -176,10 +210,13 @@ def compose_comic_page(
                         font=p_font,
                     )
 
-        # Crisp panel border
-        draw.rectangle((x0, y0, x1, y1), outline=INK, width=5)
+        # Crisp panel border (full-page illustrations bleed, no border)
+        if layout not in BLEED_LAYOUTS:
+            draw.rectangle((x0, y0, x1, y1), outline=INK, width=5)
+        if art is not None:
+            continue
 
-        # Speech balloons ordered by reading direction (RTL starts top-right, LTR starts top-left)
+        # Storyboard only: speech balloons ordered by reading direction (RTL starts top-right, LTR starts top-left)
         balloons = panel_data.get("balloons") or []
         for b_idx, b in enumerate(balloons[:2]):
             b_text = str(b.get("text", "")).strip()

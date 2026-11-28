@@ -8,9 +8,9 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from book_studio.kinds.domain.kind import (
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
-    Stage,
     ValidationIssue,
 )
 from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
@@ -41,7 +41,10 @@ class MangaBriefing(BaseModel):
         min_length=3,
         max_length=1200,
         title="Premissa do capítulo",
-        description="Resumo do conflito, cenário e personagens principais.",
+        description=(
+            "A ideia em poucas linhas: o que acontece e por que importa. "
+            "Elenco, mundo e tom ficam no guia da história."
+        ),
         json_schema_extra={"x-ui-widget": "textarea"},
     )
     demographic: MangaDemographic = Field(
@@ -58,10 +61,11 @@ class MangaBriefing(BaseModel):
         },
     )
     page_count: int = Field(default=16, ge=2, le=250, title="Páginas do capítulo")
-    world: str = Field(
+    avoid: str = Field(
         default="",
-        max_length=1000,
-        title="Mundo e ambientação",
+        max_length=600,
+        title="Evitar",
+        description="Temas, elementos visuais ou palavras que não podem aparecer.",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
 
@@ -107,7 +111,7 @@ class MangaKind:
         description=(
             "Quadrinho P&B com retícula, leitura da direita para a esquerda (RTL) e EPUB FXL."
         ),
-        stages=tuple(Stage),
+        stages=GUIDED_STAGES,
         sources=(GeneratorSource.AI_IMAGE, GeneratorSource.LLM_TEXT, GeneratorSource.PROCEDURAL),
     )
     briefing_schema = MangaBriefing

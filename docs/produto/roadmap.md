@@ -61,7 +61,8 @@ Complementos da v1 ainda não portados:
 
 ## Depois ⏳
 - [x] **Livro convencional** (`prose_book`, com ou sem imagens): motor de composição de texto com figuras + `epub_reflow`
-- [ ] Picture book, apostila/workbook, livro-jogo/escape, tutorial, planner/journal, papercraft, revista
+- [x] Picture book, apostila/workbook, livro-jogo/escape, tutorial, planner/journal, papercraft, revista (primeira versão: livro ilustrado no motor de quadrinhos; apostila, livro-jogo, tutorial e revista no de prosa; planner e papercraft como páginas procedurais)
+- [x] Todos os Tipos seguem o fluxo Briefing → Guia → Páginas (edição + revisão por IA) → Exportação
 - [ ] SaaS: autenticação, Postgres, S3/R2, Redis/arq, Docker Compose e cotas
 
 ## Rodada de testes e qualidade ⏳

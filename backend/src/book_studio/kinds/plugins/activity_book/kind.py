@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from pydantic import BaseModel, Field
 
 from book_studio.kinds.domain.kind import (
-    NO_IDENTITY_STAGES,
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
     ValidationIssue,
@@ -38,7 +38,7 @@ class ActivityBookKind:
             "Coletânea com seções mistas: labirintos, ligar pontos, caça-palavras, "
             "cruzadas, sudoku e criptogramas."
         ),
-        stages=NO_IDENTITY_STAGES,
+        stages=GUIDED_STAGES,
         sources=(GeneratorSource.PROCEDURAL, GeneratorSource.LLM_TEXT),
     )
     briefing_schema = ActivityBookBriefing

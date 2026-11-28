@@ -11,6 +11,7 @@ from book_studio.generation.api.router import router as jobs_router
 from book_studio.kinds.api.router import router as kinds_router
 from book_studio.publishing.api.router import router as publishing_router
 from book_studio.studio.briefing import router as briefing_suggest_router
+from book_studio.studio.briefing import title_router as title_suggest_router
 from book_studio.studio.coloring.api import catalog as coloring_catalog
 from book_studio.studio.coloring.api import router as coloring_router
 from book_studio.studio.comics.api import router as comics_router
@@ -22,7 +23,7 @@ from book_studio.workspace.api.router import router as workspace_router
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     runtime = build_runtime(settings)
-    app = FastAPI(title="Book Studio API", version="2.0.0a0")
+    app = FastAPI(title="Criabooks API", version="2.0.0a0")
     app.state.runtime = runtime
     app.add_middleware(
         CORSMiddleware,
@@ -44,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         jobs_router,
         providers_router,
         briefing_suggest_router,
+        title_suggest_router,
         coloring_catalog,
         coloring_router,
         comics_router,

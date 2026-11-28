@@ -6,25 +6,28 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* v1 palette (Print Studio Ink & Botanical Teal) in the reference's composition:
-     deep teal for bands and dark actions, mint for the next step, cream decision cards. */
-  --paper: #f6f7f9;
+  /* Criabooks Brand Guidelines v1.0 palette:
+     Verde editorial (#004F3E), Esmeralda (#00A880), Verde escuro (#10362D),
+     Marfim (#F6F5EF), Menta (#E1EFE8), Dourado (#D9AA5A). */
+  --paper: #f6f5ef;
   --surface: #ffffff;
-  --deep: #134e4a;
-  --deep-raised: #1a615c;
-  --deep-line: #2c7a74;
-  --on-deep: #f5fbfa;
-  --on-deep-soft: #b9d9d5;
-  --mint: #dbece9;
-  --mint-deep: #c4e0db;
-  --mint-soft: #e6f2f1;
-  --cream: #fcf5e3;
-  --cream-deep: #f3e7c6;
-  --ink: #181a24;
-  --ink-soft: #43485b;
-  --ink-muted: #5a6075;
-  --ok-bg: #e4f5ec;
-  --ok-ink: #165c3d;
+  --deep: #004f3e;
+  --deep-raised: #0a6350;
+  --deep-line: #1d7562;
+  --emerald: #00a880;
+  --gold: #d9aa5a;
+  --on-deep: #f6f5ef;
+  --on-deep-soft: #b8d6cc;
+  --mint: #e1efe8;
+  --mint-deep: #c5dfd2;
+  --mint-soft: #edf5f1;
+  --cream: #f8f1df;
+  --cream-deep: #eddcb8;
+  --ink: #10362d;
+  --ink-soft: #36524a;
+  --ink-muted: #567068;
+  --ok-bg: #e1efe8;
+  --ok-ink: #004f3e;
   --warn-bg: #fdf1df;
   --warn-ink: #854c0c;
   --err-bg: #fdebec;
@@ -40,18 +43,18 @@
   --primary-foreground: var(--on-deep);
   --secondary: var(--mint-soft);
   --secondary-foreground: var(--deep);
-  --muted: #eceef2;
+  --muted: #ecebe3;
   --muted-foreground: var(--ink-muted);
   --accent: var(--mint-soft);
   --accent-foreground: var(--deep);
   --destructive: var(--err-ink);
-  --border: rgba(24, 26, 36, 0.12);
-  --input: rgba(24, 26, 36, 0.22);
+  --border: rgba(16, 54, 45, 0.12);
+  --input: rgba(16, 54, 45, 0.22);
   --ring: var(--deep-raised);
-  --chart-1: var(--deep-raised);
-  --chart-2: #a64424;
-  --chart-3: #2a52a8;
-  --chart-4: #1f6b48;
+  --chart-1: var(--deep);
+  --chart-2: var(--gold);
+  --chart-3: var(--emerald);
+  --chart-4: var(--ink);
   --chart-5: #8a5b0c;
   --radius: 1rem;
   --notch: 2.25rem;
@@ -61,7 +64,7 @@
   --sidebar-primary-foreground: var(--on-deep);
   --sidebar-accent: var(--mint-soft);
   --sidebar-accent-foreground: var(--deep);
-  --sidebar-border: rgba(24, 26, 36, 0.12);
+  --sidebar-border: rgba(16, 54, 45, 0.12);
   --sidebar-ring: var(--deep-raised);
 }
 
@@ -73,6 +76,8 @@
   --color-deep: var(--deep);
   --color-deep-raised: var(--deep-raised);
   --color-deep-line: var(--deep-line);
+  --color-emerald: var(--emerald);
+  --color-gold: var(--gold);
   --color-on-deep: var(--on-deep);
   --color-on-deep-soft: var(--on-deep-soft);
   --color-mint: var(--mint);
@@ -136,7 +141,7 @@
   html {
     @apply font-sans;
     color-scheme: light;
-    scrollbar-color: #c3c7d0 var(--paper);
+    scrollbar-color: #b7c2bc var(--paper);
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -245,5 +250,40 @@
     transition-duration: 0.01ms !important;
     /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component animations */
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* Toasts: only errors can be closed by hand; the rest dismiss themselves. */
+[data-sonner-toast]:not([data-type="error"]) [data-close-button] {
+  display: none;
+}
+[data-sonner-toast][data-type="error"] [data-close-button] {
+  left: auto;
+  right: 0;
+  transform: translate(35%, -35%);
+}
+
+/* AI generating: a slow light band sweeping across the item being produced. */
+.ai-shimmer {
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in oklab, var(--mint-soft) 85%, transparent) 50%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: ai-shimmer 1.8s ease-in-out infinite;
+}
+@keyframes ai-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-shimmer {
+    animation: none;
   }
 }

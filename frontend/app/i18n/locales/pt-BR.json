@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Book Studio",
+    "name": "Criabooks",
     "nav": {
       "title": "Navegação",
       "library": "Biblioteca",
@@ -29,7 +29,8 @@
     "pages_one": "{{count}} página",
     "pages_other": "{{count}} páginas",
     "updated": "Atualizado em {{date}}",
-    "updatedShort": "Editado em {{date}}"
+    "updatedShort": "Editado em {{date}}",
+    "close": "Fechar"
   },
   "library": {
     "title": "Seus livros",
@@ -89,8 +90,11 @@
     "next": "Continuar",
     "back": "Trocar o tipo",
     "detailsHint": "O título aparece na capa e na folha de rosto e pode ser alterado depois.",
-    "stages_one": "{{count}} etapa até o PDF",
-    "stages_other": "{{count}} etapas até o PDF"
+    "suggestTitle": "Sugerir com IA",
+    "suggestingTitle": "Gerando…",
+    "titleSuggested": "Título sugerido aplicado",
+    "stages_one": "{{count}} etapa até o exemplar",
+    "stages_other": "{{count}} etapas até o exemplar"
   },
   "status": {
     "draft": "Rascunho",
@@ -153,7 +157,7 @@
   },
   "jobs": {
     "title": "Atividade",
-    "empty": "Nenhum job ainda.",
+    "empty": "Nenhuma tarefa ainda. O que a IA gerar aparece aqui.",
     "pause": "Pausar",
     "resume": "Continuar",
     "cancel": "Cancelar",
@@ -166,6 +170,19 @@
       "succeeded": "Concluído",
       "failed": "Falhou",
       "cancelled": "Cancelado"
+    },
+    "dismiss": "Fechar aviso",
+    "groups": {
+      "active": "Em andamento",
+      "failed": "Com falha",
+      "recent": "Recentes"
+    },
+    "summary": {
+      "active_one": "{{count}} em andamento",
+      "active_other": "{{count}} em andamento",
+      "failed_one": "{{count}} com falha",
+      "failed_other": "{{count}} com falha",
+      "idle": "Nenhuma tarefa rodando agora."
     }
   },
   "system": {
@@ -668,7 +685,7 @@
       "pendingTitle_other": "{{count}} páginas para compor",
       "composeAll": "Compor pendentes",
       "storyboardTitle": "Prévia de grade e balões",
-      "storyboardBody": "Monta todas as páginas com grade, retícula e balões sem chamar a IA de imagem.",
+      "storyboardBody": "Monta as páginas sem IA de imagem: grade com a descrição de cada quadro e balões provisórios, só para conferir o roteiro.",
       "composeStoryboard": "Compor storyboard"
     },
     "cover": {
@@ -689,16 +706,16 @@
     },
     "hub": {
       "identity": {
-        "title": "Identidade visual",
-        "lede": "Defina a âncora de estilo e os personagens antes de decupar o roteiro."
+        "title": "Guia da história",
+        "lede": "Âncora, conceito e regras, elenco e roteiro: tudo o que as páginas vão seguir."
       },
       "outline": {
         "title": "Roteiro e painéis",
         "lede": "Organize a grade de cada página, os prompts de cena e os balões de fala."
       },
       "pages": {
-        "title": "Páginas compostas",
-        "lede": "Gere a arte dos painéis, aplique retícula P&B no mangá e confira os balões."
+        "title": "Páginas",
+        "lede": "Componha os quadros, edite cada página, ajuste a arte por instrução e revise com IA."
       },
       "cover": {
         "title": "Capa",
@@ -790,5 +807,540 @@
     "warning": "Trocar para {{kind}} apaga o briefing e as configurações deste livro, porque cada tipo tem os seus.",
     "apply": "Trocar para {{kind}}",
     "changed": "Tipo alterado para {{kind}}."
+  },
+  "guide": {
+    "title": "Guia da história",
+    "titlePuzzles": "Guia do livro",
+    "stepsLabel": "Etapas do guia",
+    "stepOf": "Etapa {{index}} de {{total}}",
+    "done": "Concluída",
+    "pending": "Pendente",
+    "locked": "Bloqueada",
+    "prev": "Anterior: {{step}}",
+    "next": "Próxima: {{step}}",
+    "backToHub": "Voltar ao hub",
+    "finish": "Concluir guia",
+    "progress": "{{done}} de {{total}} etapas",
+    "create": "Criar guia",
+    "continue": "Continuar: {{step}}",
+    "review": "Revisar guia",
+    "generate": "Gerar guia completo",
+    "generateMissing": "Gerar o que falta",
+    "generateAgain": "Gerar tudo de novo",
+    "generateCardTitle": "Gerar com IA",
+    "needBriefing": "Preencha e salve o briefing antes de gerar o guia.",
+    "goGuide": "Ir para o guia",
+    "bible": {
+      "empty": "Ainda sem conceito definido. Gere com IA ou preencha manualmente."
+    },
+    "aiReview": {
+      "flagged": "A revisão sinalizou um problema.",
+      "issues_one": "{{count}} página com ajuste sugerido pela revisão.",
+      "issues_other": "{{count}} páginas com ajustes sugeridos pela revisão.",
+      "unreviewed_one": "{{count}} ainda não revisada.",
+      "unreviewed_other": "{{count}} ainda não revisadas."
+    },
+    "comics": {
+      "lede": "Quatro etapas em sequência: âncora, conceito e regras, elenco e roteiro em {{unit}}. Cada uma libera a próxima.",
+      "anchor": {
+        "title": "Âncora visual",
+        "hint": "A primeira imagem do livro: define traço, cor e acabamento de todas as páginas.",
+        "doneWhen": "Gere ou envie uma âncora para avançar."
+      },
+      "bible": {
+        "title": "Conceito e regras",
+        "hint": "Premissa, tom, mensagem, regras do mundo e estrutura em atos. O briefing traz só a ideia e o que evitar; o resto é definido aqui.",
+        "doneWhen": "Gere ou preencha o conceito para avançar."
+      },
+      "cast": {
+        "title": "Elenco",
+        "hint": "Uma descrição visual estável e um character sheet por personagem, usados como referência em todas as cenas.",
+        "doneWhen": "Todos os personagens precisam de character sheet."
+      },
+      "outline": {
+        "title": "Roteiro",
+        "hint": "O roteiro em {{unit}}: grade, cena e textos de cada página.",
+        "doneWhen": "Escreva ou gere o roteiro para concluir."
+      },
+      "generateHint": "Preenche o que falta, nesta ordem: âncora, conceito e regras, elenco com character sheets e roteiro.",
+      "generateHintArt": "Refaz âncora, conceito e character sheets. O roteiro é mantido porque já há páginas compostas.",
+      "anchorInfo": "Leitura {{direction}} · {{color}}. A âncora segue as diretrizes do tipo e as notas de estilo das configurações.",
+      "anchorUploadHint": "Você também pode enviar uma ilustração sua como âncora.",
+      "bw": "preto e branco com retícula",
+      "color": "colorido",
+      "castFromGuide": "Criar elenco e sheets a partir do guia",
+      "castSync": "Sincronizar elenco com o guia",
+      "outlineCount_one": "{{count}} de {{target}} {{unit}} no roteiro.",
+      "outlineCount_other": "{{count}} de {{target}} {{unit}} no roteiro.",
+      "outlineEmpty": "Ainda sem roteiro. Gere com IA ou adicione páginas manualmente.",
+      "outlineLocked": "Já há páginas compostas: reescrever o roteiro está bloqueado. Edite página a página.",
+      "panels_one": "{{count}} quadro",
+      "panels_other": "{{count}} quadros",
+      "scriptHint": "Edite grade, cena, balões e SFX. A IA de imagem desenha os balões e os textos dentro da arte, onde eles encaixam melhor. Para mudar a arte sem perder o que já está bom, descreva a alteração abaixo (ou só troque o texto de um balão) e aplique.",
+      "changePlaceholder": "Ex.: deixar o céu ao entardecer; trocar a expressão do herói para surpresa",
+      "changeHint": "A alteração fica registrada no roteiro do quadro, para que uma nova composição a mantenha.",
+      "changeTarget": "Quadro a alterar",
+      "allPanels": "Todos os quadros",
+      "balloonStyle": "Estilo do balão",
+      "balloon": {
+        "speech": "Fala",
+        "shout": "Grito",
+        "narration": "Recordatório"
+      },
+      "saveAndRecompose": "Salvar e recompor",
+      "pdfBody": "PDF pronto para impressão, com página de rosto e direção de leitura respeitada.",
+      "review": {
+        "text": "Letreiramento",
+        "deformation": "Deformação",
+        "style": "Estilo",
+        "ok": "Todas as páginas revisadas passaram: letreiramento, deformações e estilo do tipo."
+      },
+      "letteringChanged": "Atualize os balões, legendas e onomatopeias deste quadro para os textos do roteiro, mantendo a arte.",
+      "jobs": {
+        "anchor": "Âncora visual",
+        "bible": "Conceito e regras",
+        "concept": "Guia da história",
+        "script": "Roteiro",
+        "sheet": "Character sheet"
+      },
+      "kinds": {
+        "manga": {
+          "anchor": {
+            "hint": "A primeira imagem do mangá: define traço em nanquim, retícula e acabamento de todos os quadros, em preto e branco."
+          },
+          "cast": {
+            "hint": "Uma descrição visual estável e um character sheet por personagem, no traço do mangá, usados como referência em todos os quadros."
+          },
+          "outline": {
+            "hint": "O name do mangá em {{unit}}: grade de quadros lida da direita para a esquerda, cena, balões e onomatopeias de cada página."
+          },
+          "jobs": {
+            "anchor": "Âncora visual do mangá",
+            "bible": "Conceito e regras do mangá",
+            "concept": "Guia da história do mangá",
+            "script": "Name e roteiro do mangá",
+            "sheet": "Character sheet do mangá"
+          },
+          "outlineEmpty": "Ainda sem roteiro. Gere o name com IA ou adicione páginas manualmente.",
+          "review": {
+            "ok": "Todas as páginas revisadas passaram: letreiramento, deformações e estilo do mangá (retícula e leitura RTL)."
+          }
+        },
+        "webtoon": {
+          "lede": "Quatro etapas em sequência: âncora, conceito e regras, elenco e roteiro em blocos verticais. Cada uma libera a próxima.",
+          "anchor": {
+            "hint": "A primeira imagem do webtoon: define traço, cor e iluminação de todos os blocos da rolagem vertical."
+          },
+          "cast": {
+            "hint": "Uma descrição visual estável e um character sheet colorido por personagem, usados como referência em todos os blocos."
+          },
+          "outline": {
+            "hint": "O roteiro em {{unit}}: cena, balões e respiros de cada bloco, com o gancho no último bloco do episódio."
+          },
+          "jobs": {
+            "anchor": "Âncora visual do webtoon",
+            "bible": "Conceito e regras do webtoon",
+            "concept": "Guia da história do webtoon",
+            "script": "Roteiro do episódio",
+            "sheet": "Character sheet do webtoon"
+          },
+          "outlineEmpty": "Ainda sem roteiro. Gere com IA ou adicione blocos manualmente.",
+          "outlineLocked": "Já há blocos compostos: reescrever o roteiro está bloqueado. Edite bloco a bloco.",
+          "review": {
+            "ok": "Todos os blocos revisados passaram: letreiramento, deformações e estilo do webtoon."
+          }
+        },
+        "comic": {
+          "anchor": {
+            "hint": "A primeira imagem da HQ: define traço, cor e acabamento de todos os quadros."
+          },
+          "cast": {
+            "hint": "Uma descrição visual estável e um character sheet por personagem, usados como referência em todos os quadros."
+          },
+          "outline": {
+            "hint": "A decupagem em {{unit}}: grade de quadros, cena, recordatórios, balões e onomatopeias de cada página."
+          },
+          "jobs": {
+            "anchor": "Âncora visual da HQ",
+            "bible": "Conceito e regras da HQ",
+            "concept": "Guia da história da HQ",
+            "script": "Roteiro da HQ",
+            "sheet": "Character sheet da HQ"
+          }
+        },
+        "picture_book": {
+          "anchor": {
+            "hint": "A primeira ilustração do livro: define traço, paleta e acabamento de todas as páginas ilustradas."
+          },
+          "cast": {
+            "hint": "Uma descrição visual estável e um character sheet por personagem, usados como referência em todas as ilustrações."
+          },
+          "outline": {
+            "hint": "O texto e a cena de cada página: uma ilustração de página inteira com 1 a 3 frases da história."
+          },
+          "jobs": {
+            "anchor": "Âncora visual do livro ilustrado",
+            "bible": "Conceito e regras do livro ilustrado",
+            "concept": "Guia da história do livro ilustrado",
+            "script": "Texto e cenas do livro ilustrado",
+            "sheet": "Character sheet do livro ilustrado"
+          },
+          "anchorInfo": "Ilustração colorida de página inteira. A âncora segue as diretrizes do tipo e as notas de estilo das configurações.",
+          "outlineEmpty": "Ainda sem texto. Gere com IA ou adicione páginas manualmente.",
+          "outlineLocked": "Já há páginas ilustradas: reescrever o texto está bloqueado. Edite página a página.",
+          "panels_one": "{{count}} ilustração",
+          "panels_other": "{{count}} ilustrações",
+          "scriptHint": "Edite a cena e o texto da página. A IA de imagem desenha o texto dentro da ilustração, numa área limpa. Para mudar a arte sem perder o que já está bom, descreva a alteração abaixo (ou só troque o texto) e aplique.",
+          "letteringChanged": "Atualize o texto desta página para o texto do roteiro, mantendo a ilustração.",
+          "changeTarget": "Ilustração a alterar",
+          "review": {
+            "text": "Texto",
+            "ok": "Todas as páginas revisadas passaram: texto, deformações e estilo do livro ilustrado."
+          }
+        }
+      }
+    },
+    "prose": {
+      "lede": "Três etapas em sequência: conceito e regras, elenco e sumário. Cada uma libera a próxima.",
+      "ledeNoCast": "Duas etapas em sequência: conceito e regras e sumário.",
+      "hubTitle": "Guia do livro",
+      "hubLede": "Defina conceito, regras, elenco e sumário antes de escrever os capítulos.",
+      "steps": {
+        "bible": {
+          "title": "Conceito e regras",
+          "hint": "Premissa, tom, regras e estrutura em partes. O briefing traz só a ideia, o público e o que evitar; o resto é definido aqui.",
+          "doneWhen": "Gere ou preencha o conceito para avançar."
+        },
+        "cast": {
+          "title": "Elenco",
+          "hint": "Quem são os personagens, como falam e o que querem. A IA usa essas descrições em todos os capítulos.",
+          "doneWhen": "Adicione ao menos um personagem."
+        },
+        "outline": {
+          "title": "Sumário",
+          "hint": "Título e resumo de cada capítulo. É o plano que a escrita segue.",
+          "doneWhen": "Escreva ou gere o sumário para concluir."
+        }
+      },
+      "rules": "Regras da obra",
+      "beats": "Estrutura em partes",
+      "beatChapters": "Capítulos",
+      "castCount_one": "{{count}} personagem",
+      "castCount_other": "{{count}} personagens",
+      "chapters_one": "{{count}} capítulo",
+      "chapters_other": "{{count}} capítulos",
+      "castFromGuide": "Criar elenco a partir do guia",
+      "outlineCount_one": "{{count}} de {{target}} {{unit}} no sumário.",
+      "outlineCount_other": "{{count}} de {{target}} {{unit}} no sumário.",
+      "outlineLocked": "Já há capítulos escritos: refazer o sumário está bloqueado. Edite capítulo a capítulo.",
+      "generateHint": "Preenche o que falta, nesta ordem: conceito e regras, elenco e sumário.",
+      "generateHintText": "Refaz conceito e elenco. O sumário é mantido porque já há capítulos escritos.",
+      "pages": {
+        "title": "Capítulos",
+        "lede": "Escreva cada capítulo com IA ou à mão, ajuste trechos por instrução e revise tudo com IA."
+      },
+      "export": {
+        "title": "Exportação",
+        "lede": "PDF pronto para impressão ou EPUB reflowable para lojas digitais."
+      },
+      "writeEmpty_one": "Escrever {{count}} capítulo vazio",
+      "writeEmpty_other": "Escrever {{count}} capítulos vazios",
+      "rewrite": "Reescrever com IA",
+      "reviewChapter": "Revisar este capítulo",
+      "fixWithAi": "Corrigir no texto",
+      "chapterN": "Capítulo {{index}}",
+      "dialogHint": "Edite título, resumo e texto. Para mudar só uma parte, descreva a alteração: a IA reescreve mantendo o resto.",
+      "body": "Texto do capítulo",
+      "changePlaceholder": "Ex.: encurtar o diálogo inicial; deixar o final mais tenso",
+      "changeHint": "A IA mantém voz, fatos e o que não foi pedido.",
+      "applyToText": "Aplicar no texto",
+      "saveAndDraft": "Salvar e escrever com IA",
+      "epubBody": "EPUB 3 reflowable, com sumário navegável, para Kindle, Apple Books e Google Play.",
+      "review": {
+        "consistency": "Coerência",
+        "language": "Língua",
+        "structure": "Estrutura",
+        "ok": "Todos os capítulos revisados passaram: coerência com o guia, língua e estrutura."
+      },
+      "kinds": {
+        "workbook": {
+          "lede": "Três etapas em sequência: conceito e regras, elenco e plano de lições. Cada uma libera a próxima.",
+          "ledeNoCast": "Duas etapas em sequência: conceito e regras e plano de lições.",
+          "hubLede": "Defina conceito, regras e o plano de lições antes de escrever.",
+          "steps": {
+            "outline": {
+              "title": "Sumário",
+              "hint": "Título e resumo de cada lição, com objetivo e exercícios previstos. É o plano que a escrita segue."
+            },
+            "bible": {
+              "hint": "Objetivo de aprendizagem, público, nível, regras didáticas e a divisão em módulos. O briefing traz só a ideia e o que evitar; o resto é definido aqui."
+            }
+          },
+          "beatChapters": "Lições",
+          "chapters_one": "{{count}} lição",
+          "chapters_other": "{{count}} lições",
+          "outlineLocked": "Já há lições escritas: refazer o sumário está bloqueado. Edite lição a lição.",
+          "generateHintText": "Refaz conceito e elenco. O sumário é mantido porque já há lições escritas.",
+          "pages": {
+            "title": "Lições",
+            "lede": "Escreva cada lição com IA ou à mão, ajuste trechos por instrução e revise tudo com IA."
+          },
+          "writeEmpty_one": "Escrever {{count}} lição vazia",
+          "writeEmpty_other": "Escrever {{count}} lições vazias",
+          "reviewChapter": "Revisar esta lição",
+          "chapterN": "Lição {{index}}",
+          "body": "Texto da lição",
+          "review": {
+            "ok": "Todas as lições revisadas passaram: coerência com o guia, língua e estrutura."
+          },
+          "rules": "Regras didáticas",
+          "beats": "Módulos",
+          "changePlaceholder": "Ex.: adicionar um exemplo resolvido; deixar os exercícios mais graduais"
+        },
+        "gamebook": {
+          "lede": "Três etapas em sequência: conceito e regras, elenco e plano de seções. Cada uma libera a próxima.",
+          "ledeNoCast": "Duas etapas em sequência: conceito e regras e plano de seções.",
+          "hubLede": "Defina conceito, regras e o plano de seções antes de escrever.",
+          "steps": {
+            "outline": {
+              "title": "Sumário",
+              "hint": "Título e resumo de cada seção numerada, com as escolhas que levam às próximas. É o mapa que a escrita segue."
+            },
+            "bible": {
+              "hint": "Premissa, tom, regras do jogo (escolhas, enigmas, finais) e os atos da aventura. O briefing traz só a ideia e o que evitar; o resto é definido aqui."
+            },
+            "cast": {
+              "hint": "Aliados, rivais e quem o leitor encontra pelo caminho. O protagonista é o próprio leitor, em segunda pessoa."
+            }
+          },
+          "beatChapters": "Seções",
+          "chapters_one": "{{count}} seção",
+          "chapters_other": "{{count}} seções",
+          "outlineLocked": "Já há seções escritas: refazer o sumário está bloqueado. Edite seção a seção.",
+          "generateHintText": "Refaz conceito e elenco. O sumário é mantido porque já há seções escritas.",
+          "pages": {
+            "title": "Seções",
+            "lede": "Escreva cada seção com IA ou à mão, ajuste trechos por instrução e revise tudo com IA."
+          },
+          "writeEmpty_one": "Escrever {{count}} seção vazia",
+          "writeEmpty_other": "Escrever {{count}} seções vazias",
+          "reviewChapter": "Revisar esta seção",
+          "chapterN": "Seção {{index}}",
+          "body": "Texto da seção",
+          "review": {
+            "ok": "Todas as seções revisadas passaram: coerência com o guia, língua e estrutura."
+          },
+          "rules": "Regras do jogo",
+          "beats": "Atos da aventura",
+          "changePlaceholder": "Ex.: adicionar uma escolha que leve à seção 12; deixar o enigma mais justo"
+        },
+        "tutorial": {
+          "lede": "Três etapas em sequência: conceito e regras, elenco e plano de capítulos. Cada uma libera a próxima.",
+          "ledeNoCast": "Duas etapas em sequência: conceito e regras e plano de capítulos.",
+          "hubLede": "Defina conceito, regras e o plano de capítulos antes de escrever.",
+          "steps": {
+            "outline": {
+              "title": "Sumário",
+              "hint": "Título e resumo de cada capítulo, com o resultado esperado ao final. É o plano que a escrita segue."
+            },
+            "bible": {
+              "hint": "Objetivo, público, pré-requisitos, regras de escrita (uma ação por passo) e as partes do tutorial. O briefing traz só a ideia e o que evitar; o resto é definido aqui."
+            }
+          },
+          "beatChapters": "Capítulos",
+          "chapters_one": "{{count}} capítulo",
+          "chapters_other": "{{count}} capítulos",
+          "outlineLocked": "Já há capítulos escritos: refazer o sumário está bloqueado. Edite capítulo a capítulo.",
+          "generateHintText": "Refaz conceito e elenco. O sumário é mantido porque já há capítulos escritos.",
+          "pages": {
+            "title": "Capítulos",
+            "lede": "Escreva cada capítulo com IA ou à mão, ajuste trechos por instrução e revise tudo com IA."
+          },
+          "writeEmpty_one": "Escrever {{count}} capítulo vazio",
+          "writeEmpty_other": "Escrever {{count}} capítulos vazios",
+          "reviewChapter": "Revisar este capítulo",
+          "chapterN": "Capítulo {{index}}",
+          "body": "Texto do capítulo",
+          "review": {
+            "ok": "Todos os capítulos revisados passaram: coerência com o guia, língua e estrutura."
+          },
+          "rules": "Regras do tutorial",
+          "beats": "Partes",
+          "changePlaceholder": "Ex.: dividir o passo 3 em dois; adicionar erros comuns no fim"
+        },
+        "magazine": {
+          "lede": "Três etapas em sequência: conceito e regras, elenco e plano de matérias. Cada uma libera a próxima.",
+          "ledeNoCast": "Duas etapas em sequência: conceito e regras e plano de matérias.",
+          "hubLede": "Defina conceito, regras e o plano de matérias antes de escrever.",
+          "steps": {
+            "outline": {
+              "title": "Sumário",
+              "hint": "Título, linha fina e resumo de cada matéria. É a pauta que a escrita segue."
+            },
+            "bible": {
+              "hint": "Pauta da edição, tom editorial, regras de estilo e as seções da revista. O briefing traz só a ideia e o que evitar; o resto é definido aqui."
+            },
+            "cast": {
+              "hint": "Entrevistados, colunistas e personagens recorrentes da edição."
+            }
+          },
+          "beatChapters": "Matérias",
+          "chapters_one": "{{count}} matéria",
+          "chapters_other": "{{count}} matérias",
+          "outlineLocked": "Já há matérias escritas: refazer o sumário está bloqueado. Edite matéria a matéria.",
+          "generateHintText": "Refaz conceito e elenco. O sumário é mantido porque já há matérias escritas.",
+          "pages": {
+            "title": "Matérias",
+            "lede": "Escreva cada matéria com IA ou à mão, ajuste trechos por instrução e revise tudo com IA."
+          },
+          "writeEmpty_one": "Escrever {{count}} matéria vazia",
+          "writeEmpty_other": "Escrever {{count}} matérias vazias",
+          "reviewChapter": "Revisar esta matéria",
+          "chapterN": "Matéria {{index}}",
+          "body": "Texto da matéria",
+          "review": {
+            "ok": "Todas as matérias revisadas passaram: coerência com o guia, língua e estrutura."
+          },
+          "rules": "Regras de estilo",
+          "beats": "Seções da edição",
+          "changePlaceholder": "Ex.: abrir com uma citação; transformar o trecho final em box"
+        }
+      }
+    },
+    "puzzles": {
+      "lede": "Duas etapas em sequência: conceito e regras e plano de páginas.",
+      "hubTitle": "Guia do livro",
+      "hubLede": "Defina tema, público, regras e blocos temáticos antes de gerar as páginas.",
+      "steps": {
+        "bible": {
+          "title": "Conceito e regras",
+          "hint": "Tema central, tom, regras editoriais (vocabulário, dificuldade, instruções) e os blocos temáticos do livro.",
+          "doneWhen": "Gere ou preencha o conceito para avançar."
+        },
+        "outline": {
+          "title": "Plano de páginas",
+          "hint": "Seções por tipo de atividade e a lista de páginas com tema e palavras. Os blocos do conceito viram os temas das páginas.",
+          "doneWhen": "Monte o plano para concluir."
+        }
+      },
+      "logline": "Tema central",
+      "loglineHint": "O fio que une todas as atividades do livro.",
+      "rules": "Regras editoriais",
+      "beats": "Blocos temáticos",
+      "beatLabel": "Tema do bloco",
+      "addBeat": "Adicionar bloco",
+      "generateHint": "Preenche o que falta: conceito e regras e, depois, o plano de páginas com as listas temáticas.",
+      "pages": {
+        "title": "Páginas",
+        "lede": "Gere as atividades, edite cada página e revise conteúdo e legibilidade com IA."
+      },
+      "export": {
+        "title": "Exportação",
+        "lede": "PDF de impressão com ou sem gabarito."
+      },
+      "dialogHint": "Ajuste semente, palavras e pistas. Em caça-palavras e cruzadas, descreva uma mudança e a IA refaz tema e palavras.",
+      "changePlaceholder": "Ex.: trocar por palavras mais fáceis; focar em animais da fazenda",
+      "changeHint": "A IA ajusta tema e lista de palavras e gera a página de novo.",
+      "applyChange": "Aplicar com IA",
+      "fixWithAi": "Corrigir com IA",
+      "review": {
+        "content": "Conteúdo",
+        "layout": "Legibilidade",
+        "validation": "Validação",
+        "ok": "Todas as páginas revisadas passaram: conteúdo e legibilidade."
+      },
+      "pageCount_one": "{{count}} página",
+      "pageCount_other": "{{count}} páginas",
+      "kinds": {
+        "sudoku": {
+          "steps": {
+            "bible": {
+              "hint": "Público, tom, regras editoriais (níveis de dificuldade, instruções) e os blocos do livro."
+            },
+            "outline": {
+              "hint": "Seções por nível de dificuldade e a lista de páginas. Os blocos do conceito organizam a progressão."
+            }
+          },
+          "hubLede": "Defina público, níveis, regras e blocos antes de gerar as grades.",
+          "review": {
+            "ok": "Todas as páginas revisadas passaram: grades e legibilidade."
+          }
+        },
+        "maze": {
+          "steps": {
+            "outline": {
+              "hint": "Seções por tipo de atividade e a lista de páginas com tema e dificuldade. Os blocos do conceito viram os temas das páginas."
+            }
+          },
+          "hubLede": "Defina tema, público, regras e blocos temáticos antes de gerar os labirintos."
+        },
+        "dot_to_dot": {
+          "steps": {
+            "outline": {
+              "hint": "Seções por tema e a lista de páginas com o desenho e a quantidade de pontos. Os blocos do conceito viram os temas das páginas."
+            }
+          },
+          "hubLede": "Defina tema, público, regras e blocos temáticos antes de gerar os desenhos."
+        },
+        "cryptogram": {
+          "steps": {
+            "outline": {
+              "hint": "Seções por tema e a lista de páginas com a frase de cada criptograma. Os blocos do conceito viram os temas das páginas."
+            }
+          }
+        },
+        "planner": {
+          "lede": "Duas etapas em sequência: conceito e regras e plano de páginas do planner.",
+          "hubLede": "Defina propósito, público, estilo das páginas e os blocos do planner antes de gerar.",
+          "steps": {
+            "bible": {
+              "hint": "Propósito do planner, tom, regras editoriais (hierarquia, espaço de escrita, perguntas de diário) e os blocos de páginas."
+            },
+            "outline": {
+              "hint": "Seções por tipo de página (agenda, metas, hábitos, diário) e a lista de páginas. Os blocos do conceito organizam o planner."
+            }
+          },
+          "logline": "Propósito",
+          "loglineHint": "Para que o planner serve no dia a dia de quem usa.",
+          "rules": "Regras das páginas",
+          "beats": "Blocos do planner",
+          "generateHint": "Preenche o que falta: conceito e regras e, depois, o plano de páginas do planner.",
+          "pages": {
+            "lede": "Gere as páginas, edite cada uma e revise conteúdo e legibilidade com IA."
+          },
+          "review": {
+            "ok": "Todas as páginas revisadas passaram: conteúdo e legibilidade."
+          }
+        },
+        "papercraft": {
+          "lede": "Duas etapas em sequência: conceito e regras e plano de moldes.",
+          "hubLede": "Defina tema, público, regras de montagem e os blocos de moldes antes de gerar.",
+          "steps": {
+            "bible": {
+              "hint": "Tema, tom, regras de montagem (corte, dobra, cola, dificuldade) e os blocos de modelos."
+            },
+            "outline": {
+              "title": "Plano de moldes",
+              "hint": "Seções por tipo de modelo e a lista de moldes. Os blocos do conceito viram os temas dos moldes."
+            }
+          },
+          "rules": "Regras de montagem",
+          "beats": "Blocos de modelos",
+          "generateHint": "Preenche o que falta: conceito e regras e, depois, o plano de moldes.",
+          "pages": {
+            "lede": "Gere os moldes, edite cada um e revise conteúdo e legibilidade com IA."
+          },
+          "review": {
+            "ok": "Todos os moldes revisados passaram: conteúdo e legibilidade."
+          }
+        }
+      }
+    }
+  },
+  "ai": {
+    "generating": "Gerando com IA…",
+    "queued": "Na fila da IA…",
+    "paused": "Geração pausada",
+    "writing": "Escrevendo com IA…"
   }
 }

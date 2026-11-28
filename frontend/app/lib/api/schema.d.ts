@@ -593,6 +593,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publications/suggest-title": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest Publication Title */
+        post: operations["suggest_publication_title"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coloring/layout-presets/{category}/{name}": {
         parameters: {
             query?: never;
@@ -1037,6 +1054,45 @@ export interface paths {
         delete: operations["delete_comic_character"];
         options?: never;
         head?: never;
+        /** Patch Comic Character */
+        patch: operations["patch_comic_character"];
+        trace?: never;
+    };
+    "/api/comics/{publication_id}/bible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Comic Bible */
+        put: operations["set_comic_bible"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comics/{publication_id}/anchor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Comic Anchor
+         * @description Uses an uploaded image as the comic's style anchor.
+         */
+        post: operations["upload_comic_anchor"];
+        /** Clear Comic Anchor */
+        delete: operations["clear_comic_anchor"];
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -1144,6 +1200,58 @@ export interface paths {
         patch: operations["update_prose_chapter"];
         trace?: never;
     };
+    "/api/prose/{publication_id}/bible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Prose Bible */
+        put: operations["set_prose_bible"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/prose/{publication_id}/characters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Prose Character */
+        post: operations["add_prose_character"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/prose/{publication_id}/characters/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Prose Character */
+        delete: operations["delete_prose_character"];
+        options?: never;
+        head?: never;
+        /** Patch Prose Character */
+        patch: operations["patch_prose_character"];
+        trace?: never;
+    };
     "/api/prose/{publication_id}/jobs/{job}": {
         parameters: {
             query?: never;
@@ -1245,6 +1353,23 @@ export interface paths {
         head?: never;
         /** Update Puzzle Page */
         patch: operations["update_puzzle_page"];
+        trace?: never;
+    };
+    "/api/puzzles/{publication_id}/bible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Puzzle Bible */
+        put: operations["set_puzzle_bible"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/puzzles/{publication_id}/jobs/{job}": {
@@ -1358,6 +1483,11 @@ export interface components {
             /** Image */
             image: string;
         };
+        /** Body_upload_comic_anchor */
+        Body_upload_comic_anchor: {
+            /** Image */
+            image: string;
+        };
         /** BookOut */
         BookOut: {
             /** Id */
@@ -1461,6 +1591,10 @@ export interface components {
             figure_revision_id: string | null;
             /** Status */
             status: string;
+            /** Review */
+            review?: {
+                [key: string]: unknown;
+            } | null;
             /** Updated At */
             updated_at: string | null;
         };
@@ -1528,6 +1662,14 @@ export interface components {
             name?: string | null;
             /** Description */
             description?: string | null;
+        };
+        /** CharacterPatchIn */
+        CharacterPatchIn: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
         };
         /** CodexOut */
         CodexOut: {
@@ -1609,6 +1751,14 @@ export interface components {
             language: string;
             /** Briefing Ready */
             briefing_ready: boolean;
+            /** Page Count */
+            page_count: number;
+            /** Unit Label */
+            unit_label: string;
+            /** Bible */
+            bible: {
+                [key: string]: unknown;
+            } | null;
             /** Reading Direction */
             reading_direction: string;
             /** Screentone */
@@ -1637,6 +1787,8 @@ export interface components {
             sheet_status: string;
             /** Sheet Revision Id */
             sheet_revision_id: string | null;
+            /** Error */
+            error?: string | null;
         };
         /** ComicExportOut */
         ComicExportOut: {
@@ -1672,6 +1824,10 @@ export interface components {
             error: string | null;
             /** Art Revision Id */
             art_revision_id: string | null;
+            /** Review */
+            review?: {
+                [key: string]: unknown;
+            } | null;
             /** Updated At */
             updated_at: string | null;
         };
@@ -1822,6 +1978,93 @@ export interface components {
              */
             created_at: string;
         };
+        /** GuideBeat */
+        GuideBeat: {
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Pages
+             * @default
+             */
+            pages: string;
+        };
+        /**
+         * GuideBible
+         * @description The story guide document ("Conceito e regras"); stored as the identity bible.
+         */
+        GuideBible: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Logline
+             * @default
+             */
+            logline: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /**
+             * Tone
+             * @default
+             */
+            tone: string;
+            /**
+             * Moral
+             * @default
+             */
+            moral: string;
+            /** World Rules */
+            world_rules?: string[];
+            /** Characters */
+            characters?: components["schemas"]["GuideCharacter"][];
+            /** Beats */
+            beats?: components["schemas"]["GuideBeat"][];
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+        };
+        /** GuideBibleIn */
+        GuideBibleIn: {
+            bible: components["schemas"]["GuideBible"] | null;
+        };
+        /** GuideCharacter */
+        GuideCharacter: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Role
+             * @default
+             */
+            role: string;
+            /**
+             * Look
+             * @default
+             */
+            look: string;
+            /**
+             * Personality
+             * @default
+             */
+            personality: string;
+        };
         /** IssueOut */
         IssueOut: {
             /** Code */
@@ -1859,6 +2102,12 @@ export interface components {
             result: {
                 [key: string]: unknown;
             } | null;
+            /** Payload */
+            payload?: {
+                [key: string]: unknown;
+            };
+            /** Focus */
+            focus?: string | null;
             /** Attempts */
             attempts: number;
             /** Pause Requested */
@@ -2161,11 +2410,34 @@ export interface components {
             language: string;
             /** Briefing Ready */
             briefing_ready: boolean;
+            /** Kind */
+            kind: string;
+            /** Unit Label */
+            unit_label: string;
+            /** Chapter Count */
+            chapter_count: number;
+            /** With Cast */
+            with_cast: boolean;
+            /** Bible */
+            bible: {
+                [key: string]: unknown;
+            } | null;
+            /** Characters */
+            characters: components["schemas"]["ProseCharacterOut"][];
             /** Chapters */
             chapters: components["schemas"]["ChapterOut"][];
             review: components["schemas"]["ProseReviewOut"];
             /** Exports */
             exports: components["schemas"]["ProseExportOut"][];
+        };
+        /** ProseCharacterOut */
+        ProseCharacterOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
         };
         /** ProseExportOut */
         ProseExportOut: {
@@ -2330,6 +2602,10 @@ export interface components {
             language: string;
             /** Briefing Ready */
             briefing_ready: boolean;
+            /** Bible */
+            bible: {
+                [key: string]: unknown;
+            } | null;
             /** Themes */
             themes: string[];
             /** Puzzle Count */
@@ -2393,6 +2669,10 @@ export interface components {
             puzzle_revision_id: string | null;
             /** Solution Revision Id */
             solution_revision_id: string | null;
+            /** Review */
+            review?: {
+                [key: string]: unknown;
+            } | null;
             /** Updated At */
             updated_at: string | null;
         };
@@ -2478,7 +2758,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "word_search" | "crossword" | "maze" | "dot_to_dot" | "sudoku" | "cryptogram";
+            kind: "word_search" | "crossword" | "maze" | "dot_to_dot" | "sudoku" | "cryptogram" | "planner" | "papercraft";
             /** Title */
             title: string;
         };
@@ -2529,6 +2809,31 @@ export interface components {
             suggestions: {
                 [key: string]: unknown;
             };
+        };
+        /** SuggestTitleIn */
+        SuggestTitleIn: {
+            /**
+             * Kind
+             * @description Selected publication kind key.
+             */
+            kind: string;
+            /**
+             * Language
+             * @description Target content language code.
+             * @default pt-BR
+             */
+            language: string;
+            /**
+             * Current Title
+             * @description Optional current title to avoid repeating when asking for another idea.
+             * @default
+             */
+            current_title: string;
+        };
+        /** SuggestTitleOut */
+        SuggestTitleOut: {
+            /** Title */
+            title: string;
         };
         /** UpdateBlockIn */
         UpdateBlockIn: {
@@ -4513,6 +4818,57 @@ export interface operations {
             };
         };
     };
+    suggest_publication_title: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestTitleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestTitleOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     getColoringLayoutPreset: {
         parameters: {
             query?: never;
@@ -5989,6 +6345,215 @@ export interface operations {
             };
         };
     };
+    patch_comic_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+                character_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacterPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComicBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_comic_bible: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideBibleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComicBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    upload_comic_anchor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_comic_anchor"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComicBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    clear_comic_anchor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComicBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     add_comic_page: {
         parameters: {
             query?: never;
@@ -6150,7 +6715,7 @@ export interface operations {
             header?: never;
             path: {
                 publication_id: string;
-                job: "script" | "anchor" | "sheet" | "page" | "pages" | "export";
+                job: "script" | "bible" | "concept" | "anchor" | "sheet" | "page" | "pages" | "page_edit" | "review" | "export";
             };
             cookie?: never;
         };
@@ -6406,13 +6971,221 @@ export interface operations {
             };
         };
     };
+    set_prose_bible: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideBibleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProseBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_prose_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProseBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_prose_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+                character_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    patch_prose_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+                character_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CharacterPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProseBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     enqueue_prose_job: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 publication_id: string;
-                job: "outline" | "chapter" | "export";
+                job: "outline" | "bible" | "concept" | "chapter" | "chapter_edit" | "review" | "export";
             };
             cookie?: never;
         };
@@ -6769,13 +7542,66 @@ export interface operations {
             };
         };
     };
+    set_puzzle_bible: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideBibleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PuzzleBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     enqueue_puzzle_job: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 publication_id: string;
-                job: "outline" | "generate" | "page" | "export";
+                job: "outline" | "bible" | "concept" | "generate" | "page" | "page_edit" | "review" | "export";
             };
             cookie?: never;
         };

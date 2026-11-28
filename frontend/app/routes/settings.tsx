@@ -8,7 +8,7 @@ export const handle: RouteHandle = {
 }
 
 export function meta() {
-  return [{ title: "Configurações · Book Studio" }]
+  return [{ title: "Configurações · Criabooks" }]
 }
 
 export default SettingsPage

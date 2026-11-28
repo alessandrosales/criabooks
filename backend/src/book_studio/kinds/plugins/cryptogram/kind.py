@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, Field
 
 from book_studio.kinds.domain.kind import (
-    NO_IDENTITY_STAGES,
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
     ValidationIssue,
@@ -126,7 +126,7 @@ class CryptogramKind:
         key="cryptogram",
         label="Criptograma",
         description="Frases cifradas por substituição com dicas e gabarito automático.",
-        stages=NO_IDENTITY_STAGES,
+        stages=GUIDED_STAGES,
         sources=(GeneratorSource.PROCEDURAL, GeneratorSource.LLM_TEXT),
     )
     briefing_schema = CryptogramBriefing

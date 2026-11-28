@@ -36,6 +36,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
         } as React.CSSProperties
       }
       toastOptions={{
+        // Every toast renders a close button; CSS keeps it only on errors (app.css).
+        closeButton: true,
         classNames: {
           toast: "cn-toast",
         },

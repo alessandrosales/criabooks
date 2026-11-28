@@ -23,7 +23,7 @@ def compose_epub_reflow(
 
     book_uid = f"urn:isbn:{isbn.strip()}" if isbn.strip() else f"urn:uuid:{uuid.uuid4()}"
     safe_title = html.escape(title)
-    safe_author = html.escape(author.strip() or "Book Studio")
+    safe_author = html.escape(author.strip() or "Criabooks")
     safe_lang = html.escape(language or "pt-BR")
 
     manifest: list[str] = [

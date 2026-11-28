@@ -3,6 +3,7 @@ import { toast } from "sonner"
 
 import { jobKeys } from "~/features/jobs/queries"
 import { api, unwrap } from "~/lib/api/client"
+import type { ProseBook } from "~/lib/api/types"
 
 export const proseKeys = {
   book: (id: string) => ["publications", id, "prose"] as const,
@@ -17,7 +18,14 @@ export function useProseBook(id: string) {
   })
 }
 
-export type ProseJob = "outline" | "chapter" | "export"
+export type ProseJob =
+  | "outline"
+  | "bible"
+  | "concept"
+  | "chapter"
+  | "chapter_edit"
+  | "review"
+  | "export"
 
 export function useStartProseJob(id: string) {
   const qc = useQueryClient()
@@ -85,4 +93,101 @@ export function useDeleteProseChapter(id: string) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: proseKeys.book(id) }),
     onError: (e: Error) => toast.error(e.message),
   })
+}
+
+function useProseMutation<V>(id: string, fn: (vars: V) => Promise<unknown>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: proseKeys.book(id) }),
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+export function useSetProseBible(id: string) {
+  return useProseMutation(id, (bible: Record<string, unknown> | null) =>
+    unwrap(
+      api.PUT("/api/prose/{publication_id}/bible", {
+        ...pub(id),
+        // biome-ignore lint/suspicious/noExplicitAny: the guide form edits a free-form document
+        body: { bible: bible as any },
+      }),
+    ),
+  )
+}
+
+export function useProseCast(id: string) {
+  return useProseMutation(
+    id,
+    (
+      action:
+        | { kind: "add"; name: string; description: string }
+        | { kind: "patch"; characterId: string; description: string }
+        | { kind: "delete"; characterId: string },
+    ) => {
+      if (action.kind === "add") {
+        return unwrap(
+          api.POST("/api/prose/{publication_id}/characters", {
+            ...pub(id),
+            body: { name: action.name, description: action.description },
+          }),
+        )
+      }
+      const path = { publication_id: id, character_id: action.characterId }
+      if (action.kind === "patch") {
+        return unwrap(
+          api.PATCH("/api/prose/{publication_id}/characters/{character_id}", {
+            params: { path },
+            body: { description: action.description },
+          }),
+        )
+      }
+      return unwrap(
+        api.DELETE("/api/prose/{publication_id}/characters/{character_id}", { params: { path } }),
+      )
+    },
+  )
+}
+
+export type ProseOutlineDraft = {
+  title: string
+  summary: string
+}
+
+/** Applies a full TipTap outline save against existing prose chapters (patch, create, delete). */
+export function useSaveProseOutline(id: string) {
+  return useProseMutation(
+    id,
+    async ({ existing, next }: { existing: ProseBook["chapters"]; next: ProseOutlineDraft[] }) => {
+      const common = Math.min(existing.length, next.length)
+      for (let i = 0; i < common; i++) {
+        const prev = existing[i]
+        const draft = next[i]
+        if (prev.title !== draft.title || prev.summary !== draft.summary) {
+          await unwrap(
+            api.PATCH("/api/prose/{publication_id}/chapters/{chapter_id}", {
+              params: { path: { publication_id: id, chapter_id: prev.id } },
+              body: { title: draft.title, summary: draft.summary },
+            }),
+          )
+        }
+      }
+      for (let i = existing.length; i < next.length; i++) {
+        const draft = next[i]
+        await unwrap(
+          api.POST("/api/prose/{publication_id}/chapters", {
+            params: { path: { publication_id: id } },
+            body: { title: draft.title, summary: draft.summary },
+          }),
+        )
+      }
+      for (let i = existing.length - 1; i >= next.length; i--) {
+        await unwrap(
+          api.DELETE("/api/prose/{publication_id}/chapters/{chapter_id}", {
+            params: { path: { publication_id: id, chapter_id: existing[i].id } },
+          }),
+        )
+      }
+    },
+  )
 }

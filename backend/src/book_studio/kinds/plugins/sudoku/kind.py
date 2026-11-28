@@ -10,7 +10,7 @@ from enum import StrEnum
 from pydantic import BaseModel, Field
 
 from book_studio.kinds.domain.kind import (
-    NO_IDENTITY_STAGES,
+    GUIDED_STAGES,
     GeneratorSource,
     KindDescriptor,
     ValidationIssue,
@@ -171,7 +171,7 @@ class SudokuKind:
         key="sudoku",
         label="Sudoku",
         description="Grades 9x9 com solução única verificada e gabarito automático.",
-        stages=NO_IDENTITY_STAGES,
+        stages=GUIDED_STAGES,
         sources=(GeneratorSource.PROCEDURAL,),
     )
     briefing_schema = SudokuBriefing

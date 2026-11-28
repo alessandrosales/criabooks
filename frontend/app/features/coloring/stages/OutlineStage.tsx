@@ -1,8 +1,9 @@
-import { FileEditIcon, GridViewIcon, SparklesIcon } from "@hugeicons/core-free-icons"
+import { SparklesIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { AiBusyImage, AiBusyRegion } from "~/components/ai-busy"
 import { Button } from "~/components/ui/button"
 import {
   Card,
@@ -16,6 +17,8 @@ import { Checkbox } from "~/components/ui/checkbox"
 import { Field, FieldLabel } from "~/components/ui/field"
 import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
+import { OutlineModeToggle, type OutlineViewMode } from "~/features/guide/ScriptEditor"
+import { useAiBusy } from "~/features/jobs/busy"
 import { InlineJobStatus } from "~/features/jobs/InlineJobStatus"
 import type { ColoringBook, ColoringPage } from "~/lib/api/types"
 import { JobButton, StatusBadge } from "../components"
@@ -25,32 +28,13 @@ import { ScriptTipTapEditor } from "./ScriptTipTapEditor"
 export function OutlineStage({ book }: { book: ColoringBook }) {
   const { t } = useTranslation()
   const add = useAddPage(book.id)
-  const [mode, setMode] = useState<"editor" | "cards">("editor")
+  const ai = useAiBusy(book.id)
+  const outlineBusy = ai.isBusy("outline")
+  const [mode, setMode] = useState<OutlineViewMode>("editor")
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-full border bg-surface p-1">
-          <Button
-            type="button"
-            size="xs"
-            variant={mode === "editor" ? "default" : "ghost"}
-            onClick={() => setMode("editor")}
-            className="gap-1.5 rounded-full"
-          >
-            <HugeiconsIcon icon={FileEditIcon} size={13} strokeWidth={2} aria-hidden />
-            {t("coloring.outline.modeEditor")}
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant={mode === "cards" ? "default" : "ghost"}
-            onClick={() => setMode("cards")}
-            className="gap-1.5 rounded-full"
-          >
-            <HugeiconsIcon icon={GridViewIcon} size={13} strokeWidth={2} aria-hidden />
-            {t("coloring.outline.modeCards")}
-          </Button>
-        </div>
+        <OutlineModeToggle mode={mode} onChange={setMode} />
 
         <div className="flex flex-wrap items-center gap-2">
           <JobButton
@@ -58,6 +42,7 @@ export function OutlineStage({ book }: { book: ColoringBook }) {
             job="blueprint"
             variant="outline"
             disabled={!book.briefing_ready}
+            busy={outlineBusy}
           >
             <HugeiconsIcon icon={SparklesIcon} size={14} strokeWidth={2} aria-hidden />
             {book.pages.length > 0
@@ -84,15 +69,21 @@ export function OutlineStage({ book }: { book: ColoringBook }) {
       <InlineJobStatus publicationId={book.id} types={["coloring.blueprint"]} />
 
       {mode === "editor" ? (
-        <ScriptTipTapEditor book={book} />
+        <AiBusyRegion busy={outlineBusy} label={ai.label("outline")}>
+          <ScriptTipTapEditor book={book} />
+        </AiBusyRegion>
+      ) : book.pages.length === 0 && outlineBusy ? (
+        <AiBusyImage className="h-48 border" label={ai.label("outline")} />
       ) : (
-        <ol id="script" className="grid scroll-mt-24 gap-4 xl:grid-cols-2">
-          {book.pages.map((page) => (
-            <li key={page.id}>
-              <PageEditor book={book} page={page} />
-            </li>
-          ))}
-        </ol>
+        <AiBusyRegion busy={outlineBusy} label={ai.label("outline")}>
+          <ol id="script" className="grid scroll-mt-24 gap-4 xl:grid-cols-2">
+            {book.pages.map((page) => (
+              <li key={page.id}>
+                <PageEditor book={book} page={page} />
+              </li>
+            ))}
+          </ol>
+        </AiBusyRegion>
       )}
     </div>
   )

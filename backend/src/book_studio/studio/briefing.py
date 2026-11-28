@@ -24,6 +24,27 @@ router = APIRouter(
     responses=ERROR_RESPONSES,
 )
 
+title_router = APIRouter(
+    prefix="/publications",
+    tags=["publications"],
+    responses=ERROR_RESPONSES,
+)
+
+
+class SuggestTitleIn(BaseModel):
+    kind: str = Field(min_length=1, description="Selected publication kind key.")
+    language: str = Field(
+        default="pt-BR", min_length=2, description="Target content language code."
+    )
+    current_title: str = Field(
+        default="",
+        description="Optional current title to avoid repeating when asking for another idea.",
+    )
+
+
+class SuggestTitleOut(BaseModel):
+    title: str
+
 
 class SuggestBriefingIn(BaseModel):
     field: str | None = Field(
@@ -129,3 +150,50 @@ def suggest_briefing(
             suggestions[key] = val.strip()
 
     return SuggestBriefingOut(suggestions=suggestions)
+
+
+@title_router.post(
+    "/suggest-title",
+    response_model=SuggestTitleOut,
+    operation_id="suggest_publication_title",
+)
+def suggest_publication_title(
+    body: SuggestTitleIn,
+    runtime: RuntimeDep,
+) -> SuggestTitleOut:
+    kind = runtime.kinds.get(body.kind)
+
+    if not available_text_providers():
+        raise InvalidInputError(
+            "Nenhum provedor de texto conectado. Conecte o ChatGPT em Configurações ou defina "
+            "OPENAI_API_KEY / GEMINI_API_KEY."
+        )
+
+    instructions = (
+        "Você é um editor experiente criando títulos marcantes e comerciais para livros e "
+        "publicações. Responda APENAS com um objeto JSON válido no formato "
+        '{"title": "..."}. '
+        "O título deve ser curto (2 a 7 palavras), criativo, natural, sem clichês, sem aspas "
+        "extras e escrito estritamente no idioma solicitado."
+    )
+    avoid = (
+        f"Evite repetir ou parafrasear o título atual: {body.current_title.strip()}\n"
+        if body.current_title.strip()
+        else ""
+    )
+    user_prompt = (
+        f"Tipo da publicação: {kind.descriptor.label} ({kind.descriptor.description})\n"
+        f"Idioma do título: {body.language}\n"
+        f"{avoid}"
+        'Retorne apenas {"title": "..."} com um único título pronto para capa.'
+    )
+    try:
+        raw = call_text_llm(instructions, user_prompt)
+        parsed = extract_json_object(raw)
+    except LLMError as exc:
+        raise InvalidInputError(str(exc)) from exc
+
+    suggested = str(parsed.get("title", "")).strip().strip('"').strip("'")
+    if not suggested:
+        raise InvalidInputError("A IA não retornou um título válido. Tente novamente.")
+    return SuggestTitleOut(title=suggested)

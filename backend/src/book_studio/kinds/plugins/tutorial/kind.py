@@ -1,0 +1,61 @@
+"""Tutorial / guia prático Kind (``tutorial``), composed by the prose studio."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from pydantic import BaseModel, Field
+
+from book_studio.kinds.domain.kind import (
+    GUIDED_STAGES,
+    GeneratorSource,
+    KindDescriptor,
+    ValidationIssue,
+)
+from book_studio.kinds.plugins.prose_book.kind import (
+    BookGenre,
+    ProseBookBriefing,
+    ProseBookSettings,
+)
+
+
+class TutorialBriefing(ProseBookBriefing):
+    premise: str = Field(
+        min_length=3,
+        max_length=2000,
+        title="O que o leitor vai fazer",
+        description=(
+            "O resultado final e o nível de quem lê. Etapas, materiais e regras ficam no guia."
+        ),
+        json_schema_extra={"x-ui-widget": "textarea"},
+    )
+    genre: BookGenre = Field(
+        default=BookGenre.TECHNICAL,
+        title="Gênero",
+        json_schema_extra={
+            "x-enum-labels": {
+                "fiction": "Ficção",
+                "nonfiction": "Não ficção",
+                "technical": "Técnico / didático",
+                "biography": "Biografia",
+                "poetry": "Poesia",
+            }
+        },
+    )
+    chapter_count: int = Field(default=8, ge=1, le=200, title="Quantidade de capítulos")
+    audience: str = Field(default="iniciantes", min_length=3, title="Público")
+
+
+class TutorialKind:
+    descriptor = KindDescriptor(
+        key="tutorial",
+        label="Tutorial / guia prático",
+        description="Passo a passo com materiais, etapas numeradas, dicas e figuras opcionais.",
+        stages=GUIDED_STAGES,
+        sources=(GeneratorSource.LLM_TEXT, GeneratorSource.PROCEDURAL, GeneratorSource.UPLOAD),
+    )
+    briefing_schema = TutorialBriefing
+    settings_schema = ProseBookSettings
+
+    def validate_briefing(self, briefing: BaseModel) -> Sequence[ValidationIssue]:
+        return []

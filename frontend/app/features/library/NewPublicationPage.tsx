@@ -1,6 +1,9 @@
+import { Loading03Icon, SparklesIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { type FormEvent, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
+import { toast } from "sonner"
 
 import { Arrow } from "~/components/ui/arrow"
 import { Badge } from "~/components/ui/badge"
@@ -30,7 +33,7 @@ import { QueryState } from "~/features/shell/QueryState"
 import { ApiError } from "~/lib/api/client"
 import { cn } from "~/lib/utils"
 import { KIND_PHOTO, KindPicker } from "./KindPicker"
-import { useCreatePublication } from "./queries"
+import { useCreatePublication, useSuggestTitle } from "./queries"
 
 const LANGUAGES = ["pt-BR", "pt-PT", "en", "es", "fr", "it", "de", "ja"] as const
 
@@ -39,6 +42,7 @@ export function NewPublicationPage() {
   const navigate = useNavigate()
   const kinds = useKinds()
   const create = useCreatePublication()
+  const suggestTitle = useSuggestTitle()
   const [step, setStep] = useState<1 | 2>(1)
   const [kind, setKind] = useState("")
   const [title, setTitle] = useState("")
@@ -91,12 +95,18 @@ export function NewPublicationPage() {
         {step === 1 ? (
           <div className="flex flex-col gap-6">
             <KindPicker kinds={kinds.data ?? []} value={kind} onChange={setKind} />
-            <div className="flex items-center gap-3">
-              <Button size="lg" disabled={!kind} onClick={() => setStep(2)}>
-                {t("create.next")}
-                <Arrow />
-              </Button>
-              {!kind && <span className="text-ink-muted text-sm">{t("create.pickKind")}</span>}
+            <div className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-3 border-t border-border bg-paper/95 px-4 py-4 backdrop-blur-sm sm:-mx-6 sm:px-6">
+              <div className="flex items-center gap-3">
+                <Button size="lg" disabled={!kind} onClick={() => setStep(2)}>
+                  {t("create.next")}
+                  <Arrow />
+                </Button>
+                {chosen ? (
+                  <span className="text-sm font-medium text-ink">{chosen.label}</span>
+                ) : (
+                  <span className="text-ink-muted text-sm">{t("create.pickKind")}</span>
+                )}
+              </div>
             </div>
           </div>
         ) : (
@@ -113,7 +123,44 @@ export function NewPublicationPage() {
               <CardContent>
                 <FieldGroup>
                   <Field data-invalid={Boolean(errors.title)}>
-                    <FieldLabel htmlFor="title">{t("create.name")}</FieldLabel>
+                    <div className="flex items-center justify-between gap-2">
+                      <FieldLabel htmlFor="title">{t("create.name")}</FieldLabel>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        disabled={suggestTitle.isPending || !kind}
+                        onClick={() =>
+                          suggestTitle.mutate(
+                            { kind, language, current_title: title },
+                            {
+                              onSuccess: (res) => {
+                                setTitle(res.title)
+                                setErrors(({ title: _cleared, ...rest }) => rest)
+                                toast.success(t("create.titleSuggested"))
+                              },
+                              onError: (error) => {
+                                toast.error(
+                                  error instanceof Error ? error.message : t("common.error"),
+                                )
+                              },
+                            },
+                          )
+                        }
+                        className="h-6 gap-1 px-2 text-xs text-deep hover:bg-mint-soft"
+                      >
+                        <HugeiconsIcon
+                          icon={suggestTitle.isPending ? Loading03Icon : SparklesIcon}
+                          size={13}
+                          strokeWidth={1.9}
+                          className={suggestTitle.isPending ? "animate-spin" : undefined}
+                          aria-hidden
+                        />
+                        {suggestTitle.isPending
+                          ? t("create.suggestingTitle")
+                          : t("create.suggestTitle")}
+                      </Button>
+                    </div>
                     <Input
                       id="title"
                       autoFocus

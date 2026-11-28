@@ -7,8 +7,8 @@ type CardTone = "surface" | "cream" | "mint" | "deep"
 const TONE: Record<CardTone, string> = {
   surface: "bg-surface text-ink ring-1 ring-border",
   cream:
-    "bg-cream text-ink [--muted-foreground:var(--ink-soft)] [--muted:var(--cream-deep)] [--border:rgba(24,26,36,0.14)] [--accent:var(--cream-deep)]",
-  mint: "bg-mint text-ink [--muted-foreground:var(--ink-soft)] [--muted:var(--mint-deep)] [--border:rgba(19,78,74,0.2)] [--accent:var(--mint-deep)] [--secondary:var(--surface)]",
+    "bg-cream text-ink [--muted-foreground:var(--ink-soft)] [--muted:var(--cream-deep)] [--border:rgba(16,54,45,0.14)] [--accent:var(--cream-deep)]",
+  mint: "bg-mint text-ink [--muted-foreground:var(--ink-soft)] [--muted:var(--mint-deep)] [--border:rgba(0,79,62,0.2)] [--accent:var(--mint-deep)] [--secondary:var(--surface)]",
   deep: "bg-deep text-on-deep [--foreground:var(--on-deep)] [--muted-foreground:var(--on-deep-soft)] [--muted:var(--deep-raised)] [--border:var(--deep-line)] [--input:var(--deep-line)] [--accent:var(--deep-raised)] [--accent-foreground:var(--on-deep)] [--ring:var(--mint)] [--primary:var(--mint)] [--primary-foreground:var(--deep)] [--secondary:var(--deep-raised)] [--secondary-foreground:var(--on-deep)]",
 }
 

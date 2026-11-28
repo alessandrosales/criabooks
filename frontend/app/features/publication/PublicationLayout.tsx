@@ -5,8 +5,15 @@ import { NavLink, Outlet, useParams } from "react-router"
 
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet"
-import { JobsPanel } from "~/features/jobs/JobsPanel"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "~/components/ui/sheet"
+import { JobsPanel, useJobsSummary } from "~/features/jobs/JobsPanel"
 import { useJobEvents, useJobs } from "~/features/jobs/queries"
 import { useKindMap } from "~/features/kinds/queries"
 import { QueryState } from "~/features/shell/QueryState"
@@ -37,6 +44,7 @@ export function PublicationLayout() {
   const stages = kind?.stages ?? (pub ? [pub.current_stage] : [])
   const onKindStep = currentRoute === KIND_STEP
   const activeIndex = onKindStep ? -1 : Math.max(0, stages.indexOf(currentRoute ?? ""))
+  const jobsSummary = useJobsSummary(id)
   const runningCount =
     jobs.data?.filter((j) => j.status === "queued" || j.status === "running").length ?? 0
 
@@ -128,11 +136,12 @@ export function PublicationLayout() {
                 )}
               </SheetTrigger>
               <SheetContent side="right" className="w-full max-w-md overflow-y-auto bg-paper">
-                <SheetHeader>
+                <SheetHeader className="border-b pb-4">
                   <SheetTitle>{t("jobs.title")}</SheetTitle>
+                  <SheetDescription>{jobsSummary}</SheetDescription>
                 </SheetHeader>
-                <div className="px-4 pb-6">
-                  <JobsPanel publicationId={pub.id} />
+                <div className="px-4 pt-2 pb-6">
+                  <JobsPanel publicationId={pub.id} showTitle={false} />
                 </div>
               </SheetContent>
             </Sheet>

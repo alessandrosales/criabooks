@@ -12,10 +12,13 @@ from sqlalchemy.orm import Session
 
 from book_studio.assets.application.service import AssetService, MediaType
 from book_studio.bootstrap import Runtime
+from book_studio.identity.application.service import IdentityProfile, IdentityService
 from book_studio.kinds.plugins.crossword.kind import CrosswordBriefing, CrosswordSettings
 from book_studio.kinds.plugins.cryptogram.kind import CryptogramSettings
 from book_studio.kinds.plugins.dot_to_dot.kind import DotToDotSettings
 from book_studio.kinds.plugins.maze.kind import MazeSettings
+from book_studio.kinds.plugins.papercraft.kind import PapercraftSettings
+from book_studio.kinds.plugins.planner.kind import PlannerSettings
 from book_studio.kinds.plugins.sudoku.kind import SudokuBriefing
 from book_studio.kinds.plugins.word_search.kind import WordSearchBriefing, WordSearchSettings
 from book_studio.publishing.application.service import (
@@ -28,12 +31,24 @@ from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
+from book_studio.studio.guide import GuideBible, read_bible
 
 PUZZLE_ART_BLOCK = "puzzle_art"
 SOLUTION_ART_BLOCK = "solution_art"
 PROCEDURAL_KINDS = frozenset(
-    {"word_search", "crossword", "maze", "dot_to_dot", "sudoku", "cryptogram"}
+    {
+        "word_search",
+        "crossword",
+        "maze",
+        "dot_to_dot",
+        "sudoku",
+        "cryptogram",
+        "planner",
+        "papercraft",
+    }
 )
+# Pages with nothing to solve: no answer-key page.
+NO_SOLUTION_KINDS = frozenset({"planner", "papercraft"})
 PUZZLE_KINDS = PROCEDURAL_KINDS | {"activity_book"}
 
 DEFAULT_ACTIVITY_SECTIONS: tuple[tuple[str, str], ...] = (
@@ -68,6 +83,7 @@ class PuzzlePageState:
     words: list[str] = field(default_factory=list)
     payload: dict[str, Any] | None = None
     validation_issues: list[str] = field(default_factory=list)
+    review: dict[str, Any] | None = None
     updated_at: datetime | None = None
     puzzle_block_id: str | None = None
     puzzle_revision_id: str | None = None
@@ -83,6 +99,7 @@ class PuzzlePageState:
         "words",
         "payload",
         "validation_issues",
+        "review",
     )
 
     def data(self) -> dict[str, Any]:
@@ -123,6 +140,19 @@ class PuzzleBook:
     settings_raw: dict[str, Any]
     sections: list[PuzzleSectionState]
     pages: list[PuzzlePageState]
+    identity: IdentityProfile
+
+    @property
+    def bible(self) -> GuideBible | None:
+        return read_bible(self.identity)
+
+    @property
+    def guide_themes(self) -> list[str]:
+        """Themes planned in the guide (one per block); the briefing's are the fallback."""
+        bible = self.bible
+        if bible is None:
+            return []
+        return [b.label.strip() for b in bible.beats if b.label.strip()]
 
     @property
     def word_search_briefing(self) -> WordSearchBriefing | None:
@@ -183,6 +213,22 @@ class PuzzleBook:
         )
 
     @property
+    def planner_settings(self) -> PlannerSettings:
+        return (
+            PlannerSettings.model_validate(self.settings_raw)
+            if self.kind == "planner"
+            else PlannerSettings()
+        )
+
+    @property
+    def papercraft_settings(self) -> PapercraftSettings:
+        return (
+            PapercraftSettings.model_validate(self.settings_raw)
+            if self.kind == "papercraft"
+            else PapercraftSettings()
+        )
+
+    @property
     def themes(self) -> list[str]:
         if self.briefing_raw and isinstance(self.briefing_raw.get("themes"), list):
             return [str(t) for t in self.briefing_raw["themes"] if str(t).strip()]
@@ -227,6 +273,7 @@ class Services:
     session: Session
     publications: PublicationService
     assets: AssetService
+    identity: IdentityService
 
 
 class PuzzleStore:
@@ -244,6 +291,7 @@ class PuzzleStore:
                 session=session,
                 publications=self.runtime.publication_service(session),
                 assets=self.runtime.asset_service(session),
+                identity=self.runtime.identity_service(session),
             )
 
     def load(self) -> PuzzleBook:
@@ -273,6 +321,8 @@ class PuzzleStore:
                 )
                 tree = sv.publications.tree(self.ws, self.publication_id)
                 body_sections = [st for st in tree.sections if st.section.role is SectionRole.BODY]
+
+            identity = sv.identity.get(self.ws, self.publication_id)
 
         sections: list[PuzzleSectionState] = []
         pages: list[PuzzlePageState] = []
@@ -305,7 +355,14 @@ class PuzzleStore:
             settings_raw=dict(pub.settings),
             sections=sections,
             pages=pages,
+            identity=identity,
         )
+
+    def save_bible(self, bible: GuideBible | None) -> None:
+        with self.services() as sv:
+            sv.identity.set_bible(
+                self.ws, self.publication_id, bible.model_dump() if bible is not None else None
+            )
 
     def add_section(self, kind: str, title: str) -> PuzzleSectionState:
         if kind not in PROCEDURAL_KINDS:

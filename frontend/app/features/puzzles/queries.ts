@@ -3,6 +3,7 @@ import { toast } from "sonner"
 
 import { jobKeys } from "~/features/jobs/queries"
 import { api, unwrap } from "~/lib/api/client"
+import type { PuzzleBook } from "~/lib/api/types"
 
 export const puzzleKeys = {
   book: (id: string) => ["publications", id, "puzzles"] as const,
@@ -17,7 +18,15 @@ export function usePuzzleBook(id: string) {
   })
 }
 
-export type PuzzleJob = "outline" | "generate" | "page" | "export"
+export type PuzzleJob =
+  | "outline"
+  | "bible"
+  | "concept"
+  | "generate"
+  | "page"
+  | "page_edit"
+  | "review"
+  | "export"
 
 export function useStartPuzzleJob(id: string) {
   const qc = useQueryClient()
@@ -41,7 +50,15 @@ export function useAddPuzzleSection(id: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: {
-      kind: "word_search" | "crossword" | "maze" | "dot_to_dot" | "sudoku" | "cryptogram"
+      kind:
+        | "word_search"
+        | "crossword"
+        | "maze"
+        | "dot_to_dot"
+        | "sudoku"
+        | "cryptogram"
+        | "planner"
+        | "papercraft"
       title: string
     }) =>
       unwrap(
@@ -121,6 +138,88 @@ export function useDeletePuzzlePage(id: string) {
           params: { path: { publication_id: id, page_id: pageId } },
         }),
       ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: puzzleKeys.book(id) }),
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+export function useSetPuzzleBible(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (bible: Record<string, unknown> | null) =>
+      unwrap(
+        api.PUT("/api/puzzles/{publication_id}/bible", {
+          ...pub(id),
+          // biome-ignore lint/suspicious/noExplicitAny: the guide form edits a free-form document
+          body: { bible: bible as any },
+        }),
+      ),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: puzzleKeys.book(id) }),
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+export type PuzzleOutlineDraft = {
+  title: string
+  theme: string
+  words: string[]
+}
+
+/** Applies a full TipTap outline save against existing puzzle pages (patch, create, delete). */
+export function useSavePuzzleOutline(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      existing,
+      next,
+    }: {
+      existing: PuzzleBook["pages"]
+      next: PuzzleOutlineDraft[]
+    }) => {
+      const common = Math.min(existing.length, next.length)
+      for (let i = 0; i < common; i++) {
+        const prev = existing[i]
+        const draft = next[i]
+        const wordsChanged = JSON.stringify(prev.words) !== JSON.stringify(draft.words)
+        if (prev.title !== draft.title || prev.theme !== draft.theme || wordsChanged) {
+          await unwrap(
+            api.PATCH("/api/puzzles/{publication_id}/pages/{page_id}", {
+              params: { path: { publication_id: id, page_id: prev.id } },
+              body: {
+                title: draft.title,
+                theme: draft.theme,
+                words: draft.words,
+                regenerate: false,
+              },
+            }),
+          )
+        }
+      }
+      for (let i = existing.length; i < next.length; i++) {
+        const draft = next[i]
+        const created = await unwrap(
+          api.POST("/api/puzzles/{publication_id}/pages", {
+            params: { path: { publication_id: id } },
+            body: { title: draft.title, theme: draft.theme },
+          }),
+        )
+        if (created.id && draft.words.length > 0) {
+          await unwrap(
+            api.PATCH("/api/puzzles/{publication_id}/pages/{page_id}", {
+              params: { path: { publication_id: id, page_id: created.id } },
+              body: { words: draft.words, regenerate: false },
+            }),
+          )
+        }
+      }
+      for (let i = existing.length - 1; i >= next.length; i--) {
+        await unwrap(
+          api.DELETE("/api/puzzles/{publication_id}/pages/{page_id}", {
+            params: { path: { publication_id: id, page_id: existing[i].id } },
+          }),
+        )
+      }
+    },
     onSuccess: () => void qc.invalidateQueries({ queryKey: puzzleKeys.book(id) }),
     onError: (e: Error) => toast.error(e.message),
   })

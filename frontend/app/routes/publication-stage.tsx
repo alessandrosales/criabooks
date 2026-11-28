@@ -24,23 +24,33 @@ const PUZZLE_KINDS = new Set([
   "sudoku",
   "cryptogram",
   "activity_book",
+  "planner",
+  "papercraft",
 ])
 
-const COMIC_KINDS = new Set(["manga", "webtoon", "comic"])
+const COMIC_KINDS = new Set(["manga", "webtoon", "comic", "picture_book"])
+
+const PROSE_KINDS = new Set(["prose_book", "workbook", "gamebook", "tutorial", "magazine"])
+
+const MOVED_STAGES: Record<string, string> = {
+  outline: "identity",
+  cover: "pages",
+  review: "pages",
+}
 
 export default function PublicationStage() {
   const { stage = "" } = useParams()
   const { publication, kind } = useOutletContext<PublicationContext>()
   if (stage === KIND_STEP) return <KindStage />
   if (kind && !kind.stages.includes(stage)) {
+    // Old stage links: the outline lives in the story guide; cover and review in pages.
+    const moved = MOVED_STAGES[stage]
     const fallback =
-      publication.kind === "coloring_book" && stage === "outline"
-        ? "identity"
-        : publication.kind === "coloring_book" && (stage === "cover" || stage === "review")
-          ? "pages"
-          : kind.stages.includes(publication.current_stage)
-            ? publication.current_stage
-            : (kind.stages[0] ?? "briefing")
+      moved && kind.stages.includes(moved)
+        ? moved
+        : kind.stages.includes(publication.current_stage)
+          ? publication.current_stage
+          : (kind.stages[0] ?? "briefing")
     return <Navigate to={`/p/${publication.id}/${fallback}`} replace />
   }
   if (stage === "briefing") return <BriefingStage />
@@ -53,7 +63,7 @@ export default function PublicationStage() {
   if (COMIC_KINDS.has(publication.kind) && isComicStage(stage)) {
     return <ComicStage publicationId={publication.id} stage={stage} />
   }
-  if (publication.kind === "prose_book" && isProseStage(stage)) {
+  if (PROSE_KINDS.has(publication.kind) && isProseStage(stage)) {
     return <ProseStage publicationId={publication.id} stage={stage} />
   }
   return <ComingSoonStage stage={stage} />
