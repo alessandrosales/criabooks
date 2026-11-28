@@ -34,7 +34,7 @@
   },
   "library": {
     "title": "Seus livros",
-    "subtitle": "Gerencie suas publicações e acompanhe cada etapa até o PDF final.",
+    "subtitle": "Gerencie suas publicações e acompanhe cada etapa até o exemplar final.",
     "count_one": "{{count}} publicação",
     "count_other": "{{count}} publicações",
     "new": "Novo livro",
