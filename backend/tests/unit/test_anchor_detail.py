@@ -5,7 +5,10 @@ from __future__ import annotations
 from book_studio.kinds.plugins._illustrated.identity import (
     build_style_anchor_prompt,
     default_detail_level,
+    kind_preset_path,
+    kind_presets,
     parse_detail_level,
+    preset_label,
 )
 from book_studio.kinds.plugins.coloring_book.identity import style_anchor_prompt
 from book_studio.studio.coloring.jobs import AnchorPayload as ColoringAnchorPayload
@@ -57,3 +60,21 @@ def test_anchor_job_payloads_accept_detail_level() -> None:
     assert ComicsAnchorPayload().detail_level is None
     assert ColoringAnchorPayload(detail_level="high").detail_level == "high"
     assert ColoringAnchorPayload().detail_level is None
+
+
+def test_kind_presets_discovered_for_manga_and_webtoon() -> None:
+    manga_keys = kind_presets("manga")
+    webtoon_keys = kind_presets("webtoon")
+    assert len(manga_keys) >= 5
+    assert len(webtoon_keys) >= 5
+    assert all(k.startswith("manga/") for k in manga_keys)
+    assert all(k.startswith("webtoon/") for k in webtoon_keys)
+
+    first = kind_preset_path(manga_keys[0])
+    assert first is not None and first.is_file()
+    assert preset_label("manga/01-action-panels.png") == "Action panels"
+    assert kind_preset_path("manga/../secret.png") is None
+    assert kind_preset_path("unknown/nope.png") is None
+
+    prompt_with_refs = build_style_anchor_prompt("manga", "", "Cidade", has_references=True)
+    assert "style reference image(s)" in prompt_with_refs.lower()

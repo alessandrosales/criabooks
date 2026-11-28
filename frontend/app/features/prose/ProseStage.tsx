@@ -2,7 +2,7 @@ import { Download01Icon, SparklesIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { type FormEvent, type ReactNode, useCallback, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useOutletContext } from "react-router"
+import { Link, useNavigate, useOutletContext } from "react-router"
 import { toast } from "sonner"
 
 import { AiBusyImage, AiBusyRegion } from "~/components/ai-busy"
@@ -80,8 +80,10 @@ export function ProseStage({
   stage: ProseStageKey
 }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { stages, stageIndex } = useOutletContext<PublicationContext>()
   const book = useProseBook(publicationId)
+  const startProse = useStartProseJob(publicationId)
   const kt = useKindText("prose", book.data?.kind ?? "")
   const [guideOpen, setGuideOpen] = useState(false)
   const [edit, setEdit] = useState<EditTarget | null>(null)
@@ -145,13 +147,49 @@ export function ProseStage({
                   title={t("guide.title")}
                   onOpen={() => setGuideOpen(true)}
                 />
-                <HubCard
-                  tone="deep"
-                  title={t("guide.generateCardTitle")}
-                  actions={<GenerateButton book={book.data} />}
-                >
-                  {book.data.briefing_ready ? kt("generateHint") : t("guide.needBriefing")}
-                </HubCard>
+                {guideState(proseGuideSteps(book.data, kt)).complete ? (
+                  <HubCard
+                    tone="deep"
+                    title={t("coloring.autopilot.title")}
+                    status={
+                      <span className="inline-flex items-center rounded-full border border-current/25 px-2.5 py-0.5 text-xs tabular">
+                        {book.data.chapters.length
+                          ? t("guide.autopilotProgressChapters", {
+                              done: book.data.chapters.filter((c) => c.body.trim()).length,
+                              total: book.data.chapters.length,
+                            })
+                          : t("coloring.autopilot.idle")}
+                      </span>
+                    }
+                    actions={
+                      <Button
+                        size="sm"
+                        variant="default"
+                        disabled={book.data.chapters.length === 0 || startProse.isPending}
+                        onClick={() => {
+                          const empty = book.data.chapters.filter((c) => !c.body.trim())
+                          const targets = empty.length > 0 ? empty : book.data.chapters
+                          for (const ch of targets) {
+                            startProse.mutate({ job: "chapter", payload: { chapter_id: ch.id } })
+                          }
+                          void navigate(`/p/${book.data.id}/pages`)
+                        }}
+                      >
+                        {t("coloring.autopilot.full")}
+                      </Button>
+                    }
+                  >
+                    {t("guide.autopilotHintChapters")}
+                  </HubCard>
+                ) : (
+                  <HubCard
+                    tone="deep"
+                    title={t("guide.generateCardTitle")}
+                    actions={<GenerateButton book={book.data} />}
+                  >
+                    {book.data.briefing_ready ? kt("generateHint") : t("guide.needBriefing")}
+                  </HubCard>
+                )}
               </Hub>
               {footerNav}
             </div>

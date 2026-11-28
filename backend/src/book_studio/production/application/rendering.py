@@ -60,6 +60,7 @@ from book_studio.production.domain.puzzle_render import (
     render_word_search_page,
 )
 from book_studio.production.domain.stationery_render import (
+    PAPERCRAFT_LABELS,
     PAPERCRAFT_MODELS,
     PLANNER_TEMPLATES,
     papercraft_model_for,
@@ -72,6 +73,7 @@ __all__ = [
     "AUTO_THICKEN_MM",
     "MAX_THICKEN_MM",
     "PANEL_LAYOUTS",
+    "PAPERCRAFT_LABELS",
     "PAPERCRAFT_MODELS",
     "PLANNER_TEMPLATES",
     "CoverGeometry",

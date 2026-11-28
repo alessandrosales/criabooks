@@ -2,7 +2,7 @@ import { Add01Icon, Delete02Icon, Download01Icon, SparklesIcon } from "@hugeicon
 import { HugeiconsIcon } from "@hugeicons/react"
 import { type ReactNode, useCallback, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useOutletContext } from "react-router"
+import { Link, useNavigate, useOutletContext } from "react-router"
 import { toast } from "sonner"
 
 import { AiBusyImage, AiBusyRegion } from "~/components/ai-busy"
@@ -87,7 +87,7 @@ export function isPuzzleStage(stage: string): stage is PuzzleStageKey {
   return (STAGES as readonly string[]).includes(stage)
 }
 
-const WORD_KINDS = new Set(["word_search", "crossword"])
+const EDITABLE_KINDS = new Set(["word_search", "crossword", "papercraft", "dot_to_dot", "planner"])
 
 type GuideKey = "bible" | "outline"
 type EditTarget = { page: PuzzlePage; instruction: string }
@@ -101,6 +101,7 @@ export function PuzzleStage({
   stage: PuzzleStageKey
 }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const { stages, stageIndex } = useOutletContext<PublicationContext>()
   const book = usePuzzleBook(publicationId)
   const kt = useKindText("puzzles", book.data?.kind ?? "")
@@ -162,13 +163,47 @@ export function PuzzleStage({
                   title={t("guide.titlePuzzles")}
                   onOpen={() => setGuideOpen(true)}
                 />
-                <HubCard
-                  tone="deep"
-                  title={t("guide.generateCardTitle")}
-                  actions={<GenerateButton book={book.data} />}
-                >
-                  {book.data.briefing_ready ? kt("generateHint") : t("guide.needBriefing")}
-                </HubCard>
+                {guideState(puzzleGuideSteps(book.data, kt)).complete ? (
+                  <HubCard
+                    tone="deep"
+                    title={t("coloring.autopilot.title")}
+                    status={
+                      <span className="inline-flex items-center rounded-full border border-current/25 px-2.5 py-0.5 text-xs tabular">
+                        {book.data.pages.length
+                          ? t("coloring.autopilot.progress", {
+                              done: book.data.pages.filter((p) => p.status === "done").length,
+                              total: book.data.pages.length,
+                            })
+                          : t("coloring.autopilot.idle")}
+                      </span>
+                    }
+                    actions={
+                      <PuzzleJobButton
+                        book={book.data}
+                        job="generate"
+                        payload={{
+                          only_pending: book.data.pages.some((p) => p.status !== "done"),
+                          use_llm_clues: true,
+                        }}
+                        variant="default"
+                        disabled={book.data.pages.length === 0}
+                        onStarted={() => void navigate(`/p/${book.data.id}/pages`)}
+                      >
+                        {t("coloring.autopilot.full")}
+                      </PuzzleJobButton>
+                    }
+                  >
+                    {t("guide.autopilotHint")}
+                  </HubCard>
+                ) : (
+                  <HubCard
+                    tone="deep"
+                    title={t("guide.generateCardTitle")}
+                    actions={<GenerateButton book={book.data} />}
+                  >
+                    {book.data.briefing_ready ? kt("generateHint") : t("guide.needBriefing")}
+                  </HubCard>
+                )}
               </Hub>
               {footerNav}
             </div>
@@ -238,6 +273,7 @@ function PuzzleJobButton({
   size = "sm",
   disabled,
   busy,
+  onStarted,
 }: {
   book: PuzzleBook
   job: PuzzleJob
@@ -248,6 +284,7 @@ function PuzzleJobButton({
   disabled?: boolean
   /** The AI is already producing what this button asks for. */
   busy?: boolean
+  onStarted?: () => void
 }) {
   const start = useStartPuzzleJob(book.id)
   const working = busy || start.isPending
@@ -257,7 +294,7 @@ function PuzzleJobButton({
       size={size}
       disabled={disabled || working}
       aria-busy={working || undefined}
-      onClick={() => start.mutate({ job, payload })}
+      onClick={() => start.mutate({ job, payload }, { onSuccess: () => onStarted?.() })}
     >
       {working && <Spinner className="size-3.5" aria-hidden />}
       {children}
@@ -401,7 +438,7 @@ function PagesWork({ book, onEdit }: { book: PuzzleBook; onEdit: (target: EditTa
               <PuzzleJobButton
                 book={book}
                 job="generate"
-                payload={{ only_pending: false, use_llm_clues: false }}
+                payload={{ only_pending: false, use_llm_clues: true, use_ai: true }}
                 variant="ghost"
               >
                 {t("puzzles.pages.regenerateAll")}
@@ -482,7 +519,7 @@ function PagesWork({ book, onEdit }: { book: PuzzleBook; onEdit: (target: EditTa
                       <li key={p}>{p}</li>
                     ))}
                   </ul>
-                  {WORD_KINDS.has(page.kind) && review && !review.error && (
+                  {EDITABLE_KINDS.has(page.kind) && review && !review.error && (
                     <Button
                       size="xs"
                       variant="outline"
@@ -545,7 +582,7 @@ function PuzzlePageDialog({
   const kt = useKindText("puzzles", book.kind)
   const start = useStartPuzzleJob(book.id)
   const [instruction, setInstruction] = useState(initialInstruction)
-  const canAiEdit = WORD_KINDS.has(page.kind) && Boolean(page.puzzle_revision_id)
+  const canAiEdit = EDITABLE_KINDS.has(page.kind) && Boolean(page.puzzle_revision_id)
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">

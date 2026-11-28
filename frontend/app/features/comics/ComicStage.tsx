@@ -2,10 +2,10 @@ import { Download01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useOutletContext } from "react-router"
+import { useNavigate, useOutletContext } from "react-router"
 
 import { ExportHistory } from "~/features/guide/ExportHistory"
-import { GuideHubCard } from "~/features/guide/GuideWizard"
+import { GuideHubCard, guideState } from "~/features/guide/GuideWizard"
 import { useKindJobLabels, useKindText } from "~/features/guide/kindText"
 import { Hub, HubCard, PHOTOS, StepBackBar, StepFooterNav } from "~/features/hub/Hub"
 import { InlineJobStatus } from "~/features/jobs/InlineJobStatus"
@@ -145,8 +145,12 @@ export function ComicStage({
 
 function GuideHub({ book, onOpen }: { book: ComicBook; onOpen: () => void }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const kt = useKindText("comics", book.kind)
   const steps = useComicGuideSteps(book)
+  const { complete } = guideState(steps)
+  const done = book.pages.filter((p) => p.status === "done").length
+  const pending = book.pages.length - done
   return (
     <>
       <GuideHubCard
@@ -155,13 +159,41 @@ function GuideHub({ book, onOpen }: { book: ComicBook; onOpen: () => void }) {
         title={t("guide.title")}
         onOpen={onOpen}
       />
-      <HubCard
-        tone="deep"
-        title={t("guide.generateCardTitle")}
-        actions={<ComicGuideGenerateButton book={book} />}
-      >
-        {book.briefing_ready ? kt("generateHint") : t("guide.needBriefing")}
-      </HubCard>
+      {complete ? (
+        <HubCard
+          tone="deep"
+          title={t("coloring.autopilot.title")}
+          status={
+            <span className="inline-flex items-center rounded-full border border-current/25 px-2.5 py-0.5 text-xs tabular">
+              {book.pages.length
+                ? t("coloring.autopilot.progress", { done, total: book.pages.length })
+                : t("coloring.autopilot.idle")}
+            </span>
+          }
+          actions={
+            <ComicJobButton
+              book={book}
+              job="pages"
+              payload={{ only_pending: pending > 0, use_ai: true }}
+              variant="default"
+              disabled={book.pages.length === 0}
+              onStarted={() => void navigate(`/p/${book.id}/pages`)}
+            >
+              {t("coloring.autopilot.full")}
+            </ComicJobButton>
+          }
+        >
+          {t("guide.autopilotHint")}
+        </HubCard>
+      ) : (
+        <HubCard
+          tone="deep"
+          title={t("guide.generateCardTitle")}
+          actions={<ComicGuideGenerateButton book={book} />}
+        >
+          {book.briefing_ready ? kt("generateHint") : t("guide.needBriefing")}
+        </HubCard>
+      )}
     </>
   )
 }

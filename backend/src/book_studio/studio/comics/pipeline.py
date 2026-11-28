@@ -6,6 +6,7 @@ import io
 import re
 import tempfile
 from dataclasses import replace
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,8 @@ from book_studio.kinds.plugins._illustrated.identity import (
     build_character_sheet_prompt,
     build_style_anchor_prompt,
     detail_level_prompt,
+    kind_preset_path,
+    kind_presets,
 )
 from book_studio.production.application.rendering import (
     PANEL_LAYOUTS,
@@ -317,6 +320,35 @@ def _resolve_provider(book: ComicBook) -> tuple[str, str | None]:
     return name, book.model or default_model
 
 
+_MAX_ANCHOR_REFERENCES = 6
+
+
+def anchor_preset_keys(book: ComicBook) -> list[str]:
+    """Selected sample pages of the comic's Kind (default: the first one if any)."""
+    available = kind_presets(book.kind)
+    stored = book.identity.story.get("anchor_presets")
+    if stored is None:
+        return available[:1]
+    return [k for k in stored if k in available]
+
+
+def anchor_upload_ids(book: ComicBook) -> list[str]:
+    return [str(r) for r in book.identity.story.get("anchor_uploads", [])]
+
+
+@cache
+def _preset_bytes(key: str) -> bytes | None:
+    path = kind_preset_path(key)
+    return path.read_bytes() if path else None
+
+
+def anchor_references(store: ComicStore, book: ComicBook) -> list[bytes]:
+    """Every selected reference: the author's uploads first, then the Kind's samples."""
+    refs = [store.read(rid) for rid in anchor_upload_ids(book)]
+    refs += [data for k in anchor_preset_keys(book) if (data := _preset_bytes(k))]
+    return refs[:_MAX_ANCHOR_REFERENCES]
+
+
 def generate_anchor(
     store: ComicStore,
     book: ComicBook,
@@ -326,9 +358,21 @@ def generate_anchor(
     """Generates a style-anchor image using the configured AI image provider."""
     level = detail_level or book.anchor_detail_level
     store.save_story(anchor_detail_level=level)
-    prompt = build_style_anchor_prompt(book.kind, book.style_prompt, book.world, detail_level=level)
+    refs = anchor_references(store, book)
+    prompt = build_style_anchor_prompt(
+        book.kind,
+        book.style_prompt,
+        book.world,
+        detail_level=level,
+        has_references=bool(refs),
+    )
     name, model = _resolve_provider(book)
-    img = get_provider(name, model=model).generate(prompt, target_size=(1024, 1024))
+    img = get_provider(name, model=model).generate(
+        prompt,
+        target_size=(1024, 1024),
+        style_reference=refs[0] if refs else None,
+        extra_style=refs[1:] or None,
+    )
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     rev_id = store.put_png(
@@ -474,10 +518,12 @@ def _compose_and_save(
         screentone=book.screentone,
     )
     source = GeneratorSource.AI_IMAGE if any(panel_imgs) else GeneratorSource.PROCEDURAL
+    art_asset = store.asset_of(page.art_revision_id) if page.art_revision_id else None
     rev_id = store.put_png(
         png,
         f"comic-page-{page.index:03d}.png",
         comic_provenance(source, layout=page.layout, reading_direction=book.reading_direction),
+        asset_id=art_asset,
     )
     store.set_page_art(page, rev_id)
     page.status = "done"

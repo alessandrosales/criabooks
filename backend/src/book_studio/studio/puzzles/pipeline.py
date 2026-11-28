@@ -2,10 +2,22 @@
 
 from __future__ import annotations
 
+import io
 import re
 import tempfile
 from pathlib import Path
 
+from book_studio.generation.application.handlers import (
+    CancelRequestedError,
+    PauseRequestedError,
+    check_cancelled,
+)
+from book_studio.generation.application.images import (
+    ProviderError,
+    default_image_provider,
+    generate_matching,
+    get_provider,
+)
 from book_studio.generation.application.llm import (
     available_text_providers,
     call_text_llm,
@@ -47,6 +59,7 @@ from book_studio.kinds.plugins.word_search.generator import (
 )
 from book_studio.kinds.plugins.word_search.kind import Difficulty
 from book_studio.production.application.rendering import (
+    PAPERCRAFT_LABELS,
     compose_pdf,
     papercraft_model_for,
     planner_template_for,
@@ -92,9 +105,6 @@ PLANNER_TITLES = {
     "dot_grid": "Pontilhado",
     "journal": "Diário",
 }
-PAPERCRAFT_TITLES = {"cube": "Cubo", "box": "Caixa", "pyramid": "Pirâmide"}
-
-
 def _slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "puzzles"
 
@@ -105,7 +115,8 @@ def _slot_title(book: PuzzleBook, kind: str, prefix: str, local_i: int) -> str:
         return f"{PLANNER_TITLES[template]} #{local_i}"
     if kind == "papercraft":
         model = papercraft_model_for(book.papercraft_settings.models, local_i)
-        return f"{PAPERCRAFT_TITLES[model]} #{local_i}"
+        label = PAPERCRAFT_LABELS.get(model, f"Prisma #{local_i}")
+        return f"{label} #{local_i}"
     return f"{prefix} #{local_i}"
 
 
@@ -207,13 +218,141 @@ def build_outline(
     return all_pages
 
 
-def render_puzzle_page(store: PuzzleStore, book: PuzzleBook, page: PuzzlePageState) -> None:
+VISUAL_AI_KINDS = frozenset({"papercraft", "dot_to_dot", "planner"})
+
+
+def _resolve_image_provider(book: PuzzleBook) -> tuple[str, str | None]:
+    if book.provider:
+        return book.provider, book.model
+    name, default_model = default_image_provider()
+    return name, book.model or default_model
+
+
+def _visual_ai_prompt(book: PuzzleBook, page: PuzzlePageState) -> str:
+    """Creative print-ready AI image prompt for visual activity/stationery pages."""
+    theme = (page.theme or book.title).strip()
+    title = (page.title or f"Página {page.index}").strip()
+    other_themes = [
+        p.theme.strip()
+        for p in book.pages
+        if p.id != page.id and p.kind == page.kind and p.theme.strip()
+    ][:12]
+    unique_note = (
+        "Already used on other pages (make a completely different, unique design and silhouette): "
+        f"{', '.join(other_themes)}."
+        if other_themes
+        else ""
+    )
+    style = book.style_prompt.strip()
+    bible = guide.bible_context(book.bible)
+
+    if page.kind == "papercraft":
+        parts = [
+            "Printable creative 3D papercraft cut-and-fold template sheet on a pure white portrait "
+            "page.",
+            f"Subject / model to build: {title} — theme: {theme}. Audience: {book.audience}.",
+            "Design an imaginative, recognizable, fun 3D papercraft character, creature, vehicle, "
+            "building or object inspired by the theme (NEVER a plain blank geometric cube or box).",
+            "Include complete unfolded net pieces arranged neatly on the page with crisp solid "
+            "black outer cut lines, clear dashed interior fold lines, light gray glue tabs, and "
+            "charming clean artwork printed directly on the faces so it looks amazing once cut, "
+            "folded and glued.",
+            "Keep generous white margins, clear visual hierarchy, and a small neat title at top "
+            f"in {book.language}: '{title}'. No watermarks or random gibberish text.",
+        ]
+    elif page.kind == "dot_to_dot":
+        dot_count = book.dot_to_dot_settings.dot_count
+        parts = [
+            "Printable connect-the-dots (dot-to-dot) activity page in crisp black-and-white line "
+            "art on a pure white portrait background.",
+            f"Subject: {theme} ({title}). Audience: {book.audience}.",
+            f"Create an imaginative, charming, recognizable illustration of '{theme}' with "
+            f"about {dot_count} clearly spaced, sequential numbered dots (1 to {dot_count}) "
+            "forming the main silhouette so the reader reveals the drawing by connecting the "
+            "numbers.",
+            "Use clean readable numerals next to each dot without overlapping, light minimal "
+            "interior/background hints that don't spoil the puzzle, generous white margins, and "
+            f"a neat title at the top in {book.language}: '{title}'. Pure black ink on white, no "
+            "gray washes.",
+        ]
+    else:  # planner
+        pl = page.payload or {}
+        template = str(pl.get("template", "lined"))
+        prompt_text = str(pl.get("prompt", "")).strip()
+        parts = [
+            "Printable editorial planner / journal stationery page on a clean white portrait page.",
+            f"Layout type: {template}. Title in {book.language}: '{title}'. Theme: {theme}. "
+            f"Audience: {book.audience}.",
+            f"Journal prompt to display cleanly: '{prompt_text}'." if prompt_text else "",
+            "Design a tasteful, creative, print-ready stationery layout with delicate themed "
+            "illustrative borders or corner accents, crisp structured writing lines/boxes/grids, "
+            f"generous open writing space and legible typography in {book.language}.",
+        ]
+    if unique_note:
+        parts.append(unique_note)
+    if style:
+        parts.append(f"Style notes: {style}.")
+    if bible:
+        parts.append(f"Book guide: {bible[:600]}.")
+    return " ".join(p for p in parts if p)
+
+
+def _render_visual_ai_png(book: PuzzleBook, page: PuzzlePageState) -> bytes | None:
+    """Renders a visual page with the configured AI image provider; None if unavailable."""
+    check_cancelled()
+    try:
+        name, model = _resolve_image_provider(book)
+        provider = get_provider(name, model=model)
+    except ProviderError:
+        return None
+    img = generate_matching(
+        provider,
+        _visual_ai_prompt(book, page),
+        target_size=(1024, 1536),
+    )
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", dpi=(300, 300))
+    return buf.getvalue()
+
+
+def render_puzzle_page(
+    store: PuzzleStore,
+    book: PuzzleBook,
+    page: PuzzlePageState,
+    *,
+    use_ai: bool = True,
+) -> None:
     """Renders current puzzle payload (page + solution) to PNG revisions and persists."""
     if not page.payload:
         raise InvalidInputError("O puzzle ainda não foi gerado.")
     subtitle = f"Tema: {page.theme}" if page.theme else ""
     title = page.title or f"{KIND_PREFIX.get(page.kind, 'Puzzle')} #{page.index}"
     sol_title = f"Gabarito — {title}"
+
+    if use_ai and page.kind in VISUAL_AI_KINDS:
+        ai_png = _render_visual_ai_png(book, page)
+        if ai_png is not None:
+            page.validation_issues = []
+            prov = puzzle_provenance(
+                GeneratorSource.AI_IMAGE, seed=page.seed, page_index=page.index, kind=page.kind
+            )
+            p_asset = store.asset_of(page.puzzle_revision_id) if page.puzzle_revision_id else None
+            s_asset = (
+                store.asset_of(page.solution_revision_id) if page.solution_revision_id else None
+            )
+            p_rev = store.put_png_bytes(
+                ai_png, f"puzzle-{page.index:03d}.png", prov, asset_id=p_asset
+            )
+            s_rev = store.put_png_bytes(
+                ai_png, f"solution-{page.index:03d}.png", prov, asset_id=s_asset
+            )
+            store.set_page_images(page, p_rev, s_rev)
+            page.status = "done"
+            page.review = None
+            page.error = None
+            page.updated_at = utcnow()
+            store.save_page(page)
+            return
 
     if page.kind == "word_search":
         ws_p = WordSearchPuzzle.model_validate(page.payload)
@@ -308,6 +447,7 @@ def render_puzzle_page(store: PuzzleStore, book: PuzzleBook, page: PuzzlePageSta
             subtitle=subtitle,
             model=str(pc.get("model", "cube")),
             label=str(pc.get("label", "")),
+            variant=int(pc.get("variant", page.index)),
         )
         solution_png = puzzle_png
     else:
@@ -316,8 +456,12 @@ def render_puzzle_page(store: PuzzleStore, book: PuzzleBook, page: PuzzlePageSta
     prov = puzzle_provenance(
         GeneratorSource.PROCEDURAL, seed=page.seed, page_index=page.index, kind=page.kind
     )
-    p_rev = store.put_png_bytes(puzzle_png, f"puzzle-{page.index:03d}.png", prov)
-    s_rev = store.put_png_bytes(solution_png, f"solution-{page.index:03d}.png", prov)
+    p_asset = store.asset_of(page.puzzle_revision_id) if page.puzzle_revision_id else None
+    s_asset = store.asset_of(page.solution_revision_id) if page.solution_revision_id else None
+    p_rev = store.put_png_bytes(puzzle_png, f"puzzle-{page.index:03d}.png", prov, asset_id=p_asset)
+    s_rev = store.put_png_bytes(
+        solution_png, f"solution-{page.index:03d}.png", prov, asset_id=s_asset
+    )
     store.set_page_images(page, p_rev, s_rev)
     page.status = "done"
     page.review = None
@@ -333,6 +477,7 @@ def generate_puzzle_page(
     *,
     new_seed: int | None = None,
     use_llm_clues: bool = True,
+    use_ai: bool = True,
 ) -> PuzzlePageState:
     """Generates (or regenerates) one puzzle deterministically according to its section kind."""
     if new_seed is not None:
@@ -386,8 +531,19 @@ def generate_puzzle_page(
             ).model_dump(mode="json")
         elif page.kind == "dot_to_dot":
             dt_cfg = book.dot_to_dot_settings
+            used_shapes = {
+                str(other.payload.get("shape", ""))
+                for other in book.pages
+                if other.id != page.id
+                and other.kind == "dot_to_dot"
+                and isinstance(other.payload, dict)
+                and other.payload.get("shape")
+            }
             page.payload = generate_dot_to_dot(
-                dot_count=dt_cfg.dot_count, seed=page.seed, theme=page.theme
+                dot_count=dt_cfg.dot_count,
+                seed=page.seed,
+                theme=page.theme,
+                exclude_shapes=used_shapes,
             ).model_dump(mode="json")
         elif page.kind == "sudoku":
             sd_diff = (
@@ -423,12 +579,19 @@ def generate_puzzle_page(
             }
         elif page.kind == "papercraft":
             pc_cfg = book.papercraft_settings
-            model = papercraft_model_for(pc_cfg.models, _section_position(book, page))
-            page.payload = {"model": model, "label": page.theme}
+            position = _section_position(book, page)
+            model = papercraft_model_for(pc_cfg.models, position)
+            page.payload = {"model": model, "label": page.theme, "variant": position}
         else:
             raise InvalidInputError(f"Tipo de puzzle não suportado: {page.kind}")
 
-        render_puzzle_page(store, book, page)
+        render_puzzle_page(store, book, page, use_ai=use_ai)
+    except (CancelRequestedError, PauseRequestedError):
+        page.status = "done" if page.puzzle_revision_id else "pending"
+        page.error = None
+        page.updated_at = utcnow()
+        store.save_page(page)
+        raise
     except Exception as exc:
         page.status = "error"
         page.error = str(exc)
@@ -473,12 +636,69 @@ def generate_bible(store: PuzzleStore, book: PuzzleBook) -> guide.GuideBible:
 def edit_puzzle_page(
     store: PuzzleStore, book: PuzzleBook, page: PuzzlePageState, instruction: str
 ) -> PuzzlePageState:
-    """Applies a change to a word puzzle's theme and word list, then regenerates it."""
+    """Applies a change to a visual page (image edit) or word puzzle (theme/word list)."""
     text = instruction.strip()
-    if page.kind not in WORD_KINDS:
-        raise InvalidInputError("O ajuste por IA vale para caça-palavras e cruzadas.")
     if not text:
         raise InvalidInputError("Descreva a alteração da página.")
+    if page.kind in VISUAL_AI_KINDS:
+        if page.puzzle_revision_id is None:
+            raise InvalidInputError("Gere a página antes de ajustá-la.")
+        name, model = _resolve_image_provider(book)
+        provider = get_provider(name, model=model)
+        page.status = "generating"
+        page.error = None
+        store.save_page(page)
+        try:
+            prompt = (
+                "Edite esta página mantendo o estilo editorial e o formato imprimível; "
+                f"altere apenas: {text}.\nReferência original: {_visual_ai_prompt(book, page)}"
+            )
+            img = generate_matching(
+                provider,
+                prompt,
+                target_size=(1024, 1536),
+                edit_source=store.read(page.puzzle_revision_id),
+            )
+            buf = io.BytesIO()
+            img.save(buf, format="PNG", dpi=(300, 300))
+            png = buf.getvalue()
+            prov = puzzle_provenance(
+                GeneratorSource.AI_IMAGE, seed=page.seed, page_index=page.index, kind=page.kind
+            )
+            p_asset = store.asset_of(page.puzzle_revision_id)
+            s_asset = (
+                store.asset_of(page.solution_revision_id) if page.solution_revision_id else None
+            )
+            p_rev = store.put_png_bytes(
+                png, f"puzzle-{page.index:03d}.png", prov, asset_id=p_asset
+            )
+            s_rev = store.put_png_bytes(
+                png, f"solution-{page.index:03d}.png", prov, asset_id=s_asset
+            )
+            store.set_page_images(page, p_rev, s_rev)
+            page.status = "done"
+            page.review = None
+            page.error = None
+            page.updated_at = utcnow()
+            store.save_page(page)
+        except (CancelRequestedError, PauseRequestedError):
+            page.status = "done" if page.puzzle_revision_id else "pending"
+            page.error = None
+            page.updated_at = utcnow()
+            store.save_page(page)
+            raise
+        except Exception as exc:
+            page.status = "done" if page.puzzle_revision_id else "error"
+            page.error = str(exc)
+            page.updated_at = utcnow()
+            store.save_page(page)
+            raise
+        return page
+
+    if page.kind not in WORD_KINDS:
+        raise InvalidInputError(
+            "O ajuste vale para papercraft, ligar pontos, planner, caça-palavras e cruzadas."
+        )
     if not available_text_providers():
         raise InvalidInputError("Configure um provedor de texto para ajustar com IA.")
     instructions = (

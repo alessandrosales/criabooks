@@ -7,21 +7,41 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
-from book_studio.kinds.plugins._illustrated.identity import DetailLevel
+from book_studio.kinds.plugins._illustrated.identity import (
+    DetailLevel,
+    kind_preset_path,
+    kind_presets,
+    preset_label,
+)
 from book_studio.production.application.rendering import PANEL_LAYOUTS
 from book_studio.shared.clock import utcnow
-from book_studio.shared.errors import NotFoundError
+from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.provenance import GeneratorSource
 from book_studio.studio import guide
 from book_studio.studio.comics import pipeline
-from book_studio.studio.comics.book import ComicPageState, ComicStore, comic_provenance
+from book_studio.studio.comics.book import ComicBook, ComicPageState, ComicStore, comic_provenance
 from book_studio.web.deps import JobsDep, RuntimeDep, WorkspaceDep
 from book_studio.web.errors import ERROR_RESPONSES
 
 router = APIRouter(prefix="/comics/{publication_id}", tags=["comics"], responses=ERROR_RESPONSES)
+catalog = APIRouter(prefix="/comics", tags=["comics"], responses=ERROR_RESPONSES)
+
+
+@catalog.get(
+    "/presets/{kind}/{name}",
+    response_class=FileResponse,
+    operation_id="get_comic_preset",
+)
+def comic_preset_image(kind: str, name: str) -> FileResponse:
+    """One of the Kind's sample reference pages (only files listed in its folder are served)."""
+    path = kind_preset_path(f"{kind}/{name}")
+    if path is None:
+        raise NotFoundError("Imagem de referência não encontrada")
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
 
 
 class ComicCharacterOut(BaseModel):
@@ -77,6 +97,30 @@ class ComicReviewOut(BaseModel):
     ok: bool
 
 
+class ComicAnchorPresetOut(BaseModel):
+    key: str
+    label: str
+    selected: bool
+
+
+class ComicAnchorReferencesOut(BaseModel):
+    """Images that guide the comic's style anchor: the Kind's samples and the author's uploads."""
+
+    presets: list[ComicAnchorPresetOut]
+    uploads: list[str]
+
+    @classmethod
+    def of(cls, book: ComicBook) -> ComicAnchorReferencesOut:
+        chosen = set(pipeline.anchor_preset_keys(book))
+        return cls(
+            presets=[
+                ComicAnchorPresetOut(key=k, label=preset_label(k), selected=k in chosen)
+                for k in kind_presets(book.kind)
+            ],
+            uploads=pipeline.anchor_upload_ids(book),
+        )
+
+
 class ComicBookOut(BaseModel):
     id: str
     kind: str
@@ -90,6 +134,7 @@ class ComicBookOut(BaseModel):
     screentone: bool
     anchor_revision_id: str | None
     anchor_detail_level: DetailLevel
+    anchor_references: ComicAnchorReferencesOut
     available_layouts: list[str]
     characters: list[ComicCharacterOut]
     pages: list[ComicPageOut]
@@ -149,6 +194,7 @@ def _book_out(store: ComicStore) -> ComicBookOut:
         screentone=book.screentone,
         anchor_revision_id=book.identity.anchor_revision_id,
         anchor_detail_level=book.anchor_detail_level,
+        anchor_references=ComicAnchorReferencesOut.of(book),
         available_layouts=list(PANEL_LAYOUTS.keys()),
         characters=chars,
         pages=[ComicPageOut.of(p) for p in book.pages],
@@ -239,6 +285,56 @@ def clear_comic_anchor(publication_id: str, runtime: RuntimeDep, ws: WorkspaceDe
     store = ComicStore(runtime, ws, publication_id)
     store.load()
     store.set_anchor(None)
+    return _book_out(store)
+
+
+class ComicAnchorReferencesIn(BaseModel):
+    presets: list[str] = Field(default_factory=list, max_length=20)
+    uploads: list[str] = Field(default_factory=list, max_length=20)
+
+
+@router.put(
+    "/anchor/references",
+    response_model=ComicBookOut,
+    operation_id="set_comic_anchor_references",
+)
+def set_comic_anchor_references(
+    publication_id: str, body: ComicAnchorReferencesIn, runtime: RuntimeDep, ws: WorkspaceDep
+) -> ComicBookOut:
+    """Chooses which Kind sample pages and uploads guide the next anchor."""
+    store = ComicStore(runtime, ws, publication_id)
+    book = store.load()
+    available = set(kind_presets(book.kind))
+    own = pipeline.anchor_upload_ids(book)
+    store.save_story(
+        anchor_presets=[k for k in body.presets if k in available],
+        anchor_uploads=[r for r in own if r in body.uploads],
+    )
+    return _book_out(store)
+
+
+@router.post(
+    "/anchor/references",
+    response_model=ComicBookOut,
+    operation_id="add_comic_anchor_references",
+)
+async def add_comic_anchor_references(
+    publication_id: str,
+    runtime: RuntimeDep,
+    ws: WorkspaceDep,
+    images: Annotated[list[UploadFile], File()],
+) -> ComicBookOut:
+    """Adds the author's own reference images to guide the next anchor."""
+    store = ComicStore(runtime, ws, publication_id)
+    book = store.load()
+    uploads = pipeline.anchor_upload_ids(book)
+    if len(uploads) + len(images) > 10:
+        raise InvalidInputError("Use no máximo 10 imagens de referência próprias")
+    for image in images:
+        png = await guide.read_image_upload(image)
+        rev = store.put_png(png, "anchor-reference.png", comic_provenance(GeneratorSource.UPLOAD))
+        uploads.append(rev)
+    store.save_story(anchor_uploads=uploads)
     return _book_out(store)
 
 

@@ -229,6 +229,19 @@ class PuzzleBook:
         )
 
     @property
+    def provider(self) -> str:
+        return str(self.settings_raw.get("provider", ""))
+
+    @property
+    def model(self) -> str | None:
+        raw = str(self.settings_raw.get("model", "")).strip()
+        return raw or None
+
+    @property
+    def style_prompt(self) -> str:
+        return str(self.settings_raw.get("style_prompt", ""))
+
+    @property
     def themes(self) -> list[str]:
         if self.briefing_raw and isinstance(self.briefing_raw.get("themes"), list):
             return [str(t) for t in self.briefing_raw["themes"] if str(t).strip()]
@@ -434,6 +447,10 @@ class PuzzleStore:
     def read(self, revision_id: str) -> bytes:
         with self.services() as sv:
             return sv.assets.read_revision(self.ws, revision_id)[0]
+
+    def asset_of(self, revision_id: str) -> str:
+        with self.services() as sv:
+            return sv.assets.get_revision(self.ws, revision_id).asset_id
 
     def set_page_images(
         self, page: PuzzlePageState, puzzle_rev_id: str, solution_rev_id: str

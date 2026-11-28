@@ -7,6 +7,8 @@ style anchors and character model sheets follow one contract across illustrated 
 from __future__ import annotations
 
 import hashlib
+import re
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -145,11 +147,74 @@ def character_fingerprint(name: str, description: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
+_PLUGINS_ROOT = Path(__file__).resolve().parents[1]
+_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+_SHARED_PRESET_ALIASES: dict[str, tuple[str, ...]] = {
+    "manga": ("manga",),
+    "webtoon": ("manhwa",),
+}
+
+ANCHOR_REFERENCE_NOTE = (
+    "The style reference image(s) are sample pages chosen by the author: copy ONLY their "
+    "line weight, shading/screentone density, level of detail and visual aesthetic. "
+    "Do NOT copy their characters, objects, scene or text."
+)
+
+
+def _kind_preset_dirs(kind: str) -> list[Path]:
+    """Candidate directories holding sample reference images for ``kind``."""
+    dirs = [
+        _PLUGINS_ROOT / kind / "assets" / "presets",
+        _PLUGINS_ROOT / kind / "assets" / "page-layouts",
+    ]
+    shared_root = _PLUGINS_ROOT / "coloring_book" / "assets" / "page-layouts"
+    aliases = _SHARED_PRESET_ALIASES.get(kind, (kind,))
+    for alias in aliases:
+        dirs.append(shared_root / alias)
+    return dirs
+
+
+def kind_presets(kind: str) -> list[str]:
+    """Keys (``kind/file``) of sample reference images shipped for ``kind``."""
+    seen: set[str] = set()
+    keys: list[str] = []
+    for directory in _kind_preset_dirs(kind):
+        if not directory.is_dir():
+            continue
+        for p in sorted(directory.iterdir()):
+            if p.suffix.lower() not in _IMAGE_SUFFIXES:
+                continue
+            key = f"{kind}/{p.name}"
+            if key not in seen:
+                seen.add(key)
+                keys.append(key)
+    return keys
+
+
+def kind_preset_path(key: str) -> Path | None:
+    """Resolves a preset key to a file on disk, only if listed by ``kind_presets``."""
+    kind, sep, name = key.partition("/")
+    if not sep or not kind or not name or "/" in name or "\\" in name:
+        return None
+    for directory in _kind_preset_dirs(kind):
+        candidate = directory / name
+        if candidate.is_file() and candidate.suffix.lower() in _IMAGE_SUFFIXES:
+            return candidate
+    return None
+
+
+def preset_label(key: str) -> str:
+    stem = Path(key).stem
+    return re.sub(r"^\d+-", "", stem).replace("-", " ").capitalize()
+
+
 def build_style_anchor_prompt(
     kind: str,
     style_prompt: str,
     world: str,
     detail_level: DetailLevel | None = None,
+    *,
+    has_references: bool = False,
 ) -> str:
     """Builds a style-anchor prompt adapted to manga, webtoon, comic or picture book."""
     level = detail_level or default_detail_level(kind)
@@ -174,6 +239,8 @@ def build_style_anchor_prompt(
     }
     base = base_by_kind.get(kind, "Clean editorial illustration style reference, no text.")
     parts = [base, detail_level_prompt(kind, level)]
+    if has_references:
+        parts.append(ANCHOR_REFERENCE_NOTE)
     if style_prompt.strip():
         parts.append(f"Style notes: {style_prompt.strip()}.")
     if world.strip():

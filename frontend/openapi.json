@@ -4243,6 +4243,71 @@
         }
       }
     },
+    "/api/comics/presets/{kind}/{name}": {
+      "get": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Comic Preset Image",
+        "description": "One of the Kind's sample reference pages (only files listed in its folder are served).",
+        "operationId": "get_comic_preset",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/comics/{publication_id}": {
       "get": {
         "tags": [
@@ -4681,6 +4746,150 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/anchor/references": {
+      "put": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Set Comic Anchor References",
+        "description": "Chooses which Kind sample pages and uploads guide the next anchor.",
+        "operationId": "set_comic_anchor_references",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComicAnchorReferencesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComicBookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Add Comic Anchor References",
+        "description": "Adds the author's own reference images to guide the next anchor.",
+        "operationId": "add_comic_anchor_references",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_comic_anchor_references"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6512,6 +6721,23 @@
         ],
         "title": "Body_addColoringAnchorReferences"
       },
+      "Body_add_comic_anchor_references": {
+        "properties": {
+          "images": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Images"
+          }
+        },
+        "type": "object",
+        "required": [
+          "images"
+        ],
+        "title": "Body_add_comic_anchor_references"
+      },
       "Body_uploadAsset": {
         "properties": {
           "file": {
@@ -7425,6 +7651,76 @@
         ],
         "title": "ColoringPageOut"
       },
+      "ComicAnchorPresetOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "selected"
+        ],
+        "title": "ComicAnchorPresetOut"
+      },
+      "ComicAnchorReferencesIn": {
+        "properties": {
+          "presets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Presets"
+          },
+          "uploads": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Uploads"
+          }
+        },
+        "type": "object",
+        "title": "ComicAnchorReferencesIn"
+      },
+      "ComicAnchorReferencesOut": {
+        "properties": {
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/ComicAnchorPresetOut"
+            },
+            "type": "array",
+            "title": "Presets"
+          },
+          "uploads": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Uploads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "presets",
+          "uploads"
+        ],
+        "title": "ComicAnchorReferencesOut",
+        "description": "Images that guide the comic's style anchor: the Kind's samples and the author's uploads."
+      },
       "ComicBookOut": {
         "properties": {
           "id": {
@@ -7495,6 +7791,9 @@
             ],
             "title": "Anchor Detail Level"
           },
+          "anchor_references": {
+            "$ref": "#/components/schemas/ComicAnchorReferencesOut"
+          },
           "available_layouts": {
             "items": {
               "type": "string"
@@ -7541,6 +7840,7 @@
           "screentone",
           "anchor_revision_id",
           "anchor_detail_level",
+          "anchor_references",
           "available_layouts",
           "characters",
           "pages",

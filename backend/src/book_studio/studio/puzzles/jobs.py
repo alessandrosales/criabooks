@@ -27,12 +27,14 @@ class OutlinePayload(BaseModel):
 class GeneratePayload(BaseModel):
     only_pending: bool = True
     use_llm_clues: bool = True
+    use_ai: bool = True
 
 
 class PagePayload(BaseModel):
     page_id: str
     seed: int | None = None
     use_llm_clues: bool = True
+    use_ai: bool = True
 
 
 class ExportPayload(BaseModel):
@@ -101,7 +103,13 @@ class GenerateHandler(_Handler):
                 state,
                 focus=f"page:{page.id}",
             )
-            pipeline.generate_puzzle_page(store, book, page, use_llm_clues=payload.use_llm_clues)
+            pipeline.generate_puzzle_page(
+                store,
+                book,
+                page,
+                use_llm_clues=payload.use_llm_clues,
+                use_ai=payload.use_ai,
+            )
             finished.append(page.id)
             state["finished"] = finished
         return {"pages": len(finished)}
@@ -117,7 +125,12 @@ class PageHandler(_Handler):
         page = book.page(payload.page_id)
         ctx.checkpoint(0.15, f"Gerando a página {page.index}…", focus=f"page:{page.id}")
         pipeline.generate_puzzle_page(
-            store, book, page, new_seed=payload.seed, use_llm_clues=payload.use_llm_clues
+            store,
+            book,
+            page,
+            new_seed=payload.seed,
+            use_llm_clues=payload.use_llm_clues,
+            use_ai=payload.use_ai,
         )
         return {"page_id": page.id}
 

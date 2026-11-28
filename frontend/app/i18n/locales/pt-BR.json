@@ -845,6 +845,9 @@
     "generateCardTitle": "Gerar com IA",
     "needBriefing": "Preencha e salve o briefing antes de gerar o guia.",
     "goGuide": "Ir para o guia",
+    "autopilotHint": "Gera todas as páginas do livro em sequência. Você pode pausar e retomar em Atividade.",
+    "autopilotHintChapters": "Escreve todos os capítulos do livro em sequência. Você pode pausar e retomar em Atividade.",
+    "autopilotProgressChapters": "{{done}} de {{total}} capítulos",
     "bible": {
       "empty": "Ainda sem conceito definido. Gere com IA ou preencha manualmente."
     },

@@ -22,6 +22,7 @@ import { Textarea } from "~/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip"
 import { FileButton, RevisionImage, StatusBadge } from "~/features/coloring/components"
 import { type AnchorDetailLevel, AnchorDetailPicker } from "~/features/guide/AnchorDetailPicker"
+import { AnchorReferencesSection } from "~/features/guide/AnchorReferencesSection"
 import { type Bible, BiblePanel } from "~/features/guide/BibleForm"
 import { type GuideStep, GuideWizard, guideState } from "~/features/guide/GuideWizard"
 import { useKindJobLabels, useKindText } from "~/features/guide/kindText"
@@ -38,9 +39,11 @@ import { cn } from "~/lib/utils"
 import {
   type ComicJob,
   type ComicOutlineDraft,
+  comicPresetUrl,
   useAddComicCharacter,
   useAddComicPage,
   useComicAnchor,
+  useComicAnchorReferences,
   useDeleteComicCharacter,
   useDeleteComicPage,
   usePatchComicCharacter,
@@ -106,6 +109,7 @@ export function ComicJobButton({
   size = "sm",
   disabled,
   busy,
+  onStarted,
 }: {
   book: ComicBook
   job: ComicJob
@@ -116,6 +120,7 @@ export function ComicJobButton({
   disabled?: boolean
   /** The AI is already producing what this button asks for. */
   busy?: boolean
+  onStarted?: () => void
 }) {
   const start = useStartComicJob(book.id)
   const working = busy || start.isPending
@@ -125,7 +130,7 @@ export function ComicJobButton({
       size={size}
       disabled={disabled || working}
       aria-busy={working || undefined}
-      onClick={() => start.mutate({ job, payload })}
+      onClick={() => start.mutate({ job, payload }, { onSuccess: () => onStarted?.() })}
     >
       {working && <Spinner className="size-3.5" aria-hidden />}
       {children}
@@ -220,54 +225,68 @@ function AnchorPanel({ book }: { book: ComicBook }) {
   const { t } = useTranslation()
   const kt = useKindText("comics", book.kind)
   const anchor = useComicAnchor(book.id)
+  const refs = useComicAnchorReferences(book.id)
   const labels = useComicJobLabels(book)
   const ai = useAiBusy(book.id)
   const anchorBusy = ai.isBusy("anchor")
   const [detailLevel, setDetailLevel] = useState<AnchorDetailLevel>(book.anchor_detail_level)
+  const { presets, uploads } = book.anchor_references
   return (
-    <div className="grid gap-5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
-      <RevisionImage
-        revisionId={book.anchor_revision_id}
-        alt={t("coloring.anchor.title")}
-        className="aspect-square w-full border"
-        fallback={t("coloring.anchor.empty")}
-        busy={anchorBusy}
-        busyLabel={ai.label("anchor")}
-      />
-      <div className="flex flex-col gap-3">
-        <p className="text-muted-foreground text-xs">
-          {kt("anchorInfo", {
-            direction: book.reading_direction.toUpperCase(),
-            color: book.screentone ? kt("bw") : kt("color"),
-          })}
-        </p>
-        <AnchorDetailPicker value={detailLevel} onChange={setDetailLevel} disabled={anchorBusy} />
-        <InlineJobStatus publicationId={book.id} types={["comics.anchor"]} labels={labels} />
-        <div className="flex flex-wrap gap-2">
-          <ComicJobButton
-            book={book}
-            job="anchor"
-            payload={{ detail_level: detailLevel }}
-            variant="default"
-            busy={anchorBusy}
-          >
-            {book.anchor_revision_id
-              ? t("coloring.anchor.regenerate")
-              : t("coloring.anchor.generate")}
-          </ComicJobButton>
-          <FileButton
-            label={t("coloring.anchor.upload")}
-            disabled={anchor.isPending}
-            onFile={(file) => anchor.mutate({ kind: "upload", file })}
-          />
-          {book.anchor_revision_id && (
-            <Button variant="ghost" size="sm" onClick={() => anchor.mutate({ kind: "clear" })}>
-              {t("coloring.anchor.clear")}
-            </Button>
-          )}
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+        <RevisionImage
+          revisionId={book.anchor_revision_id}
+          alt={t("coloring.anchor.title")}
+          className="aspect-square w-full border"
+          fallback={t("coloring.anchor.empty")}
+          busy={anchorBusy}
+          busyLabel={ai.label("anchor")}
+        />
+        <div className="flex flex-col gap-3">
+          <p className="text-muted-foreground text-xs">
+            {kt("anchorInfo", {
+              direction: book.reading_direction.toUpperCase(),
+              color: book.screentone ? kt("bw") : kt("color"),
+            })}
+          </p>
+          <AnchorDetailPicker value={detailLevel} onChange={setDetailLevel} disabled={anchorBusy} />
+          <InlineJobStatus publicationId={book.id} types={["comics.anchor"]} labels={labels} />
+          <div className="flex flex-wrap gap-2">
+            <ComicJobButton
+              book={book}
+              job="anchor"
+              payload={{ detail_level: detailLevel }}
+              variant="default"
+              busy={anchorBusy}
+            >
+              {book.anchor_revision_id
+                ? t("coloring.anchor.regenerate")
+                : t("coloring.anchor.generate")}
+            </ComicJobButton>
+            <FileButton
+              label={t("coloring.anchor.upload")}
+              disabled={anchor.isPending}
+              onFile={(file) => anchor.mutate({ kind: "upload", file })}
+            />
+            {book.anchor_revision_id && (
+              <Button variant="ghost" size="sm" onClick={() => anchor.mutate({ kind: "clear" })}>
+                {t("coloring.anchor.clear")}
+              </Button>
+            )}
+          </div>
+          <p className="text-muted-foreground text-xs">{t("coloring.anchor.uploadHint")}</p>
         </div>
-        <p className="text-muted-foreground text-xs">{kt("anchorUploadHint")}</p>
       </div>
+      <AnchorReferencesSection
+        presets={presets}
+        uploads={uploads}
+        presetUrl={comicPresetUrl}
+        pending={refs.isPending}
+        onSet={(nextPresets, nextUploads) =>
+          refs.mutate({ kind: "set", presets: nextPresets, uploads: nextUploads })
+        }
+        onAdd={(files) => refs.mutate({ kind: "add", files })}
+      />
     </div>
   )
 }

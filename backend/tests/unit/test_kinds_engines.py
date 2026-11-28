@@ -26,15 +26,18 @@ from book_studio.kinds.plugins.word_search.generator import (
 )
 from book_studio.kinds.plugins.word_search.kind import Difficulty
 from book_studio.production.application.rendering import (
+    PAPERCRAFT_MODELS,
     compose_comic_page,
     compose_epub_fxl,
     compose_epub_reflow,
     compose_prose_pdf,
     compose_webtoon_strip,
+    papercraft_model_for,
     render_crossword_page,
     render_cryptogram_page,
     render_dot_to_dot_page,
     render_maze_page,
+    render_papercraft_page,
     render_sudoku_page,
     render_word_search_page,
 )
@@ -183,3 +186,29 @@ def test_prose_pdf_and_epub_reflow() -> None:
         assert "OEBPS/chapter-001.xhtml" in zf.namelist()
         assert "OEBPS/chapter-002.xhtml" in zf.namelist()
         assert "OEBPS/nav.xhtml" in zf.namelist()
+
+
+def test_papercraft_never_repeats_shapes_and_supports_two_part_assemblies() -> None:
+    chosen = [papercraft_model_for(["cube", "box", "pyramid"], i) for i in range(1, 32)]
+    assert len(chosen) == len(set(chosen))
+    assert len(PAPERCRAFT_MODELS) >= 16
+    # Verify every model (singles, 2-part assemblies, and custom prisms) renders cleanly
+    for idx, model in enumerate(chosen, start=1):
+        png = render_papercraft_page(
+            title=f"Molde #{idx}",
+            subtitle="Teste",
+            model=model,
+            label="Tema",
+            variant=idx,
+        )
+        assert png.startswith(b"\x89PNG")
+
+
+def test_dot_to_dot_never_repeats_shapes_across_book() -> None:
+    used: set[str] = set()
+    for i in range(1, 31):
+        dt = generate_dot_to_dot(dot_count=20, seed=100 + i, theme="", exclude_shapes=used)
+        assert dt.shape not in used
+        assert validate_dot_to_dot(dt).ok
+        used.add(dt.shape)
+    assert len(used) == 30

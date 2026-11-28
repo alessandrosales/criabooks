@@ -270,12 +270,21 @@ class ComicStore:
             merged = {**profile.story, **story}
             sv.identity.save(replace(profile, story=merged))
 
-    def put_png(self, png_bytes: bytes, name: str, prov: Provenance) -> str:
+    def put_png(
+        self, png_bytes: bytes, name: str, prov: Provenance, asset_id: str | None = None
+    ) -> str:
         with self.services() as sv:
-            asset = sv.assets.create_asset(self.ws, MediaType.IMAGE, name, self.publication_id)
-            rev = sv.assets.add_revision(self.ws, asset.id, png_bytes, "image/png", prov)
+            if asset_id is None:
+                asset_id = sv.assets.create_asset(
+                    self.ws, MediaType.IMAGE, name, self.publication_id
+                ).id
+            rev = sv.assets.add_revision(self.ws, asset_id, png_bytes, "image/png", prov)
             sv.session.commit()
         return rev.id
+
+    def asset_of(self, revision_id: str) -> str:
+        with self.services() as sv:
+            return sv.assets.get_revision(self.ws, revision_id).asset_id
 
     def put_document(self, data: bytes, name: str, content_type: str, prov: Provenance) -> str:
         with self.services() as sv:

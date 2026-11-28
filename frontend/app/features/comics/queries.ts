@@ -2,8 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { jobKeys } from "~/features/jobs/queries"
-import { api, postForm, unwrap } from "~/lib/api/client"
+import { API_BASE_URL, api, postForm, unwrap } from "~/lib/api/client"
 import type { ComicBook } from "~/lib/api/types"
+
+export function comicPresetUrl(key: string) {
+  return `${API_BASE_URL}/api/comics/presets/${key.split("/").map(encodeURIComponent).join("/")}`
+}
 
 export const comicKeys = {
   book: (id: string) => ["publications", id, "comics"] as const,
@@ -173,6 +177,29 @@ export function useComicAnchor(id: string) {
     }
     return unwrap(api.DELETE("/api/comics/{publication_id}/anchor", pub(id)))
   })
+}
+
+export function useComicAnchorReferences(id: string) {
+  return useComicMutation(
+    id,
+    (
+      action:
+        | { kind: "set"; presets: string[]; uploads: string[] }
+        | { kind: "add"; files: File[] },
+    ) => {
+      if (action.kind === "add") {
+        const form = new FormData()
+        for (const file of action.files) form.append("images", file)
+        return postForm<ComicBook>(`/api/comics/${id}/anchor/references`, form)
+      }
+      return unwrap(
+        api.PUT("/api/comics/{publication_id}/anchor/references", {
+          ...pub(id),
+          body: { presets: action.presets, uploads: action.uploads },
+        }),
+      )
+    },
+  )
 }
 
 export type ComicOutlineDraft = {

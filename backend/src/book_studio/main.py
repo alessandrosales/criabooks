@@ -14,6 +14,7 @@ from book_studio.studio.briefing import router as briefing_suggest_router
 from book_studio.studio.briefing import title_router as title_suggest_router
 from book_studio.studio.coloring.api import catalog as coloring_catalog
 from book_studio.studio.coloring.api import router as coloring_router
+from book_studio.studio.comics.api import catalog as comics_catalog
 from book_studio.studio.comics.api import router as comics_router
 from book_studio.studio.prose.api import router as prose_router
 from book_studio.studio.puzzles.api import router as puzzles_router
@@ -48,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title_suggest_router,
         coloring_catalog,
         coloring_router,
+        comics_catalog,
         comics_router,
         prose_router,
         puzzles_router,

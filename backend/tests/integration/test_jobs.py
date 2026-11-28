@@ -237,3 +237,48 @@ def test_sse_emits_each_job_version_once(runtime: Runtime) -> None:
     events = asyncio.run(collect())
     statuses = [(e["id"], e["status"]) for e in events]
     assert statuses == [(job.id, "queued"), (job.id, "cancelled")]
+
+
+def test_regenerating_puzzle_and_comic_pages_reuses_block_asset(runtime: Runtime) -> None:
+    from book_studio.studio.comics import pipeline as comics_pipeline
+    from book_studio.studio.comics.book import ComicStore
+    from book_studio.studio.puzzles import pipeline as puzzles_pipeline
+    from book_studio.studio.puzzles.book import PuzzleStore
+
+    with runtime.db.session() as s:
+        pubs = runtime.publication_service(s)
+        papercraft_pub = pubs.create(WS, "papercraft", "Moldes Teste", "pt-BR").publication
+        manga_pub = pubs.create(WS, "manga", "Mangá Teste", "pt-BR").publication
+
+    p_store = PuzzleStore(runtime, WS, papercraft_pub.id)
+    p_book = p_store.load()
+    puzzles_pipeline.build_outline(p_store, p_book, count=2, use_llm=False)
+    p_book = p_store.load()
+    page = p_book.pages[0]
+    puzzles_pipeline.generate_puzzle_page(
+        p_store, p_book, page, use_llm_clues=False, use_ai=False
+    )
+    first_rev = page.puzzle_revision_id
+    assert first_rev is not None
+    # Regenerating the same page must append a new revision to the same asset, not fail
+    puzzles_pipeline.generate_puzzle_page(
+        p_store, p_book, page, use_llm_clues=False, use_ai=False
+    )
+    assert page.puzzle_revision_id is not None and page.puzzle_revision_id != first_rev
+    assert p_store.asset_of(page.puzzle_revision_id) == p_store.asset_of(first_rev)
+
+    ai_prompt = puzzles_pipeline._visual_ai_prompt(p_book, page)
+    assert "papercraft" in ai_prompt.lower()
+    assert "cut lines" in ai_prompt.lower()
+
+    c_store = ComicStore(runtime, WS, manga_pub.id)
+    c_book = c_store.load()
+    comics_pipeline.build_script(c_store, c_book, pages=1, use_llm=False)
+    c_book = c_store.load()
+    c_page = c_book.pages[0]
+    comics_pipeline.render_comic_page(c_store, c_book, c_page, use_ai=False)
+    first_art = c_page.art_revision_id
+    assert first_art is not None
+    comics_pipeline.render_comic_page(c_store, c_book, c_page, use_ai=False)
+    assert c_page.art_revision_id is not None and c_page.art_revision_id != first_art
+    assert c_store.asset_of(c_page.art_revision_id) == c_store.asset_of(first_art)

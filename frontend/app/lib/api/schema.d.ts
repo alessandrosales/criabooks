@@ -1006,6 +1006,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comics/presets/{kind}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comic Preset Image
+         * @description One of the Kind's sample reference pages (only files listed in its folder are served).
+         */
+        get: operations["get_comic_preset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/comics/{publication_id}": {
         parameters: {
             query?: never;
@@ -1091,6 +1111,30 @@ export interface paths {
         post: operations["upload_comic_anchor"];
         /** Clear Comic Anchor */
         delete: operations["clear_comic_anchor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comics/{publication_id}/anchor/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Comic Anchor References
+         * @description Chooses which Kind sample pages and uploads guide the next anchor.
+         */
+        put: operations["set_comic_anchor_references"];
+        /**
+         * Add Comic Anchor References
+         * @description Adds the author's own reference images to guide the next anchor.
+         */
+        post: operations["add_comic_anchor_references"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1466,6 +1510,11 @@ export interface components {
             /** Images */
             images: string[];
         };
+        /** Body_add_comic_anchor_references */
+        Body_add_comic_anchor_references: {
+            /** Images */
+            images: string[];
+        };
         /** Body_uploadAsset */
         Body_uploadAsset: {
             /** File */
@@ -1744,6 +1793,32 @@ export interface components {
             updated_at: string | null;
             review?: components["schemas"]["PageReviewOut"] | null;
         };
+        /** ComicAnchorPresetOut */
+        ComicAnchorPresetOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Selected */
+            selected: boolean;
+        };
+        /** ComicAnchorReferencesIn */
+        ComicAnchorReferencesIn: {
+            /** Presets */
+            presets?: string[];
+            /** Uploads */
+            uploads?: string[];
+        };
+        /**
+         * ComicAnchorReferencesOut
+         * @description Images that guide the comic's style anchor: the Kind's samples and the author's uploads.
+         */
+        ComicAnchorReferencesOut: {
+            /** Presets */
+            presets: components["schemas"]["ComicAnchorPresetOut"][];
+            /** Uploads */
+            uploads: string[];
+        };
         /** ComicBookOut */
         ComicBookOut: {
             /** Id */
@@ -1775,6 +1850,7 @@ export interface components {
              * @enum {string}
              */
             anchor_detail_level: "low" | "medium" | "high";
+            anchor_references: components["schemas"]["ComicAnchorReferencesOut"];
             /** Available Layouts */
             available_layouts: string[];
             /** Characters */
@@ -6205,6 +6281,54 @@ export interface operations {
             };
         };
     };
+    get_comic_preset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     get_comic_book: {
         parameters: {
             query?: never;
@@ -6525,6 +6649,112 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComicBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_comic_anchor_references: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComicAnchorReferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComicBookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    add_comic_anchor_references: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_comic_anchor_references"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
