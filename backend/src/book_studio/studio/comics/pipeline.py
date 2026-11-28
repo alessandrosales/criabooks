@@ -51,7 +51,7 @@ from book_studio.production.application.spec import BookConfig
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
-from book_studio.studio import guide, print_export
+from book_studio.studio import guide, image_judge, print_export
 from book_studio.studio.comics.book import (
     ComicBook,
     ComicPageState,
@@ -235,6 +235,29 @@ def _supports_references(provider: Any) -> bool:
     return provider.name == "codex" or (
         provider.name == "openai" and getattr(provider, "model", "") == "gpt-image-1"
     )
+
+
+def _judge_context(book: ComicBook, panel: dict[str, Any]) -> str:
+    """What the AI judge checks a panel against: scene, cast outfits and the expected lettering."""
+    texts = [
+        str(b.get("text", "")).strip()
+        for b in panel.get("balloons") or []
+        if isinstance(b, dict) and str(b.get("text", "")).strip()
+    ]
+    sfx = str(panel.get("sfx", "")).strip()
+    if sfx:
+        texts.append(sfx)
+    scene = str(panel.get("prompt", "")).strip()
+    cast = _cast_context(book, scene)
+    lines = [f"Cena: {scene}"]
+    if cast:
+        lines.append(f"Personagens (roupa e traços fixos): {cast}")
+    lines.append(
+        "Texto esperado (e nenhum outro): " + " | ".join(texts)
+        if texts
+        else "Texto esperado: nenhum; a imagem não deve ter letras, balões nem números soltos."
+    )
+    return "\n".join(lines)
 
 
 def _slug(title: str) -> str:
@@ -511,7 +534,12 @@ def render_comic_page(
                             keep_colors=True,
                         )
 
-                    img = draw(_panel_prompt(book, p))
+                    judged = image_judge.generate_judged(
+                        draw, _panel_prompt(book, p), _judge_context(book, p)
+                    )
+                    img = judged.image
+                    if judged.judged:
+                        p["qa"] = judged.summary()
                 except Exception:
                     check_cancelled()
                     panel_imgs.append(None)

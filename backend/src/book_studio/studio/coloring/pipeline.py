@@ -86,6 +86,7 @@ from book_studio.production.application.spec import BookConfig, ProcessingConfig
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource, Provenance
+from book_studio.studio import image_judge
 from book_studio.studio.coloring.book import Book, BookCharacter, BookStore, PageState, provenance
 
 log = logging.getLogger("book_studio.studio.coloring")
@@ -579,15 +580,23 @@ def generate_page(
         provider = get_provider(provider_name, model)
         for _ in range(max(1, candidates)):
             check_cancelled()
-            img = generate_matching(
-                provider,
+
+            def draw(text: str) -> Image.Image:
+                return generate_matching(
+                    provider,
+                    text,
+                    target_size=cfg.image_px,
+                    negative_prompt=job.negative_prompt,
+                    seed=seed,
+                    references=job.references or None,
+                    style_reference=job.style_reference,
+                )
+
+            img = image_judge.generate_judged(
+                draw,
                 job.prompt,
-                target_size=cfg.image_px,
-                negative_prompt=job.negative_prompt,
-                seed=seed,
-                references=job.references or None,
-                style_reference=job.style_reference,
-            )
+                f"Página de livro de colorir (arte de linha). Pedido: {job.prompt}",
+            ).image
             if candidates <= 1:
                 best = img
                 break

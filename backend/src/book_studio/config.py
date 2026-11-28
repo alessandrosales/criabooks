@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     sse_poll_seconds: float = 0.3
     # Personal-only provider that reuses a ChatGPT plan login (ADR-0016).
     enable_codex_provider: bool = True
+    # AI judge of generated images: redraw an image up to N times when it has visible defects
+    # (twisted limbs, wrong outfit, stray text). 0 turns it off. Each retry costs one more image.
+    image_judge_retries: int = 2
 
 
 @lru_cache
