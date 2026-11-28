@@ -105,6 +105,8 @@ PLANNER_TITLES = {
     "dot_grid": "Pontilhado",
     "journal": "Diário",
 }
+
+
 def _slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "puzzles"
 
@@ -669,9 +671,7 @@ def edit_puzzle_page(
             s_asset = (
                 store.asset_of(page.solution_revision_id) if page.solution_revision_id else None
             )
-            p_rev = store.put_png_bytes(
-                png, f"puzzle-{page.index:03d}.png", prov, asset_id=p_asset
-            )
+            p_rev = store.put_png_bytes(png, f"puzzle-{page.index:03d}.png", prov, asset_id=p_asset)
             s_rev = store.put_png_bytes(
                 png, f"solution-{page.index:03d}.png", prov, asset_id=s_asset
             )

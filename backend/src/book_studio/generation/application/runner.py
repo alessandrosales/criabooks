@@ -123,9 +123,7 @@ class JobRunner:
                 except Exception:  # pragma: no cover - transient DB read
                     return
 
-        thread = threading.Thread(
-            target=_watch, name=f"cancel-watch-{job_id[:8]}", daemon=True
-        )
+        thread = threading.Thread(target=_watch, name=f"cancel-watch-{job_id[:8]}", daemon=True)
         thread.start()
         return stop, thread
 

@@ -85,7 +85,11 @@ PAPERCRAFT_LABELS: dict[str, str] = {
     "trapezoid_prism": "Baú trapezoidal",
     "hex_pyramid": "Pirâmide hexagonal",
     "bipyramid": "Cristal",
-    **{part_id: title for a, at, b, bt in PAPERCRAFT_ASSEMBLIES for part_id, title in ((a, at), (b, bt))},
+    **{
+        part_id: title
+        for a, at, b, bt in PAPERCRAFT_ASSEMBLIES
+        for part_id, title in ((a, at), (b, bt))
+    },
 }
 
 _ASSEMBLY_NOTES: dict[str, str] = {
@@ -415,7 +419,9 @@ def _poly_pyramid_net(draw: ImageDraw.ImageDraw, top: int, sides: int, label: st
     slant = radius * (1.25 if sides <= 4 else 1.15)
     base = _regular_polygon(cx, cy, radius, sides)
     _face_label(
-        draw, (cx - radius * 0.65, cy - radius * 0.65, cx + radius * 0.65, cy + radius * 0.65), label
+        draw,
+        (cx - radius * 0.65, cy - radius * 0.65, cx + radius * 0.65, cy + radius * 0.65),
+        label,
     )
     for i in range(sides):
         a, b = base[i], base[(i + 1) % sides]
@@ -564,9 +570,7 @@ def _house_net(draw: ImageDraw.ImageDraw, top: int, label: str) -> None:
     _tab(draw, (xs[3], y1), (xs[2], y1), s * 0.2)
 
 
-def _cylinder_net(
-    draw: ImageDraw.ImageDraw, top: int, label: str, tall: bool = False
-) -> None:
+def _cylinder_net(draw: ImageDraw.ImageDraw, top: int, label: str, tall: bool = False) -> None:
     """Cylinder net: rectangular body + two circular end caps + glue tab."""
     avail_w = PAGE_W - 2 * MARGIN - 160
     avail_h = PAGE_H - top - MARGIN - 160
@@ -611,7 +615,9 @@ def _cone_net(draw: ImageDraw.ImageDraw, top: int, label: str) -> None:
     draw.arc((cx - slant, cy - slant, cx + slant, cy + slant), start=a0, end=a1, fill=INK, width=4)
     draw.line([(cx, cy), p0], fill=INK, width=4)
     _tab(draw, p1, (cx, cy), slant * 0.1)
-    _face_label(draw, (cx - slant * 0.45, cy - slant * 0.72, cx + slant * 0.45, cy - slant * 0.2), label)
+    _face_label(
+        draw, (cx - slant * 0.45, cy - slant * 0.72, cx + slant * 0.45, cy - slant * 0.2), label
+    )
     # Base circle below apex
     by = min(PAGE_H - MARGIN - base_r - 30, cy + base_r + 40)
     draw.ellipse((cx - base_r, by - base_r, cx + base_r, by + base_r), outline=INK, width=4)

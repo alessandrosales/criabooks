@@ -92,6 +92,7 @@ def detail_level_prompt(kind: str, detail_level: DetailLevel) -> str:
         return webtoon_by_level[detail_level]
     return generic_by_level[detail_level]
 
+
 PROVIDER_MODEL_EXTRA: JsonDict = {
     "x-depends-on": "provider",
     "x-options-by": {

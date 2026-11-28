@@ -255,15 +255,11 @@ def test_regenerating_puzzle_and_comic_pages_reuses_block_asset(runtime: Runtime
     puzzles_pipeline.build_outline(p_store, p_book, count=2, use_llm=False)
     p_book = p_store.load()
     page = p_book.pages[0]
-    puzzles_pipeline.generate_puzzle_page(
-        p_store, p_book, page, use_llm_clues=False, use_ai=False
-    )
+    puzzles_pipeline.generate_puzzle_page(p_store, p_book, page, use_llm_clues=False, use_ai=False)
     first_rev = page.puzzle_revision_id
     assert first_rev is not None
     # Regenerating the same page must append a new revision to the same asset, not fail
-    puzzles_pipeline.generate_puzzle_page(
-        p_store, p_book, page, use_llm_clues=False, use_ai=False
-    )
+    puzzles_pipeline.generate_puzzle_page(p_store, p_book, page, use_llm_clues=False, use_ai=False)
     assert page.puzzle_revision_id is not None and page.puzzle_revision_id != first_rev
     assert p_store.asset_of(page.puzzle_revision_id) == p_store.asset_of(first_rev)
 
