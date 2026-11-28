@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from book_studio.bootstrap import Runtime
 from book_studio.generation.application.handlers import HandlerRegistry, JobContext
+from book_studio.kinds.plugins._illustrated.identity import DetailLevel
 from book_studio.shared.errors import InvalidInputError
 from book_studio.studio.comics import pipeline
 from book_studio.studio.comics.book import ComicStore
@@ -46,6 +47,11 @@ class PagesPayload(BaseModel):
 class ConceptPayload(BaseModel):
     redo: bool = False
     outline: bool = True
+    detail_level: DetailLevel | None = None
+
+
+class AnchorPayload(BaseModel):
+    detail_level: DetailLevel | None = None
 
 
 class PageEditPayload(BaseModel):
@@ -102,7 +108,7 @@ class ConceptHandler(_Handler):
 
         if not state.get("anchor") and (payload.redo or book.identity.anchor_revision_id is None):
             ctx.checkpoint(0.05, "Gerando a âncora visual…", state, focus="anchor")
-            pipeline.generate_anchor(store, book)
+            pipeline.generate_anchor(store, book, detail_level=payload.detail_level)
             book = store.load()
         state["anchor"] = True
 
@@ -207,10 +213,13 @@ class ReviewHandler(_Handler):
 
 
 class AnchorHandler(_Handler):
+    payload_schema = AnchorPayload
+
     def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
+        assert isinstance(payload, AnchorPayload)
         store = _store(self.runtime, ctx)
         ctx.checkpoint(0.15, "Gerando âncora visual…", focus="anchor")
-        rev_id = pipeline.generate_anchor(store, store.load())
+        rev_id = pipeline.generate_anchor(store, store.load(), detail_level=payload.detail_level)
         return {"revision_id": rev_id}
 
 
@@ -297,7 +306,7 @@ def register(registry: HandlerRegistry, runtime: Runtime) -> None:
         ("comics.page", PageHandler(runtime), "Composição de uma página"),
         ("comics.pages", PagesHandler(runtime), "Composição das páginas"),
         ("comics.page_edit", PageEditHandler(runtime), "Ajuste de página"),
-        ("comics.review", ReviewHandler(runtime), "Revisão das páginas por IA"),
+        ("comics.review", ReviewHandler(runtime), "Revisão das páginas"),
         ("comics.export", ExportHandler(runtime), "Exportação"),
     ):
         registry.register(job_type, handler, description)

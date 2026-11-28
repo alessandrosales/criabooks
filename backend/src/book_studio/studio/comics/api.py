@@ -10,6 +10,7 @@ from fastapi import APIRouter, File, UploadFile
 from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
+from book_studio.kinds.plugins._illustrated.identity import DetailLevel
 from book_studio.production.application.rendering import PANEL_LAYOUTS
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import NotFoundError
@@ -88,6 +89,7 @@ class ComicBookOut(BaseModel):
     reading_direction: str
     screentone: bool
     anchor_revision_id: str | None
+    anchor_detail_level: DetailLevel
     available_layouts: list[str]
     characters: list[ComicCharacterOut]
     pages: list[ComicPageOut]
@@ -146,6 +148,7 @@ def _book_out(store: ComicStore) -> ComicBookOut:
         reading_direction=book.reading_direction,
         screentone=book.screentone,
         anchor_revision_id=book.identity.anchor_revision_id,
+        anchor_detail_level=book.anchor_detail_level,
         available_layouts=list(PANEL_LAYOUTS.keys()),
         characters=chars,
         pages=[ComicPageOut.of(p) for p in book.pages],

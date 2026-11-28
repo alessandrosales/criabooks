@@ -8,6 +8,7 @@ from typing import Any
 
 from PIL import Image
 
+from book_studio.generation.application.handlers import check_cancelled, current_cancel_token
 from book_studio.generation.domain.image_provider import (
     CharacterReference,
     ImageProvider,
@@ -56,60 +57,69 @@ class OpenAIProvider(ImageProvider):
         w, h = pick_size(target_size, _SIZES)
         size = f"{w}x{h}"
         full_prompt = prompt if not negative_prompt else f"{prompt}\n\nAvoid: {negative_prompt}"
+        check_cancelled()
         client = self._client()
-
-        if references or style_reference is not None or edit_source is not None:
-            if self.model != "gpt-image-1":
-                raise ProviderError(
-                    "reference images require model gpt-image-1 for the openai provider"
-                )
-            files: list[tuple[str, bytes, str]] = []
-            if edit_source is not None:
-                full_prompt = f"{full_prompt}\n\n{edit_source_note()}"
-                files.append(("page.png", edit_source, "image/png"))
-            elif style_reference is not None:
-                full_prompt = f"{full_prompt}\n\n{style_reference_note()}"
-                files.append(("style.png", style_reference, "image/png"))
-            if extra_style and style_reference is not None and edit_source is None:
-                full_prompt = f"{full_prompt}\n\n{extra_style_note(len(extra_style))}"
-                files.extend(
-                    (f"style-{i}.png", data, "image/png") for i, data in enumerate(extra_style, 2)
-                )
-            if references:
-                note = character_reference_note(
-                    [name for name, _data in references], after_style=bool(files)
-                )
-                full_prompt = f"{full_prompt}\n\n{note}"
-                files.extend((f"{name}.png", data, "image/png") for name, data in references)
-            try:
-                edit = client.images.edit(
-                    model=self.model,
-                    image=files,
-                    prompt=full_prompt,
-                    size=size,
-                    n=1,
-                )
-            except Exception as exc:  # pragma: no cover - network errors
-                raise ProviderError(f"openai edit failed: {exc}") from exc
-            return self._from_bytes(base64.b64decode(edit.data[0].b64_json))
-
-        kwargs: dict[str, object] = {
-            "model": self.model,
-            "prompt": full_prompt,
-            "size": size,
-            "n": 1,
-        }
-        if self.model == "gpt-image-1":
-            kwargs["background"] = "opaque"
-            kwargs["quality"] = "high"
-
+        token = current_cancel_token()
+        unregister = token.on_cancel(client.close) if token is not None else (lambda: None)
         try:
-            result = client.images.generate(**kwargs)
-        except Exception as exc:  # pragma: no cover - network errors
-            raise ProviderError(f"openai generation failed: {exc}") from exc
+            if references or style_reference is not None or edit_source is not None:
+                if self.model != "gpt-image-1":
+                    raise ProviderError(
+                        "reference images require model gpt-image-1 for the openai provider"
+                    )
+                files: list[tuple[str, bytes, str]] = []
+                if edit_source is not None:
+                    full_prompt = f"{full_prompt}\n\n{edit_source_note()}"
+                    files.append(("page.png", edit_source, "image/png"))
+                elif style_reference is not None:
+                    full_prompt = f"{full_prompt}\n\n{style_reference_note()}"
+                    files.append(("style.png", style_reference, "image/png"))
+                if extra_style and style_reference is not None and edit_source is None:
+                    full_prompt = f"{full_prompt}\n\n{extra_style_note(len(extra_style))}"
+                    files.extend(
+                        (f"style-{i}.png", data, "image/png")
+                        for i, data in enumerate(extra_style, 2)
+                    )
+                if references:
+                    note = character_reference_note(
+                        [name for name, _data in references], after_style=bool(files)
+                    )
+                    full_prompt = f"{full_prompt}\n\n{note}"
+                    files.extend((f"{name}.png", data, "image/png") for name, data in references)
+                try:
+                    edit = client.images.edit(
+                        model=self.model,
+                        image=files,
+                        prompt=full_prompt,
+                        size=size,
+                        n=1,
+                    )
+                except Exception as exc:  # pragma: no cover - network errors
+                    check_cancelled()
+                    raise ProviderError(f"openai edit failed: {exc}") from exc
+                return self._from_bytes(base64.b64decode(edit.data[0].b64_json))
 
-        item = result.data[0]
-        b64 = getattr(item, "b64_json", None)
-        if b64:
-            return self._from_bytes(base64.b64decode(b64))
-        raise ProviderError("openai returned no image data")
+            kwargs: dict[str, object] = {
+                "model": self.model,
+                "prompt": full_prompt,
+                "size": size,
+                "n": 1,
+            }
+            if self.model == "gpt-image-1":
+                kwargs["background"] = "opaque"
+                kwargs["quality"] = "high"
+
+            try:
+                result = client.images.generate(**kwargs)
+            except Exception as exc:  # pragma: no cover - network errors
+                check_cancelled()
+                raise ProviderError(f"openai generation failed: {exc}") from exc
+
+            item = result.data[0]
+            b64 = getattr(item, "b64_json", None)
+            if b64:
+                return self._from_bytes(base64.b64decode(b64))
+            raise ProviderError("openai returned no image data")
+        finally:
+            unregister()
+            client.close()

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from book_studio.bootstrap import Runtime
 from book_studio.generation.application.handlers import HandlerRegistry, JobContext
+from book_studio.kinds.plugins._illustrated.identity import DetailLevel
 from book_studio.shared.errors import InvalidInputError
 from book_studio.studio.coloring import book_review, export, pipeline
 from book_studio.studio.coloring.book import Book, BookStore
@@ -56,6 +57,7 @@ class BlueprintPayload(BaseModel):
 
 class AnchorPayload(BaseModel):
     world: str = Field(default="", max_length=600)
+    detail_level: DetailLevel | None = None
 
 
 class SheetPayload(BaseModel):
@@ -286,7 +288,9 @@ class AnchorHandler(_Handler):
         assert isinstance(payload, AnchorPayload)
         store = _store(self.runtime, ctx)
         ctx.checkpoint(0.1, "Gerando âncora visual de estilo…", focus="anchor")
-        pipeline.generate_anchor(store, store.load(), payload.world)
+        pipeline.generate_anchor(
+            store, store.load(), payload.world, detail_level=payload.detail_level
+        )
         return None
 
 
@@ -491,7 +495,7 @@ def register(registry: HandlerRegistry, runtime: Runtime) -> None:
         ("coloring.page", PageHandler(runtime), "Uma página"),
         ("coloring.pages", PagesHandler(runtime), "Várias páginas"),
         ("coloring.page_edit", PageEditHandler(runtime), "Ajuste de página"),
-        ("coloring.review", ReviewHandler(runtime), "Revisão das páginas por IA"),
+        ("coloring.review", ReviewHandler(runtime), "Revisão das páginas"),
         ("coloring.cover", CoverHandler(runtime), "Capa"),
         ("coloring.finishing", FinishingHandler(runtime), "Título, sinopse e direção de capa"),
         ("coloring.export", ExportHandler(runtime), "Exportação em PDF"),

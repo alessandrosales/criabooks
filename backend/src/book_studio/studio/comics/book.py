@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -20,6 +20,7 @@ from book_studio.identity.application.service import (
     IdentityService,
     SheetStatus,
 )
+from book_studio.kinds.plugins._illustrated.identity import DetailLevel, parse_detail_level
 from book_studio.publishing.application.service import (
     Block,
     Page,
@@ -135,6 +136,10 @@ class ComicBook:
     @property
     def style_prompt(self) -> str:
         return str(self.settings_raw.get("style_prompt", ""))
+
+    @property
+    def anchor_detail_level(self) -> DetailLevel:
+        return parse_detail_level(self.identity.story.get("anchor_detail_level"), self.kind)
 
     @property
     def provider(self) -> str:
@@ -258,6 +263,12 @@ class ComicStore:
     def set_anchor(self, revision_id: str | None) -> None:
         with self.services() as sv:
             sv.identity.set_anchor(self.ws, self.publication_id, revision_id)
+
+    def save_story(self, **story: Any) -> None:
+        with self.services() as sv:
+            profile = sv.identity.get(self.ws, self.publication_id)
+            merged = {**profile.story, **story}
+            sv.identity.save(replace(profile, story=merged))
 
     def put_png(self, png_bytes: bytes, name: str, prov: Provenance) -> str:
         with self.services() as sv:

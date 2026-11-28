@@ -229,8 +229,8 @@ def register(registry: HandlerRegistry, runtime: Runtime) -> None:
         ("puzzles.page", PageHandler(runtime), "Geração de uma página"),
         ("puzzles.bible", BibleHandler(runtime), "Conceito e regras do livro"),
         ("puzzles.concept", ConceptHandler(runtime), "Guia (conceito e plano de páginas)"),
-        ("puzzles.page_edit", PageEditHandler(runtime), "Ajuste de página por IA"),
-        ("puzzles.review", ReviewHandler(runtime), "Revisão das páginas por IA"),
+        ("puzzles.page_edit", PageEditHandler(runtime), "Ajuste de página"),
+        ("puzzles.review", ReviewHandler(runtime), "Revisão das páginas"),
         ("puzzles.export", ExportHandler(runtime), "Exportação do PDF"),
     ):
         registry.register(job_type, handler, description)

@@ -9,6 +9,7 @@ import base64
 import os
 from typing import Any
 
+from book_studio.generation.application.handlers import check_cancelled, current_cancel_token
 from book_studio.generation.application.llm import LLMError
 from book_studio.generation.infrastructure import codex_auth
 
@@ -56,14 +57,22 @@ def _openai(instructions: str, user_prompt: str, model: str | None, image: bytes
         {"role": "system", "content": instructions},
         {"role": "user", "content": user},
     ]
+    check_cancelled()
+    client = OpenAI()
+    token = current_cancel_token()
+    unregister = token.on_cancel(client.close) if token is not None else (lambda: None)
     try:
-        resp = OpenAI().chat.completions.create(
+        resp = client.chat.completions.create(
             model=text_model,
             response_format={"type": "json_object"},
             messages=messages,
         )
     except Exception as exc:  # pragma: no cover - network
+        check_cancelled()
         raise LLMError(f"falha no OpenAI: {exc}") from exc
+    finally:
+        unregister()
+        client.close()
     content = resp.choices[0].message.content if resp.choices else None
     if not isinstance(content, str) or not content:
         raise LLMError("OpenAI retornou resposta vazia")

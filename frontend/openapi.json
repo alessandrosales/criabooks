@@ -6636,6 +6636,15 @@
             ],
             "title": "Anchor Revision Id"
           },
+          "anchor_detail_level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Anchor Detail Level"
+          },
           "anchor_references": {
             "$ref": "#/components/schemas/AnchorReferencesOut"
           },
@@ -6700,6 +6709,7 @@
           "synopsis",
           "briefing_ready",
           "anchor_revision_id",
+          "anchor_detail_level",
           "anchor_references",
           "bible",
           "characters",
@@ -7476,6 +7486,15 @@
             ],
             "title": "Anchor Revision Id"
           },
+          "anchor_detail_level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Anchor Detail Level"
+          },
           "available_layouts": {
             "items": {
               "type": "string"
@@ -7521,6 +7540,7 @@
           "reading_direction",
           "screentone",
           "anchor_revision_id",
+          "anchor_detail_level",
           "available_layouts",
           "characters",
           "pages",

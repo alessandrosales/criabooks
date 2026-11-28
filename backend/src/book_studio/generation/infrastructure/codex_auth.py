@@ -14,10 +14,14 @@ import time
 import webbrowser
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+
+import httpx
+
+from book_studio.generation.application.handlers import check_cancelled, current_cancel_token
 
 CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
 DEVICE_CODE_URL = "https://auth.openai.com/api/accounts/deviceauth/usercode"
@@ -436,31 +440,51 @@ _TRANSIENT_ERRORS: tuple[type[BaseException], ...] = (
     http.client.RemoteDisconnected,
     ConnectionError,
     TimeoutError,
+    httpx.TransportError,
 )
 STREAM_ATTEMPTS = 3
 STREAM_BACKOFF_S = (3.0, 8.0)
 
 
 def _post_stream_once(url: str, payload: bytes, headers: dict[str, str], timeout: int) -> str:
-    request = Request(url, data=payload, headers=headers, method="POST")
+    check_cancelled()
+    token = current_cancel_token()
+    client = httpx.Client(timeout=httpx.Timeout(timeout, connect=20.0))
+    unregister = token.on_cancel(client.close) if token is not None else (lambda: None)
     try:
-        with urlopen(request, timeout=timeout) as response:
-            return cast(str, response.read().decode())
-    except HTTPError as error:
-        body = error.read().decode(errors="replace").strip()
-        detail = f": {body[:400]}" if body else ""
-        raise CodexRequestError(
-            f"A geracao de imagem foi recusada pelo ChatGPT Plus ({error.code}){detail}",
-            error.code,
-        ) from error
+        with client.stream("POST", url, content=payload, headers=headers) as response:
+            if response.status_code >= 400:
+                body = response.read().decode(errors="replace").strip()
+                detail = f": {body[:400]}" if body else ""
+                raise CodexRequestError(
+                    f"A geracao de imagem foi recusada pelo ChatGPT Plus ({response.status_code}){detail}",
+                    response.status_code,
+                )
+            chunks: list[str] = []
+            for chunk in response.iter_text():
+                check_cancelled()
+                chunks.append(chunk)
+            return "".join(chunks)
+    except Exception:
+        check_cancelled()
+        raise
+    finally:
+        unregister()
+        client.close()
 
 
 def _post_stream(url: str, payload: bytes, headers: dict[str, str], timeout: int) -> str:
     """POST and read the whole event stream, retrying transient network failures."""
+    token = current_cancel_token()
     last: BaseException | None = None
     for attempt in range(STREAM_ATTEMPTS):
+        check_cancelled()
         if attempt:
-            time.sleep(STREAM_BACKOFF_S[min(attempt - 1, len(STREAM_BACKOFF_S) - 1)])
+            delay = STREAM_BACKOFF_S[min(attempt - 1, len(STREAM_BACKOFF_S) - 1)]
+            if token is not None:
+                token.wait(delay)
+            else:
+                time.sleep(delay)
         try:
             return _post_stream_once(url, payload, headers, timeout)
         except CodexRequestError as error:
@@ -468,8 +492,10 @@ def _post_stream(url: str, payload: bytes, headers: dict[str, str], timeout: int
                 raise
             last = error
         except _TRANSIENT_ERRORS as error:
+            check_cancelled()
             last = error
         except URLError as error:
+            check_cancelled()
             last = error
     if isinstance(last, CodexRequestError):
         raise last

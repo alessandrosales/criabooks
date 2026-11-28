@@ -12,6 +12,7 @@ import { Input } from "~/components/ui/input"
 import { Spinner } from "~/components/ui/spinner"
 import { Textarea } from "~/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip"
+import { type AnchorDetailLevel, AnchorDetailPicker } from "~/features/guide/AnchorDetailPicker"
 import { type Bible, BiblePanel } from "~/features/guide/BibleForm"
 import { type GuideStep, GuideWizard } from "~/features/guide/GuideWizard"
 import { useAiBusy } from "~/features/jobs/busy"
@@ -141,6 +142,7 @@ function AnchorPanel({ book }: { book: ColoringBook }) {
   const anchor = useAnchorActions(book.id)
   const ai = useAiBusy(book.id)
   const anchorBusy = ai.isBusy("anchor")
+  const [detailLevel, setDetailLevel] = useState<AnchorDetailLevel>(book.anchor_detail_level)
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-5 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
@@ -159,9 +161,16 @@ function AnchorPanel({ book }: { book: ColoringBook }) {
               layout: t(`coloring.layouts.${book.page_layout}`, book.page_layout),
             })}
           </p>
+          <AnchorDetailPicker value={detailLevel} onChange={setDetailLevel} disabled={anchorBusy} />
           <InlineJobStatus publicationId={book.id} types={["coloring.anchor"]} />
           <div className="flex flex-wrap gap-2">
-            <JobButton publicationId={book.id} job="anchor" variant="default" busy={anchorBusy}>
+            <JobButton
+              publicationId={book.id}
+              job="anchor"
+              payload={{ detail_level: detailLevel }}
+              variant="default"
+              busy={anchorBusy}
+            >
               {book.anchor_revision_id
                 ? t("coloring.anchor.regenerate")
                 : t("coloring.anchor.generate")}

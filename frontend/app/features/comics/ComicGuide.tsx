@@ -21,6 +21,7 @@ import { Spinner } from "~/components/ui/spinner"
 import { Textarea } from "~/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip"
 import { FileButton, RevisionImage, StatusBadge } from "~/features/coloring/components"
+import { type AnchorDetailLevel, AnchorDetailPicker } from "~/features/guide/AnchorDetailPicker"
 import { type Bible, BiblePanel } from "~/features/guide/BibleForm"
 import { type GuideStep, GuideWizard, guideState } from "~/features/guide/GuideWizard"
 import { useKindJobLabels, useKindText } from "~/features/guide/kindText"
@@ -222,6 +223,7 @@ function AnchorPanel({ book }: { book: ComicBook }) {
   const labels = useComicJobLabels(book)
   const ai = useAiBusy(book.id)
   const anchorBusy = ai.isBusy("anchor")
+  const [detailLevel, setDetailLevel] = useState<AnchorDetailLevel>(book.anchor_detail_level)
   return (
     <div className="grid gap-5 md:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
       <RevisionImage
@@ -239,9 +241,16 @@ function AnchorPanel({ book }: { book: ComicBook }) {
             color: book.screentone ? kt("bw") : kt("color"),
           })}
         </p>
+        <AnchorDetailPicker value={detailLevel} onChange={setDetailLevel} disabled={anchorBusy} />
         <InlineJobStatus publicationId={book.id} types={["comics.anchor"]} labels={labels} />
         <div className="flex flex-wrap gap-2">
-          <ComicJobButton book={book} job="anchor" variant="default" busy={anchorBusy}>
+          <ComicJobButton
+            book={book}
+            job="anchor"
+            payload={{ detail_level: detailLevel }}
+            variant="default"
+            busy={anchorBusy}
+          >
             {book.anchor_revision_id
               ? t("coloring.anchor.regenerate")
               : t("coloring.anchor.generate")}

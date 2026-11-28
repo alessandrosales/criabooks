@@ -164,6 +164,13 @@ class SqlJobStore:
                 return ControlFlags(pause_requested=False, cancel_requested=True)
             return ControlFlags(row.pause_requested, row.cancel_requested)
 
+    def control_flags(self, job_id: str) -> ControlFlags:
+        with self._sessions() as s:
+            row = s.get(JobRow, job_id)
+            if row is None:
+                return ControlFlags(pause_requested=False, cancel_requested=True)
+            return ControlFlags(row.pause_requested, row.cancel_requested)
+
     def finish(
         self,
         job_id: str,

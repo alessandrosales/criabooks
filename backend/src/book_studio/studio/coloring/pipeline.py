@@ -16,12 +16,18 @@ from pathlib import Path
 
 from PIL import Image
 
+from book_studio.generation.application.handlers import (
+    CancelRequestedError,
+    PauseRequestedError,
+    check_cancelled,
+)
 from book_studio.generation.application.images import (
     default_image_provider,
     generate_matching,
     get_provider,
 )
 from book_studio.generation.application.llm import call_text_llm, extract_json_object
+from book_studio.kinds.plugins._illustrated.identity import DetailLevel
 from book_studio.kinds.plugins.coloring_book.brief import (
     BibleCharacter,
     StoryBible,
@@ -334,16 +340,25 @@ def anchor_references(store: BookStore, book: Book) -> list[bytes]:
     return refs[:_MAX_ANCHOR_REFERENCES]
 
 
-def generate_anchor(store: BookStore, book: Book, world: str = "") -> None:
+def generate_anchor(
+    store: BookStore,
+    book: Book,
+    world: str = "",
+    *,
+    detail_level: DetailLevel | None = None,
+) -> None:
     """Draws and saves the book's own style anchor, guided by the chosen references."""
     cfg = book.config()
     provider_name, model = provider_for(book)
     refs = anchor_references(store, book)
+    level = detail_level or book.anchor_detail_level
+    store.save_story(book, anchor_detail_level=level)
     prompt = style_anchor_prompt(
         style_context=book.context_prompt,
         world=world or book_world(book),
         page_layout_rule=PAGE_LAYOUT_PROMPTS.get(book.page_layout, ""),
         layout_reference=bool(refs),
+        detail_level=level,
     )
     img = generate_matching(
         get_provider(provider_name, model),
@@ -363,7 +378,11 @@ def generate_anchor(store: BookStore, book: Book, world: str = "") -> None:
         line_art,
         "style-anchor",
         provenance(
-            GeneratorSource.AI_IMAGE, provider=provider_name, model=model, role="style_anchor"
+            GeneratorSource.AI_IMAGE,
+            provider=provider_name,
+            model=model,
+            role="style_anchor",
+            detail_level=level,
         ),
         asset,
     )
@@ -559,6 +578,7 @@ def generate_page(
         best_score = float("-inf")
         provider = get_provider(provider_name, model)
         for _ in range(max(1, candidates)):
+            check_cancelled()
             img = generate_matching(
                 provider,
                 job.prompt,
@@ -587,6 +607,10 @@ def generate_page(
             index=page.index,
         )
         _save_page_image(store, book, page, best, job, prov)
+    except (CancelRequestedError, PauseRequestedError):
+        page.status = "done" if page.art_revision_id else "pending"
+        page.error = None
+        raise
     except Exception as exc:  # provider/processing failures surface on the page
         page.status = "error"
         page.error = str(exc)
@@ -658,6 +682,10 @@ def edit_page(store: BookStore, book: Book, page: PageState, instruction: str) -
         merged = f"{page.prompt.strip()}\n{note}".strip()
         if len(merged) <= _MAX_PROMPT:
             page.prompt = merged
+    except (CancelRequestedError, PauseRequestedError):
+        page.status = "done" if page.art_revision_id else "pending"
+        page.error = None
+        raise
     except Exception as exc:
         page.status = "error" if page.art_revision_id is None else "done"
         page.error = str(exc)
@@ -881,6 +909,10 @@ def render_cover(store: BookStore, book: Book) -> None:
         )
         store.set_cover_art(cover, revision)
         cover.status = "done"
+    except (CancelRequestedError, PauseRequestedError):
+        cover.status = "done" if cover.revision_id else "pending"
+        cover.error = None
+        raise
     except Exception as exc:
         cover.status = "error"
         cover.error = str(exc)

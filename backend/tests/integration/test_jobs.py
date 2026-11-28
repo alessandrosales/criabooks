@@ -107,6 +107,57 @@ def test_cancel_mid_run(runtime: Runtime) -> None:
     assert done.finished_at is not None
 
 
+def test_cancel_aborts_blocking_call_immediately(runtime: Runtime) -> None:
+    import threading
+    import time
+
+    from pydantic import BaseModel
+
+    from book_studio.generation.application.handlers import current_cancel_token
+
+    class _NoPayload(BaseModel):
+        pass
+
+    started = threading.Event()
+    aborted = threading.Event()
+
+    class _BlockingHandler:
+        payload_schema = _NoPayload
+
+        def __call__(self, ctx: Any, payload: BaseModel) -> dict[str, Any]:
+            token = current_cancel_token()
+            assert token is not None
+            unregister = token.on_cancel(aborted.set)
+            started.set()
+            try:
+                aborted.wait(timeout=10.0)
+                token.check()
+            finally:
+                unregister()
+            return {}
+
+    handlers = HandlerRegistry()
+    handlers.register("test.blocking", _BlockingHandler(), "blocking")
+    svc = JobService(runtime.job_store, handlers)
+    job = svc.enqueue(WS, "test.blocking", {})
+    runner = JobRunner(runtime.job_store, handlers, "w", cancel_poll_seconds=0.05)
+
+    result_box: list[Any] = []
+    t0 = time.monotonic()
+    worker = threading.Thread(target=lambda: result_box.append(runner.run_once()))
+    worker.start()
+    assert started.wait(timeout=2.0)
+    svc.cancel(WS, job.id)
+    worker.join(timeout=2.0)
+    elapsed = time.monotonic() - t0
+
+    assert not worker.is_alive()
+    assert aborted.is_set()
+    assert elapsed < 2.0
+    assert result_box[0] is not None
+    assert result_box[0].status is JobStatus.CANCELLED
+
+
 def test_cancel_queued_and_invalid_transitions(runtime: Runtime) -> None:
     from book_studio.shared.errors import ConflictError
 

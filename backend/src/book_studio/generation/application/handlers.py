@@ -1,7 +1,10 @@
 """Job handlers: what a job type does. Handlers are cooperative: they call ``checkpoint``."""
 
+import contextlib
+import threading
 import time
 from collections.abc import Callable
+from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -10,12 +13,85 @@ from pydantic import BaseModel, Field
 from book_studio.shared.ids import WorkspaceId
 
 
-class PauseRequestedError(Exception):
+class PauseRequestedError(BaseException):
     """Raised at a checkpoint when the user asked to pause; the runner parks the job."""
 
 
-class CancelRequestedError(Exception):
-    """Raised at a checkpoint when the user asked to cancel."""
+class CancelRequestedError(BaseException):
+    """Raised when the user asked to cancel the running job."""
+
+
+class CancelToken:
+    """Thread-safe cancellation signal shared between the runner watcher and active calls."""
+
+    def __init__(self) -> None:
+        self._event = threading.Event()
+        self._lock = threading.Lock()
+        self._callbacks: list[Callable[[], None]] = []
+
+    @property
+    def is_cancelled(self) -> bool:
+        return self._event.is_set()
+
+    def cancel(self) -> None:
+        self._event.set()
+        with self._lock:
+            callbacks = list(self._callbacks)
+            self._callbacks.clear()
+        for fn in callbacks:
+            with contextlib.suppress(Exception):
+                fn()
+
+    def on_cancel(self, callback: Callable[[], None]) -> Callable[[], None]:
+        """Registers an abort callback (invoked immediately if already cancelled)."""
+        run_now = False
+        with self._lock:
+            if self._event.is_set():
+                run_now = True
+            else:
+                self._callbacks.append(callback)
+        if run_now:
+            with contextlib.suppress(Exception):
+                callback()
+            return lambda: None
+
+        def _unregister() -> None:
+            with self._lock:
+                if callback in self._callbacks:
+                    self._callbacks.remove(callback)
+
+        return _unregister
+
+    def check(self) -> None:
+        if self._event.is_set():
+            raise CancelRequestedError
+
+    def wait(self, seconds: float) -> None:
+        if self._event.wait(seconds):
+            raise CancelRequestedError
+
+
+_CURRENT_CANCEL_TOKEN: ContextVar[CancelToken | None] = ContextVar(
+    "book_studio_cancel_token", default=None
+)
+
+
+def current_cancel_token() -> CancelToken | None:
+    return _CURRENT_CANCEL_TOKEN.get()
+
+
+def set_cancel_token(token: CancelToken | None) -> Token[CancelToken | None]:
+    return _CURRENT_CANCEL_TOKEN.set(token)
+
+
+def reset_cancel_token(reset_token: Token[CancelToken | None]) -> None:
+    _CURRENT_CANCEL_TOKEN.reset(reset_token)
+
+
+def check_cancelled() -> None:
+    token = _CURRENT_CANCEL_TOKEN.get()
+    if token is not None:
+        token.check()
 
 
 class JobContext(Protocol):

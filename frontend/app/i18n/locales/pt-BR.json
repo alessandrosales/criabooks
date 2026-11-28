@@ -157,12 +157,12 @@
   },
   "jobs": {
     "title": "Atividade",
-    "empty": "Nenhuma tarefa ainda. O que a IA gerar aparece aqui.",
+    "empty": "Nenhuma tarefa ainda. O que você gerar aparece aqui.",
     "pause": "Pausar",
     "resume": "Continuar",
     "cancel": "Cancelar",
-    "pausing": "pausando…",
-    "cancelling": "cancelando…",
+    "pausing": "Pausando…",
+    "cancelling": "Cancelando…",
     "status": {
       "queued": "Na fila",
       "running": "Rodando",
@@ -255,6 +255,21 @@
       "regenerate": "Gerar de novo",
       "upload": "Enviar imagem",
       "clear": "Remover",
+      "detailLabel": "Nível de detalhes",
+      "detail": {
+        "low": {
+          "label": "Baixo",
+          "hint": "Traço limpo, fundos simples e pouca retícula/sombreamento (recomendado para mangá, webtoon e manhwa)."
+        },
+        "medium": {
+          "label": "Médio",
+          "hint": "Equilíbrio entre clareza e detalhe, com sombreamento moderado e cenários legíveis."
+        },
+        "high": {
+          "label": "Alto",
+          "hint": "Traço rico, hachuras/retículas densas e cenários elaborados."
+        }
+      },
       "uploadHint": "“Enviar imagem” usa a imagem enviada como a própria âncora. Para só inspirar a geração, use as referências abaixo.",
       "refsTitle": "Referências de estilo",
       "refsHint_one": "{{count}} referência selecionada (até {{max}} são usadas). Elas guiam a próxima geração da âncora.",
@@ -1338,9 +1353,9 @@
     }
   },
   "ai": {
-    "generating": "Gerando com IA…",
-    "queued": "Na fila da IA…",
-    "paused": "Geração pausada",
-    "writing": "Escrevendo com IA…"
+    "generating": "Gerando…",
+    "queued": "Na fila…",
+    "paused": "Pausado",
+    "writing": "Criando…"
   }
 }

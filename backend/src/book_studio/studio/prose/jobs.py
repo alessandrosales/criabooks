@@ -188,9 +188,9 @@ def register(registry: HandlerRegistry, runtime: Runtime) -> None:
         ("prose.outline", OutlineHandler(runtime), "Sumário do livro"),
         ("prose.bible", BibleHandler(runtime), "Conceito e regras do livro"),
         ("prose.concept", ConceptHandler(runtime), "Guia (conceito, elenco e sumário)"),
-        ("prose.chapter", ChapterHandler(runtime), "Rascunho com IA"),
-        ("prose.chapter_edit", ChapterEditHandler(runtime), "Ajuste de texto por IA"),
-        ("prose.review", ReviewHandler(runtime), "Revisão do texto por IA"),
+        ("prose.chapter", ChapterHandler(runtime), "Criação de rascunho"),
+        ("prose.chapter_edit", ChapterEditHandler(runtime), "Ajuste de texto"),
+        ("prose.review", ReviewHandler(runtime), "Revisão do texto"),
         ("prose.export", ExportHandler(runtime), "Exportação (PDF / EPUB reflowable)"),
     ):
         registry.register(job_type, handler, description)

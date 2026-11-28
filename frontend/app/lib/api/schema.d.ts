@@ -1514,6 +1514,11 @@ export interface components {
             briefing_ready: boolean;
             /** Anchor Revision Id */
             anchor_revision_id: string | null;
+            /**
+             * Anchor Detail Level
+             * @enum {string}
+             */
+            anchor_detail_level: "low" | "medium" | "high";
             anchor_references: components["schemas"]["AnchorReferencesOut"];
             book_review?: components["schemas"]["BookReviewOut"] | null;
             /** Bible */
@@ -1765,6 +1770,11 @@ export interface components {
             screentone: boolean;
             /** Anchor Revision Id */
             anchor_revision_id: string | null;
+            /**
+             * Anchor Detail Level
+             * @enum {string}
+             */
+            anchor_detail_level: "low" | "medium" | "high";
             /** Available Layouts */
             available_layouts: string[];
             /** Characters */

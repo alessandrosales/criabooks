@@ -27,6 +27,7 @@ from book_studio.identity.application.service import (
     IdentityService,
     SheetStatus,
 )
+from book_studio.kinds.plugins._illustrated.identity import DetailLevel, parse_detail_level
 from book_studio.kinds.plugins.coloring_book.brief import StoryBible, StoryBrief
 from book_studio.kinds.plugins.coloring_book.identity import CharacterDesign, parse_design
 from book_studio.kinds.plugins.coloring_book.kind import ColoringBookBriefing, ColoringBookSettings
@@ -244,6 +245,10 @@ class Book:
         if self.settings.page_layout is not None:
             return self.settings.page_layout.value
         return default_page_layout_for_category(self.category)
+
+    @property
+    def anchor_detail_level(self) -> DetailLevel:
+        return parse_detail_level(self.identity.story.get("anchor_detail_level"), self.category)
 
     @property
     def caption_enabled(self) -> bool:

@@ -269,14 +269,37 @@ LAYOUT_REFERENCE_NOTE = (
 )
 
 
+_COLORING_DETAIL_RULES: dict[str, str] = {
+    "low": (
+        "DETAIL LEVEL: LOW. Keep the line art very clean, open and uncluttered with large easy-to-color "
+        "shapes, simple minimal background elements, generous white space and zero dense hatching or "
+        "intricate micro-patterns."
+    ),
+    "medium": (
+        "DETAIL LEVEL: MEDIUM. Balanced coloring-book line art with clear contours, moderate "
+        "environmental details and comfortable open areas without visual overcrowding."
+    ),
+    "high": (
+        "DETAIL LEVEL: HIGH. Richly detailed coloring-book line art with intricate patterns, "
+        "elaborate props and finely drawn environment elements while keeping crisp closed contours."
+    ),
+}
+
+
 def style_anchor_prompt(
-    *, style_context: str, world: str, page_layout_rule: str = "", layout_reference: bool = False
+    *,
+    style_context: str,
+    world: str,
+    page_layout_rule: str = "",
+    layout_reference: bool = False,
+    detail_level: str | None = None,
 ) -> str:
     """Prompt for the book's own style anchor: its world, without any character."""
     setting = world.strip() or "a charming, typical setting of this book's world"
     parts = [
         style_context.strip(),
         page_layout_rule.strip(),
+        _COLORING_DETAIL_RULES.get(detail_level or "", ""),
         LAYOUT_REFERENCE_NOTE if layout_reference else "",
         "STYLE ANCHOR: one establishing scene of the book's world that shows the exact line "
         "weight, level of detail, white space and composition every page will follow.",

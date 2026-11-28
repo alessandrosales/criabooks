@@ -55,8 +55,9 @@ export function useAiBusy(publicationId: string | undefined): AiBusy {
   const map = new Map<BusyTarget, string>()
   const active = (jobs ?? []).filter((job) => !TERMINAL.has(job.status))
   for (const job of active) {
-    const text =
-      job.status === "queued"
+    const text = job.cancel_requested
+      ? t("jobs.cancelling")
+      : job.status === "queued"
         ? t("ai.queued")
         : job.status === "paused"
           ? t("ai.paused")

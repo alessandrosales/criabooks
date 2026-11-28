@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Studio v2 — Documentação Completa do Projeto e dos 19 Formatos</title>
+  <meta name="description" content="Documentação técnica e editorial completa do Book Studio v2: arquitetura modular, pipeline assíncrono, provedores de IA e guia passo a passo para criar cada um dos 19 formatos editoriais." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Barra Mobile -->
+  <header class="mobile-bar">
+    <strong>Book Studio v2 · Docs</strong>
+    <button type="button" class="menu-btn" id="menuToggle" aria-expanded="false" aria-controls="sidebarNav">
+      Menu
+    </button>
+  </header>
+
+  <div class="layout">
+    <!-- Navegação Lateral -->
+    <aside class="sidebar" id="sidebarNav" aria-label="Navegação da documentação">
+      <a class="brand" href="#topo">
+        <span class="brand-mark" aria-hidden="true">BS</span>
+        <span class="brand-text">
+          <strong>Book Studio v2</strong>
+          <span>Editora Virtual · Docs</span>
+        </span>
+      </a>
+
+      <nav class="nav-group">
+        <span class="nav-title">O Projeto</span>
+        <a class="nav-link" href="#visao-geral">Visão geral e princípios</a>
+        <a class="nav-link" href="#arquitetura">Arquitetura e processos</a>
+        <a class="nav-link" href="#contextos">Contextos e taxonomia</a>
+        <a class="nav-link" href="#setup">Instalação e comandos</a>
+        <a class="nav-link" href="#fluxo-editorial">Fluxo em 4 etapas</a>
+        <a class="nav-link" href="#motores">Os 4 motores do Studio <span class="nav-pill">4</span></a>
+      </nav>
+
+      <nav class="nav-group">
+        <span class="nav-title">Como Criar Cada Formato</span>
+        <a class="nav-link" href="#formatos">Catálogo completo <span class="nav-pill">19</span></a>
+        <a class="nav-link" href="#motor-coloring">Colorir <span class="nav-pill">1</span></a>
+        <a class="nav-link" href="#motor-puzzles">Puzzles, Atividades e Papelaria <span class="nav-pill">9</span></a>
+        <a class="nav-link" href="#motor-comics">Quadrinhos e Ilustrados <span class="nav-pill">4</span></a>
+        <a class="nav-link" href="#motor-prose">Prosa e Editorial <span class="nav-pill">5</span></a>
+      </nav>
+
+      <nav class="nav-group">
+        <span class="nav-title">Produção &amp; Engenharia</span>
+        <a class="nav-link" href="#impressao">Padrões de impressão e KDP</a>
+        <a class="nav-link" href="#novo-formato">Criar um novo formato (dev)</a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <strong>Stack v2:</strong> Python 3.12 · FastAPI · SQLAlchemy · React Router · shadcn/ui · Tailwind 4
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="main" id="topo">
+
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-inner">
+          <span class="eyebrow">Documentação Oficial · Book Studio v2</span>
+          <h1>Como funciona o projeto e como criar cada um dos 19 formatos</h1>
+          <p>
+            O <strong>Book Studio v2</strong> é uma editora virtual assistida por IA construída sobre um único núcleo editorial
+            com plugins por formato. O autor descreve a obra e percorre um fluxo guiado — do briefing ao arquivo pronto para
+            Amazon KDP, gráfica ou plataforma digital — com revisões imutáveis, jobs retomáveis e padrões técnicos verificáveis.
+          </p>
+          <div class="hero-metrics">
+            <div class="metric">
+              <strong>19</strong>
+              <span>Formatos (plugins de Tipo) registrados</span>
+            </div>
+            <div class="metric">
+              <strong>4</strong>
+              <span>Motores do Studio (<code>coloring</code>, <code>puzzles</code>, <code>comics</code>, <code>prose</code>)</span>
+            </div>
+            <div class="metric">
+              <strong>7</strong>
+              <span>Contextos isolados no backend modular</span>
+            </div>
+            <div class="metric">
+              <strong>4 etapas</strong>
+              <span>Briefing → Identidade → Páginas → Exportação</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           1. VISÃO GERAL E PRINCÍPIOS
+           ================================================================ -->
+      <section class="doc-section" id="visao-geral">
+        <div class="section-header">
+          <span class="section-kicker">01 · Produto</span>
+          <h2>Visão geral e princípios editoriais</h2>
+          <p>
+            Sucessor do <code>color-book-studio</code> (v1), o Book Studio v2 foi reescrito para deixar de ser uma ferramenta
+            exclusiva de livros de colorir e se tornar uma plataforma multipublicação local-first, já desenhada para evoluir para SaaS.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card notch">
+            <h4>1. Um núcleo, muitos Tipos</h4>
+            <p>
+              Tudo o que dois formatos compartilham (capa, elenco, âncora visual, perfil de impressão, fila de jobs, ativos e exportação)
+              vive no núcleo. Cada formato entra como um plugin em <code>kinds/plugins/</code>.
+            </p>
+          </article>
+          <article class="card notch">
+            <h4>2. Algoritmo quando possível, IA quando necessário</h4>
+            <p>
+              Grades de caça-palavras, cruzadas, labirintos, sudoku, criptogramas, ligar pontos, planners e moldes de papercraft
+              são gerados por algoritmos determinísticos por <em>seed</em> com verificação por solver. A IA entra na escrita, arte e revisão.
+            </p>
+          </article>
+          <article class="card notch">
+            <h4>3. Gerar é barato; perder trabalho é caro</h4>
+            <p>
+              Toda imagem, texto, grade ou PDF gerado vira uma <code>AssetRevision</code> imutável com <code>Provenance</code>
+              (provedor, modelo, template, seed e data). Jobs longos salvam checkpoints para pausar, cancelar e retomar de onde pararam.
+            </p>
+          </article>
+        </div>
+
+        <div class="callout">
+          <strong>Padrões editoriais como dados verificáveis (não texto solto em prompt)</strong>
+          <p>
+            Regras como espessura de traço (line QA), solução única em puzzles, direção de leitura (<code>ltr</code>, <code>rtl</code>, <code>vertical</code>),
+            sangria KDP, gutter progressivo e declaração de IA são dados estruturados em <code>PrintProfile</code> e validadores automáticos
+            exibidos antes da exportação.
+          </p>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           2. ARQUITETURA E PROCESSOS
+           ================================================================ -->
+      <section class="doc-section" id="arquitetura">
+        <div class="section-header">
+          <span class="section-kicker">02 · Arquitetura</span>
+          <h2>Como o projeto funciona por dentro</h2>
+          <p>
+            O repositório é um monorepo com três processos locais gerenciados por <code>honcho</code> (<code>Procfile</code>):
+            a interface SPA, a API FastAPI e um worker assíncrono separado. A API nunca chama um provedor de IA dentro de uma request HTTP.
+          </p>
+        </div>
+
+        <h3 class="subhead">Fluxo de processos em execução (local)</h3>
+        <div class="arch-diagram">
+          <div class="arch-row">
+            <div class="arch-node accent">
+              <small>FRONTEND · :5173</small>
+              <strong>React Router (SPA)</strong>
+              <p>shadcn/ui + Tailwind 4 + TanStack Query + i18n pt-BR. Renderiza formulários dinâmicos via JSON Schema.</p>
+            </div>
+            <div class="arch-arrow">HTTP/JSON ⇄<br />SSE (progresso) ⇠</div>
+            <div class="arch-node primary">
+              <small>BACKEND API · :8000</small>
+              <strong>FastAPI (book-studio-api)</strong>
+              <p>Valida entradas, persiste entidades no banco, enfileira Jobs e transmite eventos SSE por polling da versão do job.</p>
+            </div>
+            <div class="arch-arrow">SQL ⇄</div>
+            <div class="arch-node">
+              <small>BANCO DE DADOS</small>
+              <strong>SQLite (WAL)</strong>
+              <p><code>var/book_studio.db</code>. Todas as tabelas raiz possuem <code>workspace_id</code> (pronto para Postgres).</p>
+            </div>
+          </div>
+
+          <div class="arch-arrow-down">▼ enfileira Job no banco · Worker consome fila com versão otimista ▲</div>
+
+          <div class="arch-row">
+            <div class="arch-node accent">
+              <small>BACKGROUND PROCESS</small>
+              <strong>Worker (book-studio-worker)</strong>
+              <p>Executa handlers de <code>studio/*</code> (piloto automático, páginas, sheets, puzzles, capítulos, revisão IA e PDF/EPUB).</p>
+            </div>
+            <div class="arch-arrow">chama ➔</div>
+            <div class="arch-node">
+              <small>PROVEDORES DE IA</small>
+              <strong>Codex · OpenAI · Gemini</strong>
+              <p>Portas <code>ImageGenerator</code> e <code>TextGenerator</code> com <code>Provenance</code> registrada a cada geração.</p>
+            </div>
+            <div class="arch-arrow">grava ➔</div>
+            <div class="arch-node">
+              <small>STORAGE DE ARQUIVOS</small>
+              <strong>LocalBlobStorage</strong>
+              <p><code>var/blobs/{workspace}/{pub}/{asset}/{rev}.{ext}</code>. Troca transparente por S3/R2 no modo SaaS.</p>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="subhead">Estrutura do Monorepo</h3>
+        <pre><code>colot-book-studio-v2/
+├── backend/
+│   ├── src/book_studio/
+│   │   ├── workspace/      # Dono, configurações e preferências
+│   │   ├── publishing/     # Publication, Section, Page, Spread, Block, Outline
+│   │   ├── kinds/          # KindRegistry + 19 plugins em kinds/plugins/*
+│   │   ├── identity/       # Style, StyleAnchor, Character, CharacterSheet, StoryBible
+│   │   ├── generation/     # Provedores (codex, openai, gemini), fila de Jobs, worker, SSE
+│   │   ├── production/     # PrintProfile, line_art, line_qa, PDF, capa wrap, PDF/X, EPUB FXL/Reflow
+│   │   ├── assets/         # BlobStorage, Asset, AssetRevision (imutáveis)
+│   │   ├── studio/         # Orquestração por motor: coloring/, puzzles/, comics/, prose/
+│   │   ├── shared/         # Shared kernel (ids, clock, errors, provenance, db, uow, migrations)
+│   │   ├── web/            # Dependências FastAPI e mapeamento de erros (404/409/422)
+│   │   ├── migrations/     # Migrações Alembic aplicadas automaticamente na subida
+│   │   └── bootstrap.py    # Composition root (liga adapters, providers, kinds e job handlers)
+│   └── tests/              # unit/, contract/ (test_kind_contract.py), integration/
+├── frontend/
+│   └── app/
+│       ├── routes/         # /, /new, /p/:id/:stage, /settings, /system
+│       ├── features/       # coloring/, puzzles/, comics/, prose/, guide/, hub/, jobs/, kinds/, library/
+│       ├── components/ui/  # Componentes shadcn/ui (base-ui)
+│       ├── lib/api/        # Cliente HTTP e tipos TS gerados do OpenAPI
+│       └── i18n/           # Textos em pt-BR
+├── docs/                   # Produto, formatos, arquitetura, ADRs e esta documentação (docs/site/)
+├── Makefile                # setup · dev · api · worker · web · api-types · check · e2e
+└── Procfile                # api · worker · web (honcho)</code></pre>
+
+        <h3 class="subhead">Como o Frontend se adapta a cada formato</h3>
+        <div class="grid-2">
+          <div class="card">
+            <h4>Formulário dinâmico via JSON Schema</h4>
+            <p>
+              Ao abrir a etapa <strong>Briefing</strong>, o frontend consulta <code>GET /api/kinds/{key}/schemas</code> e o componente
+              <code>SchemaForm</code> renderiza automaticamente todos os campos de <code>briefing_schema</code> e <code>settings_schema</code>
+              com títulos em pt-BR, enums rotulados (<code>x-enum-labels</code>) e widgets customizados (<code>x-ui-widget</code>).
+            </p>
+          </div>
+          <div class="card">
+            <h4>Roteamento de etapas por motor</h4>
+            <p>
+              Em <code>frontend/app/routes/publication-stage.tsx</code>, a etapa <code>briefing</code> é universal e a etapa <code>kind</code>
+              permite trocar o formato enquanto a obra estiver vazia. Já <code>identity</code>, <code>pages</code> e <code>export</code> são
+              despachadas para o estúdio correspondente: <code>ColoringStage</code>, <code>PuzzleStage</code>, <code>ComicStage</code> ou <code>ProseStage</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           3. CONTEXTOS E TAXONOMIA
+           ================================================================ -->
+      <section class="doc-section" id="contextos">
+        <div class="section-header">
+          <span class="section-kicker">03 · Domínio</span>
+          <h2>Monólito modular, fronteiras e taxonomia editorial</h2>
+          <p>
+            Cada contexto do backend segue rigorosamente quatro camadas: <code>domain/</code> (regras puras e portas),
+            <code>application/</code> (casos de uso e DTOs públicos), <code>infrastructure/</code> (SQLAlchemy, disco, HTTP) e
+            <code>api/</code> (routers FastAPI). Um contexto nunca importa <code>domain</code> ou <code>infrastructure</code> de outro —
+            regra validada automaticamente pelo <code>import-linter</code> no <code>make lint</code>.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Contexto</th>
+                <th>Responsabilidade</th>
+                <th>Entidades / Conceitos Principais</th>
+                <th>Dependências permitidas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>workspace</code></td>
+                <td>Dono do ambiente, configurações globais e preferências</td>
+                <td><code>Workspace</code>, <code>Settings</code></td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><code>publishing</code></td>
+                <td>Estrutura editorial da obra e ciclo de vida</td>
+                <td><code>Publication</code>, <code>Section</code>, <code>Page</code>, <code>Spread</code>, <code>Block</code>, <code>Outline</code></td>
+                <td><code>kinds</code>, <code>assets</code>, <code>generation</code>, <code>workspace</code></td>
+              </tr>
+              <tr>
+                <td><code>kinds</code></td>
+                <td>Registro e contrato dos 19 plugins de formato</td>
+                <td><code>PublicationKind</code>, <code>KindDescriptor</code>, <code>Stage</code>, <code>ValidationIssue</code></td>
+                <td><code>identity</code>, <code>generation</code></td>
+              </tr>
+              <tr>
+                <td><code>identity</code></td>
+                <td>Consistência visual e narrativa da obra</td>
+                <td><code>Style</code>, <code>StyleAnchor</code>, <code>Character</code>, <code>CharacterSheet</code>, <code>StoryBible</code></td>
+                <td><code>assets</code>, <code>generation</code></td>
+              </tr>
+              <tr>
+                <td><code>generation</code></td>
+                <td>Provedores de IA, templates de prompt, fila de jobs, worker e SSE</td>
+                <td><code>ImageGenerator</code>, <code>TextGenerator</code>, <code>Job</code>, <code>PromptTemplate</code></td>
+                <td><code>assets</code></td>
+              </tr>
+              <tr>
+                <td><code>production</code></td>
+                <td>Processamento gráfico e empacotamento final</td>
+                <td><code>PrintProfile</code>, <code>line_art</code>, <code>line_qa</code>, <code>pdf</code>, <code>cover</code>, <code>pdfx</code>, <code>epub_fxl</code>, <code>epub_reflow</code></td>
+                <td><code>publishing</code>, <code>assets</code></td>
+              </tr>
+              <tr>
+                <td><code>assets</code></td>
+                <td>Armazenamento binário e versionamento imutável</td>
+                <td><code>BlobStorage</code>, <code>Asset</code>, <code>AssetRevision</code></td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><code>studio</code></td>
+                <td>Orquestração cross-contexto por família de formato (ADR-0028)</td>
+                <td><code>coloring/</code>, <code>puzzles/</code>, <code>comics/</code>, <code>prose/</code></td>
+                <td>Camada <code>application</code> dos contextos</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subhead">Taxonomia Editorial Unificada</h3>
+        <div class="taxonomy" aria-label="Árvore de taxonomia editorial">
+<span class="hl">Workspace</span> <span class="dim">(local na v2.0; multi-tenant por conta no SaaS)</span>
+└── <span class="hl">Publication</span> <span class="dim">── Tipo principal (kind), PrintProfile, Style, Elenco, ISBN, low_content, ai_disclosure</span>
+    └── <span class="hl">Section</span> <span class="dim">── Tipo da seção (pode variar no livro de atividades), papel: front_matter | body | answer_key | back_matter</span>
+        └── <span class="hl">Page / Spread</span> <span class="dim">── lado (recto/verso), número, template (no webtoon: fatia vertical)</span>
+            └── <span class="hl">Block</span> <span class="dim">── image | text | panel | balloon | puzzle_grid | answer_grid | cut_template</span>
+                └── referencia → <span class="hl">Asset</span> → <span class="hl">AssetRevision</span> <span class="dim">(imutável, com Provenance: provider, modelo, seed, template)</span>
+
+<span class="hl">Saída</span> = Publication × PrintProfile × OutputChannel <span class="dim">(print_pdf, cover_wrap, pdfx, epub_fxl, epub_reflow, webtoon_strip)</span>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           4. INSTALAÇÃO, COMANDOS E PROVEDORES
+           ================================================================ -->
+      <section class="doc-section" id="setup">
+        <div class="section-header">
+          <span class="section-kicker">04 · Operação</span>
+          <h2>Instalação, execução e configuração de provedores de IA</h2>
+          <p>
+            Todo o ambiente local é orquestrado pelo <code>Makefile</code> na raiz do projeto.
+            Requer Python 3.12 com <code>uv</code>, Node.js/npm e (opcionalmente) Ghostscript para conversão PDF/X e rasterização.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>Subir o ambiente completo</h4>
+            <pre><code># 1. Instalar dependências (backend + frontend)
+make setup
+
+# 2. Subir API (:8000), Worker e Web (:5173) juntos
+make dev</code></pre>
+            <p>
+              A interface abre em <code>http://localhost:5173</code> e a documentação interativa OpenAPI da API em
+              <code>http://127.0.0.1:8000/docs</code>. As migrações Alembic são aplicadas automaticamente ao iniciar.
+            </p>
+          </div>
+
+          <div class="card">
+            <h4>Comandos úteis do Makefile</h4>
+            <ul class="spec-list">
+              <li><span class="k">make api</span><span class="v">Sobe apenas a API (:8000)</span></li>
+              <li><span class="k">make worker</span><span class="v">Sobe apenas o worker de jobs</span></li>
+              <li><span class="k">make web</span><span class="v">Sobe apenas o Vite (:5173)</span></li>
+              <li><span class="k">make api-types</span><span class="v">Gera tipos TS do OpenAPI</span></li>
+              <li><span class="k">make lint</span><span class="v">Ruff + import-linter + Biome</span></li>
+              <li><span class="k">make typecheck</span><span class="v">Mypy strict + tsc</span></li>
+              <li><span class="k">make test / e2e</span><span class="v">Pytest + Vitest / Playwright</span></li>
+              <li><span class="k">make check</span><span class="v">Roda lint + typecheck + test</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="subhead">Provedores de IA suportados (<code>/settings</code>)</h3>
+        <div class="grid-3">
+          <div class="card tint">
+            <h4>ChatGPT / Codex (somente local)</h4>
+            <p>
+              Usa a conta ChatGPT do autor via login local (<code>codex_login.py</code>), habilitado quando
+              <code>enable_codex_provider=true</code>. Ideal para uso local sem custo extra de API (ADR-0016).
+            </p>
+          </div>
+          <div class="card">
+            <h4>OpenAI API</h4>
+            <p>
+              Suporta geração de texto (LLM para bíblia, roteiro, capítulos, pistas e revisão) e imagens via chave de API
+              configurada nas preferências do workspace ou variáveis de ambiente.
+            </p>
+          </div>
+          <div class="card">
+            <h4>Google Gemini API</h4>
+            <p>
+              Adapter nativo em <code>generation/infrastructure/providers/gemini.py</code> para geração de imagens e texto.
+              Pode ser selecionado globalmente ou sobrescrito nas configurações de cada publicação.
+            </p>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <strong>Importando livros da v1</strong>
+          <p>
+            Livros já produzidos no <code>../color-book-studio/output/web/</code> podem ser migrados para o banco da v2 com o comando
+            <code>uv run book-studio-import-v1</code> (implementado em <code>studio/coloring/importer.py</code>), preservando páginas,
+            personagens e revisões.
+          </p>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           5. FLUXO EDITORIAL COMUM
+           ================================================================ -->
+      <section class="doc-section" id="fluxo-editorial">
+        <div class="section-header">
+          <span class="section-kicker">05 · Experiência do Autor</span>
+          <h2>O fluxo editorial em 4 etapas</h2>
+          <p>
+            Todos os 19 formatos seguem a mesma coluna vertebral no workspace (<code>/p/:id/:stage</code>), com uma interface
+            baseada em <strong>hubs de cards de decisão</strong> que sempre destacam qual é o próximo passo.
+          </p>
+        </div>
+
+        <div class="stages-flow">
+          <div class="stage-step">
+            <span class="stage-num">0</span>
+            <h4>Tipo (<code>kind</code>)</h4>
+            <p>Escolhido em <code>/new</code> ao criar a publicação. Pode ser trocado enquanto a obra estiver vazia; depois fica travado.</p>
+          </div>
+          <div class="stage-step">
+            <span class="stage-num">1</span>
+            <h4>Briefing</h4>
+            <p>Define tema, público, quantidade de páginas/puzzles/capítulos, restrições ("Evitar") e configurações técnicas do formato.</p>
+          </div>
+          <div class="stage-step">
+            <span class="stage-num">2</span>
+            <h4>Identidade / Guia</h4>
+            <p>Constrói o guia da obra: Bíblia (regras e mundo), Âncora visual, Elenco com <em>character sheets</em> e Roteiro/Sumário (com editor TipTap).</p>
+          </div>
+          <div class="stage-step">
+            <span class="stage-num">3</span>
+            <h4>Páginas / Capítulos</h4>
+            <p>Produz o conteúdo em lote ou por item, permite edição pontual por instrução, capa (no colorir) e revisão automatizada por IA.</p>
+          </div>
+          <div class="stage-step">
+            <span class="stage-num">4</span>
+            <h4>Exportação</h4>
+            <p>Empacota o arquivo final (PDF, PDF/X, Capa Wrap, EPUB FXL, EPUB Reflowable ou tiras de Webtoon) com histórico de versões.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           6. OS 4 MOTORES DO STUDIO
+           ================================================================ -->
+      <section class="doc-section" id="motores">
+        <div class="section-header">
+          <span class="section-kicker">06 · Orquestração</span>
+          <h2>Os 4 motores do Studio (<code>studio/*</code>)</h2>
+          <p>
+            Para evitar duplicação de código entre formatos parecidos, os 19 plugins de Tipo são executados por 4 motores de estúdio
+            especializados, cada um com seu próprio conjunto de jobs no worker, endpoints REST e telas dedicadas no frontend.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="chip-row" style="margin-bottom:0.6rem">
+              <span class="badge badge-coloring">Motor 1 · studio/coloring</span>
+              <span class="badge badge-neutral">1 formato</span>
+            </div>
+            <h4>Ilustração Line Art &amp; Piloto Automático</h4>
+            <p>
+              Atende o <strong>Livro de colorir</strong> (<code>coloring_book</code>). Possui modo <strong>Piloto Automático</strong>
+              (<code>coloring.autopilot</code>) capaz de executar a obra inteira de ponta a ponta (blueprint → âncora → sheets → páginas →
+              acabamento → capa → PDF), com retomada por checkpoint, pós-processamento P&amp;B, QA de traço, legendas e capa wrap.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="chip-row" style="margin-bottom:0.6rem">
+              <span class="badge badge-puzzles">Motor 2 · studio/puzzles</span>
+              <span class="badge badge-neutral">9 formatos</span>
+            </div>
+            <h4>Procedural + Solver + Gabarito</h4>
+            <p>
+              Atende <strong>Caça-palavras, Palavras cruzadas, Labirinto, Ligar pontos, Sudoku, Criptograma, Livro de atividades,
+              Planner e Papercraft</strong>. Combina LLM opcional (listas temáticas, pistas, frases, prompts de diário) com geradores
+              determinísticos por <em>seed</em>, verificação por solver, edição pontual, revisão por IA e PDF com gabarito automático.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="chip-row" style="margin-bottom:0.6rem">
+              <span class="badge badge-comics">Motor 3 · studio/comics</span>
+              <span class="badge badge-neutral">4 formatos</span>
+            </div>
+            <h4>Quadrinhos &amp; Narrativa Ilustrada</h4>
+            <p>
+              Atende <strong>Mangá, Webtoon, HQ / Comic e Livro ilustrado infantil</strong>. Gera âncora visual, bíblia, elenco com
+              character sheets e roteiro decupado em painéis e balões. Suporta leitura RTL (mangá), retícula P&amp;B, edição por painel
+              específico e exportação em <code>PDF</code>, <code>EPUB FXL</code> ou <code>Webtoon Strip</code> fatiado.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="chip-row" style="margin-bottom:0.6rem">
+              <span class="badge badge-prose">Motor 4 · studio/prose</span>
+              <span class="badge badge-neutral">5 formatos</span>
+            </div>
+            <h4>Prosa Longa &amp; Diagramação Editorial</h4>
+            <p>
+              Atende <strong>Livro convencional, Apostila / workbook, Livro-jogo, Tutorial e Revista</strong>. Foca em bíblia editorial,
+              elenco (quando aplicável), sumário estruturado, redação e revisão por capítulo/seção, abertura em página ímpar (recto),
+              nível de ilustração configurável e saída em <code>PDF</code> diagramado e <code>EPUB Reflowable</code>.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           7. GUIA DETALHADO DOS 19 FORMATOS
+           ================================================================ -->
+      <section class="doc-section" id="formatos">
+        <div class="section-header">
+          <span class="section-kicker">07 · Guia Prático por Formato</span>
+          <h2>Como criar cada um dos 19 formatos</h2>
+          <p>
+            Abaixo está o roteiro exato de criação para todos os formatos registrados em <code>default_registry()</code>,
+            incluindo os campos reais do formulário de Briefing, as configurações técnicas padrão, o passo a passo nas 4 etapas
+            e os canais de exportação. Use os filtros para navegar por motor ou pesquisar um formato.
+          </p>
+        </div>
+
+        <!-- Filtro e Busca -->
+        <div class="filter-bar" role="region" aria-label="Filtrar formatos">
+          <div class="filter-tabs" role="tablist">
+            <button type="button" class="filter-btn is-active" data-filter="all">Todos (19)</button>
+            <button type="button" class="filter-btn" data-filter="coloring">Colorir (1)</button>
+            <button type="button" class="filter-btn" data-filter="puzzles">Puzzles &amp; Papelaria (9)</button>
+            <button type="button" class="filter-btn" data-filter="comics">Quadrinhos &amp; Ilustrados (4)</button>
+            <button type="button" class="filter-btn" data-filter="prose">Prosa &amp; Editorial (5)</button>
+          </div>
+          <input type="search" class="search-input" id="formatSearch" placeholder="Buscar formato, campo ou canal..." aria-label="Buscar formato" />
+        </div>
+
+        <div class="empty-state" id="emptyFormats">
+          Nenhum formato encontrado para o filtro atual. Limpe a busca para ver todos os 19 formatos.
+        </div>
+
+        <!-- ==============================================================
+             GRUPO 1: MOTOR COLORING (1 FORMATO)
+             ============================================================== -->
+        <div class="engine-banner" id="motor-coloring" data-engine-group="coloring">
+          <h3><span class="badge badge-coloring">Motor 1</span> Livro de Colorir (<code>studio/coloring</code>)</h3>
+          <p>Line art P&amp;B com elenco consistente, piloto automático retomável, QA de traço e capa wrap.</p>
+        </div>
+
+        <div class="format-list">
+          <!-- 1. coloring_book -->
+          <article class="format-card" data-engine="coloring" data-search="livro de colorir coloring_book line art kdp capa wrap piloto automatico autopilot pdfx">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>1. Livro de colorir <code>coloring_book</code></h4>
+                <p>Line art P&amp;B pronto para impressão, com elenco e estilo consistentes, acabamento editorial e capa wrap completa.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-coloring">coloring</span>
+                <span class="badge badge-neutral">ai_image</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">PDF · PDF/X · Capa Wrap</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Nova publicação (<code>/new</code>):</strong> Escolha <em>Livro de colorir</em>, dê um título e defina o idioma do conteúdo.</li>
+                  <li><strong>Briefing:</strong> Preencha a <em>Ideia central</em>, <em>Categoria</em>, <em>Faixa etária</em>, <em>Páginas ilustradas</em>, <em>Formato da história</em> e o que <em>Evitar</em>. Em Configurações, escolha preset de estilo, formato (padrão <code>letter_8.5x11</code>), perfil KDP, verso em branco e páginas iniciais (folha de rosto, "este livro pertence a", teste de cores).</li>
+                  <li><strong>Identidade (Guia da Obra):</strong> Gere o conceito completo ou passo a passo: Bíblia da história, <em>StyleAnchor</em> (âncora visual que trava o traço), elenco com <em>CharacterSheets</em> (turnaround) e o roteiro de cenas (editável no editor TipTap).</li>
+                  <li><strong>Páginas &amp; Capa (ou Piloto Automático):</strong> Acione o <em>Autopilot</em> para produzir tudo com checkpoints retomáveis, ou gere páginas individualmente (até 4 candidatas por página), edite por instrução, rode o <em>Line QA</em> / revisão IA e gere a capa colorida.</li>
+                  <li><strong>Exportação:</strong> Gere o PDF do miolo (<code>interior</code>), prévia com capa (<code>interior_preview</code>), livro completo (<code>book</code>) e/ou capa wrap (<code>cover</code>), com opção de conversão <code>PDF/X</code> via Ghostscript.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">theme, category, age_band, page_count, story_mode, avoid</span></li>
+                    <li><span class="k">Formato / Perfil</span><span class="v">letter_8.5x11 · kdp_paperback · paper=white</span></li>
+                    <li><span class="k">Impressão</span><span class="v">blank_verso=true, title/belongs_to/color_test=true</span></li>
+                    <li><span class="k">Legendas</span><span class="v">caption_enabled=false, style=balloon, pos=bottom</span></li>
+                    <li><span class="k">Capa &amp; IA</span><span class="v">cover_include=true, cover_color=true, preset/provider/model</span></li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tip-strip">
+                <strong>Dica editorial:</strong> Mantenha <code>blank_verso=true</code> para evitar que canetinhas hidrocor manchem o desenho da página seguinte; na KDP, livros de colorir <strong>não</strong> são classificados como low-content.
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- ==============================================================
+             GRUPO 2: MOTOR PUZZLES (9 FORMATOS)
+             ============================================================== -->
+        <div class="engine-banner" id="motor-puzzles" data-engine-group="puzzles">
+          <h3><span class="badge badge-puzzles">Motor 2</span> Puzzles, Atividades &amp; Papelaria (<code>studio/puzzles</code>)</h3>
+          <p>Geração procedural determinística por seed, solver de verificação, edição por instrução, revisão IA e PDF com gabarito.</p>
+        </div>
+
+        <div class="format-list">
+          <!-- 2. word_search -->
+          <article class="format-card" data-engine="puzzles" data-search="caca-palavras caça-palavras word_search procedural grade gabarito seed">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>2. Caça-palavras <code>word_search</code></h4>
+                <p>Grades procedurais com listas temáticas validadas, controle de dificuldade e seção de gabarito automática.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">PDF + Gabarito</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Liste os <em>Temas</em> desejados (array), o <em>Público</em>, a <em>Quantidade de puzzles</em> e a <em>Dificuldade</em>. Ajuste <code>grid_size</code> (padrão 15×15) e se acentos devem ser removidos.</li>
+                  <li><strong>Identidade (Guia):</strong> Gere a Bíblia editorial e o Roteiro — o LLM produz as listas de palavras temáticas para cada página (você pode editar manualmente no modo estruturado ou TipTap).</li>
+                  <li><strong>Páginas:</strong> Clique em gerar puzzles; o motor procedural posiciona as palavras com a <em>seed</em> configurada e o solver verifica que todas estão presentes sem palavras proibidas.</li>
+                  <li><strong>Revisão &amp; Exportação:</strong> Revise visualmente a grade no preview, ajuste páginas específicas com nova seed ou instrução, e exporte o PDF final com <code>answer_key</code> no fim do livro.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count, difficulty</span></li>
+                    <li><span class="k">Tamanho da grade</span><span class="v">grid_size = 15</span></li>
+                    <li><span class="k">Acentuação</span><span class="v">strip_accents = true</span></li>
+                    <li><span class="k">Reprodutibilidade</span><span class="v">seed = null (automática)</span></li>
+                    <li><span class="k">Gabarito</span><span class="v">answer_key = true</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 3. crossword -->
+          <article class="format-card" data-engine="puzzles" data-search="palavras cruzadas crossword cruzadas diretas arrow pistas llm gabarito">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>3. Palavras cruzadas <code>crossword</code></h4>
+                <p>Cruzadas diretas (estilo brasileiro com pistas nas células e setas, ADR-0021) com grade procedural e pistas por LLM validadas.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">PDF + Gabarito</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Informe os <em>Temas</em>, <em>Público</em> e <em>Quantidade de puzzles</em>. Nas configurações, defina o estilo (<code>arrow</code> para cruzadas diretas) e as dimensões da grade (padrão 13 linhas × 11 colunas).</li>
+                  <li><strong>Identidade:</strong> Gere o conceito e o roteiro temático de cada cruzada.</li>
+                  <li><strong>Páginas:</strong> O worker gera o banco de palavras + pistas curtas via LLM, monta o cruzamento procedural determinístico e renderiza o preview interativo da grade (<code>PuzzleGridPreview</code>).</li>
+                  <li><strong>Exportação:</strong> Rode a revisão IA (checa clareza das pistas e adequação ao público) e exporte o PDF pronto para impressão com gabarito.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count</span></li>
+                    <li><span class="k">Estilo</span><span class="v">style = "arrow" (cruzadas diretas)</span></li>
+                    <li><span class="k">Dimensões</span><span class="v">rows = 13 · cols = 11</span></li>
+                    <li><span class="k">Seed / Gabarito</span><span class="v">seed = null · answer_key = true</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 4. maze -->
+          <article class="format-card" data-engine="puzzles" data-search="labirinto maze backtracker procedural solucao gabarito">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>4. Labirinto <code>maze</code></h4>
+                <p>Labirintos perfeitos gerados por seed com caminho único garantido pelo solver e solução destacada no gabarito.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">PDF + Gabarito</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Defina os <em>Temas</em> das páginas, o <em>Público</em> e a <em>Quantidade de labirintos</em>. Em configurações, ajuste <code>rows</code>/<code>cols</code> (padrão 15×15) e o algoritmo (padrão <code>backtracker</code>).</li>
+                  <li><strong>Identidade:</strong> Gere o guia e a lista de páginas (títulos e progressão de dificuldade).</li>
+                  <li><strong>Páginas:</strong> O gerador procedural constrói cada labirinto e calcula a rota exata da entrada à saída. Você pode regerar qualquer página com outra seed.</li>
+                  <li><strong>Exportação:</strong> Gere o PDF vetorial/alta resolução com a seção de gabarito mostrando o traçado da solução.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count</span></li>
+                    <li><span class="k">Grade</span><span class="v">rows = 15 · cols = 15</span></li>
+                    <li><span class="k">Algoritmo</span><span class="v">algorithm = "backtracker"</span></li>
+                    <li><span class="k">Seed / Gabarito</span><span class="v">seed = null · answer_key = true</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 5. dot_to_dot -->
+          <article class="format-card" data-engine="puzzles" data-search="ligar pontos dot_to_dot dot to dot contorno numerado procedural">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>5. Ligar pontos <code>dot_to_dot</code></h4>
+                <p>Contornos numerados sem sobreposição de rótulos, desenhados proceduralmente com gabarito da figura revelada.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">PDF + Gabarito</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Liste as <em>Formas ou temas</em>, o <em>Público</em> e a <em>Quantidade de páginas</em>. Configure <code>dot_count</code> (padrão 24 pontos — reduza para crianças pequenas ou aumente para desafios maiores).</li>
+                  <li><strong>Identidade:</strong> Monte o guia com a sequência de desenhos do livro.</li>
+                  <li><strong>Páginas:</strong> Gere as páginas; o algoritmo posiciona os pontos numerados garantindo legibilidade e espaçamento sem colisão de números.</li>
+                  <li><strong>Exportação:</strong> Exporte o PDF final com ou sem gabarito no final.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count</span></li>
+                    <li><span class="k">Pontos por desenho</span><span class="v">dot_count = 24</span></li>
+                    <li><span class="k">Seed / Gabarito</span><span class="v">seed = null · answer_key = true</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 6. sudoku -->
+          <article class="format-card" data-engine="puzzles" data-search="sudoku 9x9 solucao unica solver procedural gabarito">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>6. Sudoku <code>sudoku</code></h4>
+                <p>Grades 9×9 com solução única matematicamente verificada pelo solver e gabarito compacto automático.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">PDF + Gabarito</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Defina as <em>Seções ou níveis</em> (ex.: Fácil, Médio, Difícil), <em>Público</em>, <em>Quantidade de sudokus</em> e <em>Dificuldade</em> padrão.</li>
+                  <li><strong>Identidade:</strong> Estruture o roteiro de seções e progressão do caderno.</li>
+                  <li><strong>Páginas:</strong> O gerador cria cada grade 9×9 a partir da seed e o solver garante <code>len(solutions) == 1</code> antes de salvar a revisão.</li>
+                  <li><strong>Exportação:</strong> Exporte o PDF de impressão com grades nítidas e seção <code>answer_key</code> no encerramento.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count, difficulty</span></li>
+                    <li><span class="k">Seed / Gabarito</span><span class="v">seed = null · answer_key = true</span></li>
+                    <li><span class="k">Validação</span><span class="v">Solução única verificada pelo solver</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 7. cryptogram -->
+          <article class="format-card" data-engine="puzzles" data-search="criptograma cryptogram cifra substituicao frases dicas gabarito">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>7. Criptograma <code>cryptogram</code></h4>
+                <p>Frases cifradas por substituição monoalfabética com letras reveladas como dica e gabarito automático.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">PDF + Gabarito</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Informe os <em>Temas das frases</em>, o <em>Público</em> e a <em>Quantidade de criptogramas</em>. Ajuste <code>hint_letters</code> (padrão 2 letras reveladas).</li>
+                  <li><strong>Identidade:</strong> Gere o guia e a lista de frases temáticas via LLM (editáveis antes da cifragem).</li>
+                  <li><strong>Páginas:</strong> O motor procedural aplica a cifra de substituição determinística (sem mapear uma letra para ela mesma) e revela as dicas configuradas.</li>
+                  <li><strong>Exportação:</strong> Exporte o PDF formatado com espaços para preenchimento e gabarito das frases decifradas.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count</span></li>
+                    <li><span class="k">Dicas iniciais</span><span class="v">hint_letters = 2</span></li>
+                    <li><span class="k">Seed / Gabarito</span><span class="v">seed = null · answer_key = true</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 8. activity_book -->
+          <article class="format-card" data-engine="puzzles" data-search="livro de atividades activity_book secoes mistas labirinto ligar pontos caca-palavras cruzadas sudoku criptograma">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>8. Livro de atividades <code>activity_book</code></h4>
+                <p>Coletânea com seções mistas (ADR-0020): combina labirintos, ligar pontos, caça-palavras, cruzadas, sudoku e criptogramas na mesma obra.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">Seções Mistas</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Defina os <em>Temas do livro</em>, o <em>Público</em> e o <em>Total aproximado de atividades</em>.</li>
+                  <li><strong>Identidade:</strong> Gere o guia editorial. Em <strong>Páginas</strong>, você pode adicionar ou remover <em>Seções</em> inteiras escolhendo o tipo de atividade de cada seção (ex.: Seção 1 Caça-palavras, Seção 2 Labirintos, Seção 3 Ligar pontos).</li>
+                  <li><strong>Páginas:</strong> Gere todas as atividades em lote — o motor despacha cada página para o gerador procedural do tipo da seção correspondente.</li>
+                  <li><strong>Exportação:</strong> Exporte o PDF unificado com divisórias de seção e um gabarito consolidado ao final.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count</span></li>
+                    <li><span class="k">Seed base</span><span class="v">seed = null</span></li>
+                    <li><span class="k">Gabarito</span><span class="v">answer_key = true</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 9. planner -->
+          <article class="format-card" data-engine="puzzles" data-search="planner diario journal low-content calendario semana habitos agenda">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>9. Planner / diário <code>planner</code></h4>
+                <p>Calendários, visões semanais, agenda diária, rastreador de hábitos e páginas de diário com perguntas temáticas.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">Low-content KDP</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Informe os <em>Temas</em> (ex.: foco, gratidão, estudos), <em>Público</em> e <em>Quantidade de páginas</em>. Em configurações, defina o <em>Ano</em> (padrão <code>2027</code>), <em>Mês inicial</em> (<code>1</code>) e a sequência de <em>Modelos de página</em> (<code>templates</code>).</li>
+                  <li><strong>Identidade:</strong> Gere o conceito e as perguntas/prompts temáticos para as páginas de diário.</li>
+                  <li><strong>Páginas:</strong> O renderizador de papelaria (<code>stationery_render.py</code>) monta calendários exatos para o ano/mês escolhido, tabelas de hábitos e layouts pautados limpos.</li>
+                  <li><strong>Exportação:</strong> Exporte o PDF pronto para impressão (<code>answer_key=false</code> por padrão).</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count</span></li>
+                    <li><span class="k">Calendário</span><span class="v">year = 2027 · start_month = 1</span></li>
+                    <li><span class="k">Modelos</span><span class="v">templates (em sequência)</span></li>
+                    <li><span class="k">Gabarito</span><span class="v">answer_key = false</span></li>
+                  </ul>
+                </div>
+              </div>
+              <div class="tip-strip">
+                <strong>Regra KDP:</strong> Planners e diários com conteúdo repetitivo entram na categoria <code>low_content</code> da Amazon KDP (não recebem ISBN gratuito da KDP).
+              </div>
+            </div>
+          </article>
+
+          <!-- 10. papercraft -->
+          <article class="format-card" data-engine="puzzles" data-search="papercraft recortes moldes dobrar colar cubos caixas piramides">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>10. Papercraft <code>papercraft</code></h4>
+                <p>Moldes planificados para recortar, dobrar e colar (cubos, caixas, pirâmides e sólidos temáticos) com linhas de corte e vinco.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-puzzles">puzzles</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">PDF Recorte</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Defina os <em>Temas</em>, <em>Público</em> e <em>Quantidade de moldes</em>. Em configurações, escolha a lista de <em>Moldes em sequência</em> (<code>models</code>).</li>
+                  <li><strong>Identidade:</strong> Organize a sequência dos modelos e instruções curtas de montagem no guia.</li>
+                  <li><strong>Páginas:</strong> O motor gera planificações geometricamente precisas com abas de colagem, linhas contínuas de corte e linhas tracejadas de dobra.</li>
+                  <li><strong>Exportação:</strong> Exporte o PDF em alta resolução pronto para impressão em papel de maior gramatura (180 g/m² recomendado).</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">themes[], audience, puzzle_count</span></li>
+                    <li><span class="k">Moldes</span><span class="v">models (em sequência)</span></li>
+                    <li><span class="k">Seed / Gabarito</span><span class="v">seed = null · answer_key = false</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- ==============================================================
+             GRUPO 3: MOTOR COMICS (4 FORMATOS)
+             ============================================================== -->
+        <div class="engine-banner" id="motor-comics" data-engine-group="comics">
+          <h3><span class="badge badge-comics">Motor 3</span> Quadrinhos &amp; Narrativa Ilustrada (<code>studio/comics</code>)</h3>
+          <p>Âncora visual, elenco com character sheets, roteiro em painéis/balões, edição por painel, PDF, EPUB FXL e tiras Webtoon.</p>
+        </div>
+
+        <div class="format-list">
+          <!-- 11. manga -->
+          <article class="format-card" data-engine="comics" data-search="manga mangá rtl tankobon b6 reticula screentone epub fxl quadrinho pb">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>11. Mangá <code>manga</code></h4>
+                <p>Quadrinho em preto e branco com retícula (screentone), direção de leitura da direita para a esquerda (RTL), formato tankobon e EPUB FXL.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-comics">comics</span>
+                <span class="badge badge-neutral">ai_image</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">RTL · PDF · EPUB FXL</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Escreva a <em>Premissa do capítulo</em>, selecione a <em>Demografia</em> (shonen, shojo, seinen, etc.), defina <em>Páginas do capítulo</em> e o que <em>Evitar</em>. Em configurações, confirme o formato tankobon (padrão <code>b6</code>) e <code>screentone=true</code>.</li>
+                  <li><strong>Identidade (Guia):</strong> Execute o conceito completo: gera a <em>Âncora visual</em>, a <em>Bíblia</em> do mundo, o <em>Elenco</em> com <em>CharacterSheets</em> e decupa o roteiro em painéis e balões numerados em ordem RTL.</li>
+                  <li><strong>Páginas:</strong> Gere as páginas (em lote ou uma a uma); o motor gera a arte de cada painel, aplica o filtro P&amp;B com retícula e compõe a grade de quadros e balões proceduralmente. Permite editar um <strong>painel específico</strong> (1 a 12) por instrução.</li>
+                  <li><strong>Exportação:</strong> Escolha <code>pdf</code> para impressão tankobon ou <code>epub_fxl</code> (Fixed-Layout EPUB com metadado <code>page-progression-direction="rtl"</code>).</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">theme, demographic, page_count, avoid</span></li>
+                    <li><span class="k">Formato</span><span class="v">trim = "b6" (tankobon)</span></li>
+                    <li><span class="k">Acabamento</span><span class="v">screentone = true (retícula P&amp;B)</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">pdf · epub_fxl</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 12. webtoon -->
+          <article class="format-card" data-engine="comics" data-search="webtoon manhwa tira vertical canvas tapas 800px 940px webtoon_strip">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>12. Webtoon <code>webtoon</code></h4>
+                <p>Tira vertical colorida projetada para leitura em scroll no celular, fatiada automaticamente para WEBTOON Canvas ou Tapas.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-comics">comics</span>
+                <span class="badge badge-neutral">ai_image</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">Vertical · Strip</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Informe a <em>Sinopse do episódio</em>, a quantidade de <em>Blocos verticais</em> e o que <em>Evitar</em>. Em configurações, selecione o <em>Canal de publicação</em> (<code>webtoon_canvas</code> = 800 px ou <code>tapas</code> = 940 px) e o <code>gutter_px</code> (espaço vertical entre quadros, padrão 90 px).</li>
+                  <li><strong>Identidade:</strong> Gere âncora visual colorida, bíblia, character sheets e o roteiro ritmado para scroll vertical.</li>
+                  <li><strong>Páginas (Blocos):</strong> Gere os blocos verticais com arte e balões; use a revisão por IA e a edição pontual por painel para corrigir enquadramentos ou falas.</li>
+                  <li><strong>Exportação:</strong> Selecione o canal <code>webtoon_strip</code> para gerar as fatias prontas na largura exata da plataforma (ou <code>pdf</code> / <code>epub_fxl</code> para arquivo de leitura).</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">theme, page_count, avoid</span></li>
+                    <li><span class="k">Canal</span><span class="v">channel = "webtoon_canvas" (800px) | "tapas" (940px)</span></li>
+                    <li><span class="k">Espaçamento</span><span class="v">gutter_px = 90</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">webtoon_strip · pdf · epub_fxl</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 13. comic -->
+          <article class="format-card" data-engine="comics" data-search="hq comic quadrinho colorido ltr paineis baloes epub fxl">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>13. HQ / Comic <code>comic</code></h4>
+                <p>Quadrinho ocidental colorido com leitura da esquerda para a direita (LTR), grade de painéis, balões e saída em PDF ou EPUB FXL.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-comics">comics</span>
+                <span class="badge badge-neutral">ai_image</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">LTR · PDF · EPUB FXL</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Descreva a <em>Sinopse da edição</em>, o número de <em>Páginas da edição</em> e o que <em>Evitar</em>. Configure o trim (padrão americano <code>6.69x9.61</code>) e notas de estilo.</li>
+                  <li><strong>Identidade:</strong> Gere âncora visual, bíblia, elenco com character sheets e roteiro decupado em painéis LTR.</li>
+                  <li><strong>Páginas:</strong> Produza as páginas coloridas, revise consistência de personagens com a revisão IA e refine painéis individuais se necessário.</li>
+                  <li><strong>Exportação:</strong> Exporte em <code>pdf</code> para impressão colorida ou <code>epub_fxl</code> para lojas digitais (Kindle/Apple Books).</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">theme, page_count, avoid</span></li>
+                    <li><span class="k">Formato</span><span class="v">trim = "6.69x9.61"</span></li>
+                    <li><span class="k">IA</span><span class="v">provider, model, style_prompt</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">pdf · epub_fxl</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 14. picture_book -->
+          <article class="format-card" data-engine="comics" data-search="livro ilustrado infantil picture_book crianca historia ilustrada epub fxl">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>14. Livro ilustrado infantil <code>picture_book</code></h4>
+                <p>Páginas inteiras ilustradas em cores combinadas ao texto narrativo da história, com exportação para PDF impresso e EPUB FXL.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-comics">comics</span>
+                <span class="badge badge-neutral">ai_image</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">PDF · EPUB FXL</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Escreva a <em>Ideia da história</em>, a <em>Faixa etária</em>, a quantidade de <em>Páginas ilustradas</em> (comum: 24 ou 32 páginas) e restrições em <em>Evitar</em>.</li>
+                  <li><strong>Identidade:</strong> Gere a âncora visual (define a paleta e técnica, ex.: aquarela ou guache), a bíblia, o elenco com character sheets e o texto/cena de cada página.</li>
+                  <li><strong>Páginas:</strong> Gere as ilustrações de página inteira com composição de texto integrada, revise a carga de leitura para a idade e ajuste páginas pontuais por instrução.</li>
+                  <li><strong>Exportação:</strong> Exporte em <code>pdf</code> para impressão colorida ou <code>epub_fxl</code> para tablets e leitores digitais.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">theme, age_band, page_count, avoid</span></li>
+                    <li><span class="k">IA &amp; Estilo</span><span class="v">provider, model, style_prompt</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">pdf · epub_fxl</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- ==============================================================
+             GRUPO 4: MOTOR PROSE (5 FORMATOS)
+             ============================================================== -->
+        <div class="engine-banner" id="motor-prose" data-engine-group="prose">
+          <h3><span class="badge badge-prose">Motor 4</span> Prosa &amp; Editorial (<code>studio/prose</code>)</h3>
+          <p>Bíblia editorial, elenco opcional, sumário por capítulos/lições/matérias, redação e revisão IA, PDF diagramado e EPUB reflowable.</p>
+        </div>
+
+        <div class="format-list">
+          <!-- 15. prose_book -->
+          <article class="format-card" data-engine="prose" data-search="livro convencional prose_book romance nao ficcao capitulos epub reflowable pdf">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>15. Livro convencional <code>prose_book</code></h4>
+                <p>Texto longo em capítulos (ficção ou não-ficção) com figuras opcionais, composição tipográfica para PDF e EPUB reflowable.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-prose">prose</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">upload</span>
+                <span class="badge badge-neutral">PDF · EPUB Reflow</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Informe a <em>Premissa do livro</em>, <em>Gênero</em>, <em>Quantidade de capítulos</em>, <em>Público</em> e <em>Evitar</em>. Em configurações, preencha autor(a), ISBN, dedicatória, trim (<code>6x9</code>), corpo da fonte (<code>11 pt</code>), <code>illustration_level</code> e abertura em página ímpar (<code>open_on_recto=true</code>).</li>
+                  <li><strong>Identidade (Guia):</strong> Gere a Bíblia (tom, regras, arco), o Elenco (quando houver) e o Sumário completo dos capítulos (editável).</li>
+                  <li><strong>Capítulos (Páginas):</strong> Escreva cada capítulo com o worker ou edite diretamente no editor rico; use a edição por instrução para reescrever trechos e rode a revisão IA para checar coerência.</li>
+                  <li><strong>Exportação:</strong> Gere o <code>pdf</code> diagramado (com pré-textuais, folha de rosto e abertura em recto) e o <code>epub_reflow</code> para Kindle/Kobo.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">premise, genre, chapter_count, audience, avoid</span></li>
+                    <li><span class="k">Metadados</span><span class="v">author, isbn, dedication</span></li>
+                    <li><span class="k">Diagramação</span><span class="v">trim="6x9" · font_size_pt=11.0 · open_on_recto=true</span></li>
+                    <li><span class="k">Ilustrações</span><span class="v">illustration_level = "none"</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">pdf · epub_reflow</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 16. workbook -->
+          <article class="format-card" data-engine="prose" data-search="apostila workbook material estudo licoes exercicios gabarito epub pdf">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>16. Apostila / workbook <code>workbook</code></h4>
+                <p>Material didático estruturado em lições com explicação teórica, exemplos práticos, exercícios ao fim de cada unidade e gabarito.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-prose">prose</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">upload</span>
+                <span class="badge badge-neutral">PDF · EPUB Reflow</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Defina o <em>Assunto da apostila</em>, <em>Gênero/área</em>, <em>Quantidade de lições</em>, <em>Público</em> (nível do aluno) e <em>Evitar</em>.</li>
+                  <li><strong>Identidade:</strong> Gere a Bíblia pedagógica (objetivos de aprendizagem, vocabulário) e o sumário progressivo das lições.</li>
+                  <li><strong>Lições:</strong> Gere o conteúdo de cada unidade (teoria + exemplos + exercícios), ajuste o nível de dificuldade por instrução e valide clareza didática na revisão IA.</li>
+                  <li><strong>Exportação:</strong> Exporte o <code>pdf</code> para impressão/curso ou <code>epub_reflow</code> para distribuição digital.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">premise, genre, chapter_count (lições), audience, avoid</span></li>
+                    <li><span class="k">Diagramação</span><span class="v">trim="6x9" · font_size_pt=11.0 · open_on_recto=true</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">pdf · epub_reflow</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 17. gamebook -->
+          <article class="format-card" data-engine="prose" data-search="livro-jogo gamebook escape aventura escolha secoes numeradas finais">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>17. Livro-jogo / escape <code>gamebook</code></h4>
+                <p>Aventura interativa em seções numeradas com escolhas ramificadas, enigmas e múltiplos finais.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-prose">prose</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">upload</span>
+                <span class="badge badge-neutral">PDF · EPUB Reflow</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Descreva a <em>Premissa da aventura</em>, <em>Gênero</em> (fantasia, mistério, escape room), <em>Quantidade de seções</em>, <em>Público</em> e <em>Evitar</em>.</li>
+                  <li><strong>Identidade:</strong> Gere a Bíblia do universo, personagens/itens e o mapa das seções numeradas (caminhos e finais).</li>
+                  <li><strong>Seções:</strong> Redija cada seção com seus desdobramentos ("Vá para a seção X"), use a revisão IA para detectar becos sem saída não intencionais ou referências quebradas.</li>
+                  <li><strong>Exportação:</strong> Exporte em <code>pdf</code> ou <code>epub_reflow</code> (ótimo para navegação rápida entre seções em e-readers).</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">premise, genre, chapter_count (seções), audience, avoid</span></li>
+                    <li><span class="k">Diagramação</span><span class="v">trim="6x9" · font_size_pt=11.0 · open_on_recto=true</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">pdf · epub_reflow</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 18. tutorial -->
+          <article class="format-card" data-engine="prose" data-search="tutorial guia pratico passo a passo materiais etapas how-to">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>18. Tutorial / guia prático <code>tutorial</code></h4>
+                <p>Manual passo a passo estruturado com lista de materiais, etapas numeradas, dicas práticas e figuras opcionais.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-prose">prose</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">upload</span>
+                <span class="badge badge-neutral">PDF · EPUB Reflow</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Informe <em>O que o leitor vai fazer</em>, <em>Gênero/tema</em>, <em>Quantidade de capítulos</em> (projetos ou módulos), <em>Público</em> e <em>Evitar</em>.</li>
+                  <li><strong>Identidade:</strong> Gere a Bíblia de estilo prático (tom objetivo, pré-requisitos) e o sumário dos projetos/etapas.</li>
+                  <li><strong>Capítulos:</strong> Produza cada guia passo a passo, adicione ilustrações/fotos se necessário e refine instruções com a revisão IA.</li>
+                  <li><strong>Exportação:</strong> Exporte o <code>pdf</code> diagramado ou <code>epub_reflow</code>.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">premise, genre, chapter_count, audience, avoid</span></li>
+                    <li><span class="k">Diagramação</span><span class="v">trim="6x9" · font_size_pt=11.0 · open_on_recto=true</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">pdf · epub_reflow</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 19. magazine -->
+          <article class="format-card" data-engine="prose" data-search="revista magazine pauta materias colunas entrevistas edicao">
+            <div class="format-head">
+              <div class="format-title-wrap">
+                <h4>19. Revista <code>magazine</code></h4>
+                <p>Edição periódica ou temática com matérias principais, colunas fixas e entrevistas articuladas em torno de uma pauta.</p>
+              </div>
+              <div class="format-meta">
+                <span class="badge badge-prose">prose</span>
+                <span class="badge badge-neutral">llm_text</span>
+                <span class="badge badge-neutral">procedural</span>
+                <span class="badge badge-neutral">upload</span>
+                <span class="badge badge-neutral">PDF · EPUB Reflow</span>
+              </div>
+            </div>
+            <div class="format-body">
+              <div class="format-steps">
+                <h5>Passo a passo para criar</h5>
+                <ol class="step-ol">
+                  <li><strong>Briefing:</strong> Defina a <em>Pauta da edição</em>, <em>Gênero/editoria</em>, <em>Quantidade de matérias</em>, <em>Público</em> e <em>Evitar</em>.</li>
+                  <li><strong>Identidade:</strong> Gere a linha editorial (Bíblia da revista) e o espelho de matérias, colunas e entrevistas.</li>
+                  <li><strong>Matérias:</strong> Gere cada matéria/coluna, edite títulos e subtítulos, faça revisão jornalística/editorial por IA.</li>
+                  <li><strong>Exportação:</strong> Exporte a edição completa em <code>pdf</code> ou <code>epub_reflow</code>.</li>
+                </ol>
+              </div>
+              <div class="format-specs">
+                <h5>Briefing &amp; Configurações</h5>
+                <div class="spec-box">
+                  <ul class="spec-list">
+                    <li><span class="k">Briefing</span><span class="v">premise (pauta), genre, chapter_count (matérias), audience, avoid</span></li>
+                    <li><span class="k">Diagramação</span><span class="v">trim="6x9" · font_size_pt=11.0 · open_on_recto=true</span></li>
+                    <li><span class="k">Canais de saída</span><span class="v">pdf · epub_reflow</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           8. PADRÕES DE IMPRESSÃO E KDP
+           ================================================================ -->
+      <section class="doc-section" id="impressao">
+        <div class="section-header">
+          <span class="section-kicker">08 · Produção Gráfica</span>
+          <h2>Especificações de impressão e Amazon KDP</h2>
+          <p>
+            Estes parâmetros vivem como dados no contexto <code>production</code> (<code>PrintProfile</code>), garantindo que
+            qualquer formato exportado passe sem retrabalho no KDP Print Previewer e em gráficas tradicionais.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parâmetro</th>
+                <th>Especificação Oficial</th>
+                <th>Observação Editorial</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Sangria (Bleed)</strong></td>
+                <td>KDP: <code>0,125"</code> (3,2 mm) no topo, base e borda externa · Gráficas BR/JP: <code>3 mm</code></td>
+                <td>Sem sangria na borda da lombada (gutter).</td>
+              </tr>
+              <tr>
+                <td><strong>Gutter (Margem interna)</strong></td>
+                <td>24–150 p: <code>0,375"</code> · 151–300: <code>0,5"</code> · 301–500: <code>0,625"</code> · 501–700: <code>0,75"</code> · 701–828: <code>0,875"</code></td>
+                <td>Cresce automaticamente conforme a lombada engrossa.</td>
+              </tr>
+              <tr>
+                <td><strong>Margem externa mínima</strong></td>
+                <td>KDP: ≥ <code>0,25"</code> sem sangria · ≥ <code>0,375"</code> com sangria · BR: <code>5 mm</code></td>
+                <td>Área de segurança para textos, números e balões.</td>
+              </tr>
+              <tr>
+                <td><strong>Resolução (DPI)</strong></td>
+                <td>Mínimo <code>300 DPI</code> · Máximo recomendado <code>600 DPI</code></td>
+                <td>Line art e mangá P&amp;B se beneficiam de alta nitidez sem cinza residual.</td>
+              </tr>
+              <tr>
+                <td><strong>Limites de páginas KDP</strong></td>
+                <td>Brochura P&amp;B: <code>24–828</code> · Cor standard: <code>72–600</code> · Cor premium: <code>24–828</code></td>
+                <td>Validador alerta antes de exportar fora da faixa.</td>
+              </tr>
+              <tr>
+                <td><strong>Cobertura de tinta (Capa)</strong></td>
+                <td><code>TAC ≤ 240%</code></td>
+                <td>Acima de 240% a laminação da capa pode descolar.</td>
+              </tr>
+              <tr>
+                <td><strong>Declaração de IA (KDP)</strong></td>
+                <td>Obrigatório declarar conteúdo <strong>gerado</strong> por IA; conteúdo <strong>assistido</strong> não precisa</td>
+                <td>A <code>Provenance</code> de cada revisão alimenta esse relatório automaticamente.</td>
+              </tr>
+              <tr>
+                <td><strong>Low-content (KDP)</strong></td>
+                <td>Apenas <code>planner</code> e journals. <strong>Colorir e puzzles NÃO são low-content</strong></td>
+                <td>Impacta elegibilidade para ISBN gratuito e opção "Dê uma olhada".</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           9. GUIA PARA DESENVOLVEDORES: CRIAR NOVO FORMATO
+           ================================================================ -->
+      <section class="doc-section" id="novo-formato">
+        <div class="section-header">
+          <span class="section-kicker">09 · Extensibilidade</span>
+          <h2>Guia para desenvolvedores: como criar um novo formato</h2>
+          <p>
+            Graças à arquitetura de plugins (ADR-0003 e ADR-0013), adicionar um 20º formato exige apenas implementar o contrato
+            <code>PublicationKind</code>, registrá-lo no <code>KindRegistry</code> e conectá-lo a um motor de estúdio.
+          </p>
+        </div>
+
+        <details class="doc-details" open>
+          <summary>1. Criar o plugin em backend/src/book_studio/kinds/plugins/&lt;meu_tipo&gt;/kind.py</summary>
+          <p>Defina o <code>KindDescriptor</code>, o <code>briefing_schema</code> (Pydantic) e o <code>settings_schema</code> (Pydantic) com títulos em pt-BR:</p>
+          <pre><code>from pydantic import BaseModel, Field
+from book_studio.kinds.domain.kind import KindDescriptor, PublicationKind, ValidationIssue
+from book_studio.shared.provenance import GeneratorSource
+
+class MeuBriefing(BaseModel):
+    theme: str = Field(title="Tema principal", min_length=3)
+    page_count: int = Field(default=24, ge=4, le=200, title="Quantidade de páginas")
+
+class MeuSettings(BaseModel):
+    trim: str = Field(default="6x9", title="Formato impresso")
+    seed: int | None = Field(default=None, title="Seed")
+
+class MeuTipoKind(PublicationKind):
+    descriptor = KindDescriptor(
+        key="meu_tipo",
+        label="Meu novo formato",
+        description="Descrição curta exibida no catálogo /new.",
+        stages=("briefing", "identity", "pages", "export"),
+        sources=(GeneratorSource.PROCEDURAL, GeneratorSource.LLM_TEXT),
+    )
+    briefing_schema = MeuBriefing
+    settings_schema = MeuSettings
+
+    def validate_briefing(self, briefing: MeuBriefing) -> list[ValidationIssue]:
+        return []</code></pre>
+        </details>
+
+        <details class="doc-details">
+          <summary>2. Registrar no default_registry() e rodar os testes de contrato</summary>
+          <p>
+            Adicione <code>MeuTipoKind()</code> em <code>backend/src/book_studio/kinds/application/registry.py</code>.
+            Em seguida, rode <code>make test</code>: o teste <code>tests/contract/test_kind_contract.py</code> valida automaticamente
+            todos os Tipos registrados (key em <code>snake_case</code>, presença de <code>briefing</code> e <code>export</code>, geração válida de JSON Schema).
+          </p>
+        </details>
+
+        <details class="doc-details">
+          <summary>3. Conectar ao motor do Studio e ao Frontend</summary>
+          <p>
+            Se o formato se encaixa em um dos motores existentes (<code>puzzles</code>, <code>comics</code>, <code>prose</code> ou <code>coloring</code>),
+            adicione sua chave no conjunto correspondente em <code>frontend/app/routes/publication-stage.tsx</code> e implemente seu gerador/renderizador
+            no pipeline do motor. Depois execute <code>make api-types &amp;&amp; make check</code> para sincronizar os tipos TypeScript e validar fronteiras e testes.
+          </p>
+        </details>
+      </section>
+
+      <footer class="doc-footer">
+        <div>
+          <strong>Book Studio v2</strong> · Documentação gerada a partir do código-fonte real do repositório.
+        </div>
+        <div>
+          Arquivos de referência: <code>docs/README.md</code> · <code>backend/src/book_studio/kinds/</code> · <code>frontend/app/routes/publication-stage.tsx</code>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Interatividade leve (filtros, busca, menu mobile e highlight da sidebar) -->
+  <script>
+    (function () {
+      // Menu mobile
+      const menuBtn = document.getElementById("menuToggle");
+      const sidebar = document.getElementById("sidebarNav");
+      if (menuBtn && sidebar) {
+        menuBtn.addEventListener("click", () => {
+          const open = sidebar.classList.toggle("open");
+          menuBtn.setAttribute("aria-expanded", String(open));
+        });
+        sidebar.querySelectorAll("a").forEach((a) => {
+          a.addEventListener("click", () => {
+            sidebar.classList.remove("open");
+            menuBtn.setAttribute("aria-expanded", "false");
+          });
+        });
+      }
+
+      // Filtro e busca dos 19 formatos
+      const buttons = Array.from(document.querySelectorAll(".filter-btn"));
+      const cards = Array.from(document.querySelectorAll(".format-card"));
+      const banners = Array.from(document.querySelectorAll(".engine-banner"));
+      const searchInput = document.getElementById("formatSearch");
+      const emptyState = document.getElementById("emptyFormats");
+
+      let activeFilter = "all";
+
+      function applyFilters() {
+        const q = (searchInput?.value || "").trim().toLowerCase();
+        const visibleByEngine = new Set();
+        let totalVisible = 0;
+
+        cards.forEach((card) => {
+          const engine = card.dataset.engine || "";
+          const haystack = ((card.dataset.search || "") + " " + card.textContent).toLowerCase();
+          const matchEngine = activeFilter === "all" || engine === activeFilter;
+          const matchQuery = !q || haystack.includes(q);
+          const show = matchEngine && matchQuery;
+          card.classList.toggle("hidden", !show);
+          if (show) {
+            visibleByEngine.add(engine);
+            totalVisible++;
+          }
+        });
+
+        banners.forEach((b) => {
+          const group = b.dataset.engineGroup || "";
+          b.style.display = visibleByEngine.has(group) ? "" : "none";
+        });
+
+        if (emptyState) {
+          emptyState.classList.toggle("visible", totalVisible === 0);
+        }
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          buttons.forEach((b) => b.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          activeFilter = btn.dataset.filter || "all";
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
+      }
+
+      // Highlight da seção ativa na sidebar
+      const navLinks = Array.from(document.querySelectorAll(".sidebar .nav-link"));
+      const sections = navLinks
+        .map((link) => document.querySelector(link.getAttribute("href")))
+        .filter(Boolean);
+
+      if ("IntersectionObserver" in window && sections.length) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              const id = "#" + entry.target.id;
+              navLinks.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === id));
+            });
+          },
+          { rootMargin: "-20% 0px -70% 0px" }
+        );
+        sections.forEach((sec) => observer.observe(sec));
+      }
+    })();
+  </script>
+</body>
+</html>

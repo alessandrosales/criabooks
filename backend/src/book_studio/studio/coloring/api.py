@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
+from book_studio.kinds.plugins._illustrated.identity import DetailLevel
 from book_studio.kinds.plugins.coloring_book.brief import StoryBible
 from book_studio.kinds.plugins.coloring_book.presets import CATEGORY_META, builtin_presets
 from book_studio.shared.errors import InvalidInputError, NotFoundError
@@ -218,6 +219,7 @@ class BookOut(BaseModel):
     synopsis: str
     briefing_ready: bool
     anchor_revision_id: str | None
+    anchor_detail_level: DetailLevel
     anchor_references: AnchorReferencesOut
     book_review: BookReviewOut | None = None
     bible: dict[str, Any] | None
@@ -242,6 +244,7 @@ class BookOut(BaseModel):
             synopsis=book.story_synopsis,
             briefing_ready=book.briefing is not None,
             anchor_revision_id=book.identity.anchor_revision_id,
+            anchor_detail_level=book.anchor_detail_level,
             anchor_references=AnchorReferencesOut.of(book),
             book_review=BookReviewOut.of(book),
             bible=book.identity.bible,

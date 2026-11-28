@@ -11,6 +11,11 @@ from typing import Any
 
 from PIL import Image
 
+from book_studio.generation.application.handlers import (
+    CancelRequestedError,
+    PauseRequestedError,
+    check_cancelled,
+)
 from book_studio.generation.application.images import (
     ProviderError,
     default_image_provider,
@@ -24,8 +29,10 @@ from book_studio.generation.application.llm import (
     extract_json_object,
 )
 from book_studio.kinds.plugins._illustrated.identity import (
+    DetailLevel,
     build_character_sheet_prompt,
     build_style_anchor_prompt,
+    detail_level_prompt,
 )
 from book_studio.production.application.rendering import (
     PANEL_LAYOUTS,
@@ -173,6 +180,7 @@ def _panel_prompt(book: ComicBook, panel: dict[str, Any], scene: str | None = No
         ),
         "Uma só cena contínua ocupando todo o quadro, sem divisões internas, sem grade de "
         "quadros e sem bordas desenhadas",
+        detail_level_prompt(book.kind, book.anchor_detail_level),
         book.style_prompt.strip(),
         guide.guidelines_for(book.kind),
     ]
@@ -309,14 +317,25 @@ def _resolve_provider(book: ComicBook) -> tuple[str, str | None]:
     return name, book.model or default_model
 
 
-def generate_anchor(store: ComicStore, book: ComicBook) -> str:
+def generate_anchor(
+    store: ComicStore,
+    book: ComicBook,
+    *,
+    detail_level: DetailLevel | None = None,
+) -> str:
     """Generates a style-anchor image using the configured AI image provider."""
-    prompt = build_style_anchor_prompt(book.kind, book.style_prompt, book.world)
+    level = detail_level or book.anchor_detail_level
+    store.save_story(anchor_detail_level=level)
+    prompt = build_style_anchor_prompt(book.kind, book.style_prompt, book.world, detail_level=level)
     name, model = _resolve_provider(book)
     img = get_provider(name, model=model).generate(prompt, target_size=(1024, 1024))
     buf = io.BytesIO()
     img.save(buf, format="PNG")
-    rev_id = store.put_png(buf.getvalue(), "anchor.png", comic_provenance(GeneratorSource.AI_IMAGE))
+    rev_id = store.put_png(
+        buf.getvalue(),
+        "anchor.png",
+        comic_provenance(GeneratorSource.AI_IMAGE, detail_level=level),
+    )
     store.set_anchor(rev_id)
     return rev_id
 
@@ -376,6 +395,7 @@ def render_comic_page(
             else None
         )
         for i, p in enumerate(page.panels, start=1):
+            check_cancelled()
             prompt = str(p.get("prompt", "")).strip()
             if provider_inst is not None and prompt:
                 try:
@@ -386,6 +406,7 @@ def render_comic_page(
                         style_reference=anchor_bytes,
                     )
                 except Exception:
+                    check_cancelled()
                     panel_imgs.append(None)
                     continue
                 p["art_revision_id"] = _store_panel(store, page, i, img)
@@ -393,7 +414,14 @@ def render_comic_page(
             else:
                 panel_imgs.append(_stored_panel(store, p))
 
+        check_cancelled()
         _compose_and_save(store, book, page, panel_imgs)
+    except (CancelRequestedError, PauseRequestedError):
+        page.status = "done" if page.art_revision_id else "pending"
+        page.error = None
+        page.updated_at = utcnow()
+        store.save_page(page)
+        raise
     except Exception as exc:
         page.status = "error"
         page.error = str(exc)
@@ -492,6 +520,7 @@ def edit_comic_page(
     try:
         panel_imgs: list[Image.Image | None] = []
         for i, p in enumerate(page.panels, start=1):
+            check_cancelled()
             current = _stored_panel(store, p)
             if i not in targets:
                 panel_imgs.append(current)
@@ -513,7 +542,14 @@ def edit_comic_page(
             note = f"Ajuste: {text}"
             p["prompt"] = f"{scene}\n{note}".strip()[:1200]
             panel_imgs.append(img)
+        check_cancelled()
         _compose_and_save(store, book, page, panel_imgs)
+    except (CancelRequestedError, PauseRequestedError):
+        page.status = "done" if page.art_revision_id else "pending"
+        page.error = None
+        page.updated_at = utcnow()
+        store.save_page(page)
+        raise
     except Exception as exc:
         page.status = "done" if page.art_revision_id else "error"
         page.error = str(exc)

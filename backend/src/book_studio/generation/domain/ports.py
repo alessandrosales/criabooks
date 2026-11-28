@@ -77,6 +77,8 @@ class JobStore(Protocol):
         state: dict[str, Any],
     ) -> ControlFlags: ...
 
+    def control_flags(self, job_id: str) -> ControlFlags: ...
+
     def finish(
         self,
         job_id: str,

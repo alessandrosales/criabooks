@@ -13,6 +13,82 @@ from pydantic import BaseModel, Field
 from pydantic.config import JsonDict
 
 ReadingDirection = Literal["ltr", "rtl", "vertical"]
+DetailLevel = Literal["low", "medium", "high"]
+DETAIL_LEVELS: tuple[DetailLevel, ...] = ("low", "medium", "high")
+
+
+def default_detail_level(kind_or_category: str) -> DetailLevel:
+    """Lower detail by default for manga/webtoon/manhwa so panels stay clean and readable."""
+    if kind_or_category in {"manga", "webtoon", "manhwa"}:
+        return "low"
+    return "medium"
+
+
+def parse_detail_level(raw: object, fallback_kind: str) -> DetailLevel:
+    """Normalizes a stored/payload detail level, falling back to the kind's default."""
+    if raw == "low":
+        return "low"
+    if raw == "medium":
+        return "medium"
+    if raw == "high":
+        return "high"
+    return default_detail_level(fallback_kind)
+
+
+def detail_level_prompt(kind: str, detail_level: DetailLevel) -> str:
+    """Returns explicit visual density guidance for the style anchor and panels."""
+    manga_by_level: dict[DetailLevel, str] = {
+        "low": (
+            "Detail level: LOW. Clean, uncluttered manga panel art with crisp black ink lines, "
+            "generous open white space, minimal selective halftone screentones, simple uncluttered "
+            "backgrounds, no heavy crosshatching, no dense micro-details or crowded textures."
+        ),
+        "medium": (
+            "Detail level: MEDIUM. Balanced serialized manga panel art with crisp ink linework, "
+            "moderate halftone screentones, clear focal subject and readable backgrounds without "
+            "visual clutter or excessive hatching."
+        ),
+        "high": (
+            "Detail level: HIGH. Richly rendered seinen-style manga ink work with intricate "
+            "lineart, layered halftone screentones, expressive crosshatching and detailed "
+            "environments."
+        ),
+    }
+    webtoon_by_level: dict[DetailLevel, str] = {
+        "low": (
+            "Detail level: LOW. Clean, uncluttered Korean webtoon/manhwa panel art with crisp "
+            "lineart, simple flat cel-shading, light or softly suggested backgrounds, generous "
+            "breathing room, no intricate textures or busy over-rendering."
+        ),
+        "medium": (
+            "Detail level: MEDIUM. Balanced serialized Korean webtoon/manhwa art with crisp clean "
+            "lineart, smooth cel-shading, clear lighting and readable environments without visual "
+            "clutter."
+        ),
+        "high": (
+            "Detail level: HIGH. Richly rendered webtoon/manhwa illustration with refined "
+            "linework, layered lighting effects, detailed outfits and elaborate backgrounds."
+        ),
+    }
+    generic_by_level: dict[DetailLevel, str] = {
+        "low": (
+            "Detail level: LOW. Clean, uncluttered illustration with clear bold shapes, simple "
+            "backgrounds, light shading and generous breathing room; avoid intricate micro-details."
+        ),
+        "medium": (
+            "Detail level: MEDIUM. Balanced editorial illustration with crisp linework, moderate "
+            "shading and readable environments without overcrowding."
+        ),
+        "high": (
+            "Detail level: HIGH. Richly detailed illustration with intricate linework, layered "
+            "shading and textures, and elaborate environments."
+        ),
+    }
+    if kind == "manga":
+        return manga_by_level[detail_level]
+    if kind in {"webtoon", "manhwa"}:
+        return webtoon_by_level[detail_level]
+    return generic_by_level[detail_level]
 
 PROVIDER_MODEL_EXTRA: JsonDict = {
     "x-depends-on": "provider",
@@ -69,28 +145,35 @@ def character_fingerprint(name: str, description: str) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
-def build_style_anchor_prompt(kind: str, style_prompt: str, world: str) -> str:
+def build_style_anchor_prompt(
+    kind: str,
+    style_prompt: str,
+    world: str,
+    detail_level: DetailLevel | None = None,
+) -> str:
     """Builds a style-anchor prompt adapted to manga, webtoon, comic or picture book."""
+    level = detail_level or default_detail_level(kind)
     base_by_kind = {
         "manga": (
-            "Japanese manga key visual in crisp black-and-white ink with classic halftone "
-            "screentones, clean panel-ready linework, expressive character proportions, no text."
+            "Japanese manga interior panel style reference in crisp black-and-white ink with "
+            "clean panel-ready linework and expressive character proportions, no text or speech "
+            "bubbles."
         ),
         "webtoon": (
-            "Korean webtoon key visual in vibrant cel-shaded digital color, clean crisp lineart, "
-            "cinematic lighting, vertical-scroll aesthetic, no text or speech bubbles."
+            "Korean webtoon / manhwa interior panel style reference in vibrant cel-shaded digital "
+            "color, clean crisp lineart, vertical-scroll aesthetic, no text or speech bubbles."
         ),
         "comic": (
-            "Western graphic novel key visual in rich editorial ink and full color, expressive "
-            "dynamic shading, clean print-ready composition, no text or speech bubbles."
+            "Western graphic novel interior panel style reference in editorial ink and full color, "
+            "clean print-ready composition, no text or speech bubbles."
         ),
         "picture_book": (
-            "Children's picture book key visual, warm full-color illustration with soft "
+            "Children's picture book style reference, warm full-color illustration with soft "
             "painterly textures, friendly rounded shapes, gentle lighting, no text."
         ),
     }
-    base = base_by_kind.get(kind, "Clean editorial illustration key visual, no text.")
-    parts = [base]
+    base = base_by_kind.get(kind, "Clean editorial illustration style reference, no text.")
+    parts = [base, detail_level_prompt(kind, level)]
     if style_prompt.strip():
         parts.append(f"Style notes: {style_prompt.strip()}.")
     if world.strip():
