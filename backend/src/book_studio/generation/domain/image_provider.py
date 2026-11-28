@@ -48,16 +48,29 @@ def edit_source_note() -> str:
     )
 
 
-def character_reference_note(names: list[str], *, after_style: bool) -> str:
+def character_reference_note(
+    names: list[str], *, after_style: bool, keep_colors: bool = False
+) -> str:
     """How the model must read the character model sheets that follow."""
     position = "The next" if after_style else "The"
     listing = "; ".join(f"image {i}: {name}" for i, name in enumerate(names, start=1))
-    return (
+    head = (
         f"{position} {len(names)} reference image(s) are the OFFICIAL CHARACTER MODEL SHEETS "
         f"of this book, in this order ({listing}). Draw each of these characters exactly as "
         "on its sheet: same species, face, proportions, hairstyle, outfit details and "
-        "signature prop. Pose and expression follow the scene. Any colors or photo lighting "
-        "in a reference are ignored: render in the requested line-art style."
+        "signature prop. Pose and expression follow the scene. "
+    )
+    if keep_colors:
+        return head + (
+            "Keep each character's outfit EXACTLY as on the sheet: same garment colors, "
+            "stripes, shirt number, socks, glasses and accessories; never swap outfits "
+            "between characters. Ignore only the sheet's frame, parchment, labels, text, "
+            "extra views and lighting: draw just the characters in the scene, in the art "
+            "style requested above."
+        )
+    return head + (
+        "Any colors or photo lighting in a reference are ignored: render in the requested "
+        "line-art style."
     )
 
 
@@ -82,12 +95,14 @@ class ImageProvider(ABC):
         style_reference: bytes | None = None,
         edit_source: bytes | None = None,
         extra_style: list[bytes] | None = None,
+        keep_colors: bool = False,
     ) -> Image.Image:
         """Return a PIL image for the prompt, optionally guided by references.
 
         ``edit_source`` is an existing image to modify; when given, it replaces the style
         reference as the first image (it already carries the book's style). ``extra_style``
-        are more style samples sent right after the style reference."""
+        are more style samples sent right after the style reference. ``keep_colors`` tells the
+        model to keep the character sheets' outfit colors (color books) instead of line-art."""
 
     @staticmethod
     def _from_bytes(data: bytes) -> Image.Image:

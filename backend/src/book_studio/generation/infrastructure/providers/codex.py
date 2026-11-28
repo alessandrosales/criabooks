@@ -47,6 +47,7 @@ class CodexProvider(ImageProvider):
         style_reference: bytes | None = None,
         edit_source: bytes | None = None,
         extra_style: list[bytes] | None = None,
+        keep_colors: bool = False,
     ) -> Image.Image:
         model = normalize_codex_model(self.model)
         if negative_prompt:
@@ -70,7 +71,9 @@ class CodexProvider(ImageProvider):
             )
         if references:
             note = character_reference_note(
-                [name for name, _data in references], after_style=bool(image_urls)
+                [name for name, _data in references],
+                after_style=bool(image_urls),
+                keep_colors=keep_colors,
             )
             prompt = f"{prompt}\n\n{note}"
             image_urls.extend(

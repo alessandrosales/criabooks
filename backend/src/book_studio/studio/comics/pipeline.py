@@ -198,6 +198,44 @@ def _panel_prompt(book: ComicBook, panel: dict[str, Any], scene: str | None = No
     return ". ".join(p for p in parts if p) + "\n" + _lettering(book, panel)
 
 
+_SHEET_MAX_SIDE = 1024
+
+
+def _sheet_references(
+    store: ComicStore, book: ComicBook, panel: dict[str, Any], cache: dict[str, bytes]
+) -> list[tuple[str, bytes]]:
+    """Official sheets of the cast members who appear in this panel (scene or speakers)."""
+    text = " ".join(
+        [
+            str(panel.get("prompt", "")),
+            *(
+                str(b.get("speaker", ""))
+                for b in panel.get("balloons") or []
+                if isinstance(b, dict)
+            ),
+        ]
+    ).lower()
+    refs: list[tuple[str, bytes]] = []
+    for c in book.identity.characters:
+        if not c.sheet_revision_id or c.name.lower() not in text:
+            continue
+        if c.sheet_revision_id not in cache:
+            img = store.read_image(c.sheet_revision_id)
+            img.thumbnail((_SHEET_MAX_SIDE, _SHEET_MAX_SIDE))
+            buf = io.BytesIO()
+            img.convert("RGB").save(buf, format="PNG")
+            cache[c.sheet_revision_id] = buf.getvalue()
+        refs.append((c.name, cache[c.sheet_revision_id]))
+    return refs
+
+
+def _supports_references(provider: Any) -> bool:
+    """Only the ChatGPT (codex) and OpenAI gpt-image-1 providers accept reference images."""
+    return provider.name == "codex" or (
+        provider.name == "openai" and getattr(provider, "model", "") == "gpt-image-1"
+    )
+
+
 def _slug(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "quadrinho"
 
@@ -439,17 +477,33 @@ def render_comic_page(
             if (provider_inst is not None and book.identity.anchor_revision_id)
             else None
         )
+        sheet_cache: dict[str, bytes] = {}
         for i, p in enumerate(page.panels, start=1):
             check_cancelled()
             prompt = str(p.get("prompt", "")).strip()
             if provider_inst is not None and prompt:
                 try:
-                    img = generate_matching(
-                        provider_inst,
-                        _panel_prompt(book, p),
-                        target_size=_panel_target(page, i),
-                        style_reference=anchor_bytes,
+                    sheets = (
+                        _sheet_references(store, book, p, sheet_cache)
+                        if _supports_references(provider_inst)
+                        else []
                     )
+
+                    def draw(
+                        text: str,
+                        target: tuple[int, int] = _panel_target(page, i),
+                        refs: list[tuple[str, bytes]] = sheets,
+                    ) -> Image.Image:
+                        return generate_matching(
+                            provider_inst,
+                            text,
+                            target_size=target,
+                            style_reference=anchor_bytes,
+                            references=refs or None,
+                            keep_colors=True,
+                        )
+
+                    img = draw(_panel_prompt(book, p))
                 except Exception:
                     check_cancelled()
                     panel_imgs.append(None)

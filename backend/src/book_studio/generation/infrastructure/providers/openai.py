@@ -53,6 +53,7 @@ class OpenAIProvider(ImageProvider):
         style_reference: bytes | None = None,
         edit_source: bytes | None = None,
         extra_style: list[bytes] | None = None,
+        keep_colors: bool = False,
     ) -> Image.Image:
         w, h = pick_size(target_size, _SIZES)
         size = f"{w}x{h}"
@@ -82,7 +83,9 @@ class OpenAIProvider(ImageProvider):
                     )
                 if references:
                     note = character_reference_note(
-                        [name for name, _data in references], after_style=bool(files)
+                        [name for name, _data in references],
+                        after_style=bool(files),
+                        keep_colors=keep_colors,
                     )
                     full_prompt = f"{full_prompt}\n\n{note}"
                     files.extend((f"{name}.png", data, "image/png") for name, data in references)

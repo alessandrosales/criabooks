@@ -50,6 +50,7 @@ class GeminiProvider(ImageProvider):
         style_reference: bytes | None = None,
         edit_source: bytes | None = None,
         extra_style: list[bytes] | None = None,
+        keep_colors: bool = False,
     ) -> Image.Image:
         if references or style_reference is not None or edit_source is not None or extra_style:
             raise ProviderError(
