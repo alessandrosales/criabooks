@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from book_studio.assets.api.router import router as assets_router
 from book_studio.bootstrap import build_runtime
-from book_studio.config import Settings
+from book_studio.config import Settings, get_settings
 from book_studio.generation.api.providers_router import router as providers_router
 from book_studio.generation.api.router import router as jobs_router
 from book_studio.kinds.api.router import router as kinds_router
@@ -61,6 +61,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 def run() -> None:
     import uvicorn
 
+    settings = get_settings()
     uvicorn.run(
-        "book_studio.main:create_app", factory=True, host="127.0.0.1", port=8000, reload=True
+        "book_studio.main:create_app",
+        factory=True,
+        host=settings.api_host,
+        port=settings.api_port,
+        reload=True,
     )

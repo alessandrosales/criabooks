@@ -11,7 +11,7 @@ setup: ## Instala dependências do backend e do frontend
 dev: ## Sobe API, worker e Vite juntos (Procfile)
 	uv run --project backend honcho -f Procfile start
 
-api: ## Só a API (http://127.0.0.1:8000/docs)
+api: ## Só a API (http://127.0.0.1:8001/docs)
 	cd backend && uv run book-studio-api
 
 worker: ## Só o worker de jobs

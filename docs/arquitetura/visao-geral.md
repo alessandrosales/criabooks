@@ -17,7 +17,7 @@ book-studio/
 ## Processos em execução (local)
 
 ```
- navegador ──HTTP/JSON──▶  API (FastAPI :8000) ──SQL──▶  SQLite  (var/book_studio.db)
+ navegador ──HTTP/JSON──▶  API (FastAPI :8001) ──SQL──▶  SQLite  (var/book_studio.db)
     ▲                         │  enfileira Job              ▲
     │ SSE (progresso)         ▼                             │
     └──────────────────  Worker (book-studio-worker) ───────┘

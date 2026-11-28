@@ -14,6 +14,6 @@ docs/       produto, formatos, arquitetura, ADRs, análise da v1
 
 ```bash
 make setup   # uv sync + npm install
-make dev     # API :8000 + worker + web :5173
+make dev     # API :8001 + worker + web :5173
 make check   # lint + typecheck + testes
 ```

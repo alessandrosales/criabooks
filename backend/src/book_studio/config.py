@@ -11,6 +11,8 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./var/book_studio.db"
     blob_root: Path = Path("./var/blobs")
+    api_host: str = "127.0.0.1"
+    api_port: int = 8001
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     # Apply pending migrations when the API or the worker starts (local mode).
     auto_migrate: bool = True

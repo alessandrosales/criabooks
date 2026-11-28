@@ -5,7 +5,7 @@ com as camadas `domain/ application/ infrastructure/ api/`. Veja `../docs/arquit
 
 ```bash
 uv sync
-uv run book-studio-api      # http://127.0.0.1:8000/docs
+uv run book-studio-api      # http://127.0.0.1:8001/docs
 uv run book-studio-worker
 uv run pytest && uv run ruff check . && uv run mypy
 ```

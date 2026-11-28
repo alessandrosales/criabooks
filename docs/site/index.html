@@ -165,7 +165,7 @@
             </div>
             <div class="arch-arrow">HTTP/JSON ⇄<br />SSE (progresso) ⇠</div>
             <div class="arch-node primary">
-              <small>BACKEND API · :8000</small>
+              <small>BACKEND API · :8001</small>
               <strong>FastAPI (book-studio-api)</strong>
               <p>Valida entradas, persiste entidades no banco, enfileira Jobs e transmite eventos SSE por polling da versão do job.</p>
             </div>
@@ -359,18 +359,18 @@
             <pre><code># 1. Instalar dependências (backend + frontend)
 make setup
 
-# 2. Subir API (:8000), Worker e Web (:5173) juntos
+# 2. Subir API (:8001), Worker e Web (:5173) juntos
 make dev</code></pre>
             <p>
               A interface abre em <code>http://localhost:5173</code> e a documentação interativa OpenAPI da API em
-              <code>http://127.0.0.1:8000/docs</code>. As migrações Alembic são aplicadas automaticamente ao iniciar.
+              <code>http://127.0.0.1:8001/docs</code>. As migrações Alembic são aplicadas automaticamente ao iniciar.
             </p>
           </div>
 
           <div class="card">
             <h4>Comandos úteis do Makefile</h4>
             <ul class="spec-list">
-              <li><span class="k">make api</span><span class="v">Sobe apenas a API (:8000)</span></li>
+              <li><span class="k">make api</span><span class="v">Sobe apenas a API (:8001)</span></li>
               <li><span class="k">make worker</span><span class="v">Sobe apenas o worker de jobs</span></li>
               <li><span class="k">make web</span><span class="v">Sobe apenas o Vite (:5173)</span></li>
               <li><span class="k">make api-types</span><span class="v">Gera tipos TS do OpenAPI</span></li>
