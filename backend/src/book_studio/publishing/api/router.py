@@ -2,6 +2,7 @@ from fastapi import APIRouter, Response
 
 from book_studio.publishing.api.schemas import (
     BlockOut,
+    ChangeKindIn,
     CreateBlockIn,
     CreatePageIn,
     CreatePublicationIn,
@@ -51,7 +52,21 @@ def create_publication(
 def get_publication(
     publication_id: str, ws: WorkspaceDep, svc: PublicationsDep
 ) -> PublicationTreeOut:
-    return PublicationTreeOut.of_tree(svc.tree(ws, publication_id))
+    out = PublicationTreeOut.of_tree(svc.tree(ws, publication_id))
+    out.kind_locked_reason = svc.kind_change_blocker(ws, publication_id)
+    return out
+
+
+@router.put(
+    "/publications/{publication_id}/kind",
+    response_model=PublicationTreeOut,
+    operation_id="changePublicationKind",
+)
+def change_kind(
+    publication_id: str, body: ChangeKindIn, ws: WorkspaceDep, svc: PublicationsDep
+) -> PublicationTreeOut:
+    """Switches a still-empty publication to another Kind."""
+    return PublicationTreeOut.of_tree(svc.change_kind(ws, publication_id, body.kind))
 
 
 @router.patch(

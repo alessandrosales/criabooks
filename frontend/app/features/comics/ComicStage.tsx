@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useOutletContext } from "react-router"
 import { toast } from "sonner"
 
+import { ZoomableImage } from "~/components/image-lightbox"
 import { Arrow } from "~/components/ui/arrow"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
@@ -424,10 +425,11 @@ function IdentityWork({ book }: { book: ComicBook }) {
         </CardHeader>
         <CardContent>
           {book.anchor_revision_id ? (
-            <img
+            <ZoomableImage
               src={revisionUrl(book.anchor_revision_id)}
               alt={t("coloring.anchor.title")}
-              className="aspect-square w-full max-w-sm rounded-lg border object-cover"
+              buttonClassName="max-w-sm"
+              className="aspect-square w-full rounded-lg border object-cover"
             />
           ) : (
             <p className="text-muted-foreground text-sm">{t("coloring.anchor.empty")}</p>
@@ -697,7 +699,7 @@ function PagesWork({ book }: { book: ComicBook }) {
             </CardHeader>
             <CardContent>
               {p.art_revision_id ? (
-                <img
+                <ZoomableImage
                   src={revisionUrl(p.art_revision_id)}
                   alt={p.title}
                   className="w-full rounded-md border object-contain"

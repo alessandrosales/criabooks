@@ -262,9 +262,10 @@ def build_character_sheet_prompt(
 
 
 LAYOUT_REFERENCE_NOTE = (
-    "The reference image is a sample page of this book CATEGORY: copy ONLY its page format "
-    "(where the illustration sits, how it ends in white space, margins, text area, line weight "
-    "and level of detail). Do NOT copy its characters, animals, objects, scene or text."
+    "The style reference image(s) are sample pages of this book CATEGORY or chosen by the "
+    "author: copy ONLY their page format and drawing style (where the illustration sits, how "
+    "it ends in white space, margins, text area, line weight and level of detail). Do NOT copy "
+    "their characters, animals, objects, scene or text."
 )
 
 

@@ -11,13 +11,14 @@ from typing import Annotated, Any, Literal
 
 import anyio
 from fastapi import APIRouter, File, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
 from book_studio.kinds.plugins.coloring_book.brief import StoryBible
 from book_studio.kinds.plugins.coloring_book.presets import CATEGORY_META, builtin_presets
-from book_studio.shared.errors import InvalidInputError
-from book_studio.studio.coloring import export, pipeline, reports
+from book_studio.shared.errors import InvalidInputError, NotFoundError
+from book_studio.studio.coloring import book_review, export, pipeline, reports
 from book_studio.studio.coloring.book import Book, BookCharacter, BookStore, PageState
 from book_studio.web.deps import JobsDep, RuntimeDep, WorkspaceDep
 from book_studio.web.errors import ERROR_RESPONSES
@@ -31,6 +32,33 @@ _MAX_IMAGE = 15 * 1024 * 1024
 
 
 # -- views ---------------------------------------------------------------------------
+class ReviewCheckOut(BaseModel):
+    ok: bool
+    notes: str = ""
+    found: str | None = None
+
+
+class PageReviewOut(BaseModel):
+    """The AI review of the page's current image (a review of an older image is dropped)."""
+
+    ok: bool
+    checked_at: datetime | None = None
+    expected_text: str = ""
+    text: ReviewCheckOut | None = None
+    deformation: ReviewCheckOut | None = None
+    style: ReviewCheckOut | None = None
+    error: str | None = None
+
+    @classmethod
+    def of(cls, p: PageState) -> PageReviewOut | None:
+        r = p.review
+        if not r or not p.art_revision_id or r.get("revision_id") != p.art_revision_id:
+            return None
+        if r.get("error"):
+            return cls(ok=False, error=str(r["error"]))
+        return cls.model_validate(r)
+
+
 class ColoringPageOut(BaseModel):
     id: str
     index: int
@@ -49,6 +77,7 @@ class ColoringPageOut(BaseModel):
     tiny_regions: int | None
     line_fixed_px: int
     updated_at: datetime | None
+    review: PageReviewOut | None = None
 
     @classmethod
     def of(cls, p: PageState) -> ColoringPageOut:
@@ -70,6 +99,7 @@ class ColoringPageOut(BaseModel):
             tiny_regions=p.tiny_regions,
             line_fixed_px=p.line_fixed_px,
             updated_at=p.updated_at,
+            review=PageReviewOut.of(p),
         )
 
 
@@ -117,6 +147,64 @@ class ExportOut(BaseModel):
     created_at: datetime
 
 
+class AnchorPresetOut(BaseModel):
+    key: str
+    label: str
+    selected: bool
+
+
+class AnchorReferencesOut(BaseModel):
+    """Images that guide the style anchor: the category's samples and the author's uploads."""
+
+    presets: list[AnchorPresetOut]
+    uploads: list[str]
+
+    @classmethod
+    def of(cls, book: Book) -> AnchorReferencesOut:
+        chosen = set(pipeline.anchor_preset_keys(book))
+        return cls(
+            presets=[
+                AnchorPresetOut(key=k, label=pipeline.layout_preset_label(k), selected=k in chosen)
+                for k in pipeline.layout_presets(book.category)
+            ],
+            uploads=pipeline.anchor_upload_ids(book),
+        )
+
+
+class PartCheckOut(BaseModel):
+    name: str
+    label: str
+    ok: bool
+    notes: str = ""
+    found: str | None = None
+
+
+class PartReviewOut(BaseModel):
+    key: str
+    label: str
+    ok: bool
+    checks: list[PartCheckOut] = Field(default_factory=list)
+    error: str | None = None
+
+
+class BookReviewOut(BaseModel):
+    """AI review of cover, back cover, spine, cover size and opening/closing pages."""
+
+    checked_at: datetime | None = None
+    stale: bool
+    items: list[PartReviewOut]
+    missing: list[str] = Field(default_factory=list)
+
+    @classmethod
+    def of(cls, book: Book) -> BookReviewOut | None:
+        raw = book.identity.story.get("book_review")
+        if not isinstance(raw, dict):
+            return None
+        return cls.model_validate(
+            {**raw, "stale": raw.get("fingerprint") != book_review.fingerprint(book)}
+        )
+
+
 class BookOut(BaseModel):
     id: str
     title: str
@@ -124,11 +212,14 @@ class BookOut(BaseModel):
     preset_id: str
     preset_name: str
     page_layout: str
+    caption_enabled: bool
     context_prompt: str
     premise: str
     synopsis: str
     briefing_ready: bool
     anchor_revision_id: str | None
+    anchor_references: AnchorReferencesOut
+    book_review: BookReviewOut | None = None
     bible: dict[str, Any] | None
     characters: list[CharacterOut]
     pages: list[ColoringPageOut]
@@ -145,11 +236,14 @@ class BookOut(BaseModel):
             preset_id=preset.id,
             preset_name=preset.name,
             page_layout=book.page_layout,
+            caption_enabled=book.caption_enabled,
             context_prompt=book.context_prompt,
             premise=book.story_premise,
             synopsis=book.story_synopsis,
             briefing_ready=book.briefing is not None,
             anchor_revision_id=book.identity.anchor_revision_id,
+            anchor_references=AnchorReferencesOut.of(book),
+            book_review=BookReviewOut.of(book),
             bible=book.identity.bible,
             characters=[CharacterOut.of(c) for c in book.characters],
             pages=[ColoringPageOut.of(p) for p in book.pages],
@@ -203,6 +297,19 @@ def _to_png(data: bytes) -> Any:
 
 
 # -- catalog -------------------------------------------------------------------------
+@catalog.get(
+    "/layout-presets/{category}/{name}",
+    response_class=FileResponse,
+    operation_id="getColoringLayoutPreset",
+)
+def layout_preset_image(category: str, name: str) -> FileResponse:
+    """One of the plugin's sample pages (only files listed in its folder are served)."""
+    path = pipeline.layout_preset_path(f"{category}/{name}")
+    if path is None:
+        raise NotFoundError("Página de exemplo não encontrada")
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=86400"})
+
+
 class PresetOut(BaseModel):
     id: str
     name: str
@@ -250,11 +357,14 @@ def get_book(publication_id: str, ws: WorkspaceDep, runtime: RuntimeDep) -> Book
 ColoringJob = Literal[
     "autopilot",
     "bible",
+    "concept",
     "blueprint",
     "anchor",
     "sheet",
     "page",
     "pages",
+    "page_edit",
+    "review",
     "cover",
     "finishing",
     "export",
@@ -305,6 +415,8 @@ def patch_page(
     if body.prompt is not None:
         page.prompt = body.prompt.strip()
     if body.caption_text is not None:
+        if body.caption_text.strip() != page.caption_text:
+            page.review = None  # the expected text changed: the old review no longer applies
         page.caption_text = body.caption_text.strip()
     if body.character_ids is not None:
         own = {c.id for c in book.characters}
@@ -560,6 +672,53 @@ def page_as_anchor(
     if page.art_revision_id is None:
         raise InvalidInputError("Esta página ainda não tem ilustração")
     store.set_anchor(book, page.art_revision_id)
+    return _view(store, book)
+
+
+class AnchorReferencesIn(BaseModel):
+    presets: list[str] = Field(default_factory=list, max_length=20)
+    uploads: list[str] = Field(default_factory=list, max_length=20)
+
+
+@router.put(
+    "/anchor/references", response_model=BookOut, operation_id="setColoringAnchorReferences"
+)
+def set_anchor_references(
+    publication_id: str, body: AnchorReferencesIn, ws: WorkspaceDep, runtime: RuntimeDep
+) -> BookOut:
+    """Chooses which sample pages and uploads guide the next anchor (uploads can only shrink)."""
+    store = _store(runtime, ws, publication_id)
+    book = store.load()
+    available = set(pipeline.layout_presets(book.category))
+    own = pipeline.anchor_upload_ids(book)
+    store.save_story(
+        book,
+        anchor_presets=[k for k in body.presets if k in available],
+        anchor_uploads=[r for r in own if r in body.uploads],
+    )
+    return _view(store, book)
+
+
+@router.post(
+    "/anchor/references", response_model=BookOut, operation_id="addColoringAnchorReferences"
+)
+async def add_anchor_references(
+    publication_id: str,
+    ws: WorkspaceDep,
+    runtime: RuntimeDep,
+    images: Annotated[list[UploadFile], File()],
+) -> BookOut:
+    """Adds the author's own reference images (kept as sent, converted to PNG)."""
+    store = _store(runtime, ws, publication_id)
+    book = store.load()
+    uploads = pipeline.anchor_upload_ids(book)
+    if len(uploads) + len(images) > 10:
+        raise InvalidInputError("Use no máximo 10 imagens de referência próprias")
+    for image in images:
+        data = await _read_image(image)
+        _, revision = store.put_png(_to_png(data), "anchor-reference", pipeline.provenance_upload())
+        uploads.append(revision)
+    store.save_story(book, anchor_uploads=uploads)
     return _view(store, book)
 
 

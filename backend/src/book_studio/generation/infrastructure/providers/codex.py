@@ -11,6 +11,8 @@ from book_studio.generation.domain.image_provider import (
     ImageProvider,
     ProviderError,
     character_reference_note,
+    edit_source_note,
+    extra_style_note,
     pick_size,
     register,
     style_reference_note,
@@ -43,19 +45,32 @@ class CodexProvider(ImageProvider):
         seed: int | None = None,
         references: list[CharacterReference] | None = None,
         style_reference: bytes | None = None,
+        edit_source: bytes | None = None,
+        extra_style: list[bytes] | None = None,
     ) -> Image.Image:
         model = normalize_codex_model(self.model)
         if negative_prompt:
             prompt = f"{prompt}\n\nAvoid: {negative_prompt}"
         image_urls: list[str] = []
-        if style_reference is not None:
+        if edit_source is not None:
+            prompt = f"{prompt}\n\n{edit_source_note()}"
+            image_urls.append(
+                "data:image/png;base64," + base64.b64encode(edit_source).decode("ascii")
+            )
+        elif style_reference is not None:
             prompt = f"{prompt}\n\n{style_reference_note()}"
             image_urls.append(
                 "data:image/png;base64," + base64.b64encode(style_reference).decode("ascii")
             )
+        if extra_style and style_reference is not None and edit_source is None:
+            prompt = f"{prompt}\n\n{extra_style_note(len(extra_style))}"
+            image_urls.extend(
+                "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+                for data in extra_style
+            )
         if references:
             note = character_reference_note(
-                [name for name, _data in references], after_style=style_reference is not None
+                [name for name, _data in references], after_style=bool(image_urls)
             )
             prompt = f"{prompt}\n\n{note}"
             image_urls.extend(

@@ -529,6 +529,79 @@
         }
       }
     },
+    "/api/publications/{publication_id}/kind": {
+      "put": {
+        "tags": [
+          "publishing"
+        ],
+        "summary": "Change Kind",
+        "description": "Switches a still-empty publication to another Kind.",
+        "operationId": "changePublicationKind",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeKindIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationTreeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/publications/{publication_id}/briefing": {
       "put": {
         "tags": [
@@ -2295,6 +2368,71 @@
         }
       }
     },
+    "/api/coloring/layout-presets/{category}/{name}": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Layout Preset Image",
+        "description": "One of the plugin's sample pages (only files listed in its folder are served).",
+        "operationId": "getColoringLayoutPreset",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/coloring/presets": {
       "get": {
         "tags": [
@@ -2492,11 +2630,14 @@
               "enum": [
                 "autopilot",
                 "bible",
+                "concept",
                 "blueprint",
                 "anchor",
                 "sheet",
                 "page",
                 "pages",
+                "page_edit",
+                "review",
                 "cover",
                 "finishing",
                 "export"
@@ -3533,6 +3674,150 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/anchor/references": {
+      "put": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Set Anchor References",
+        "description": "Chooses which sample pages and uploads guide the next anchor (uploads can only shrink).",
+        "operationId": "setColoringAnchorReferences",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnchorReferencesIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Add Anchor References",
+        "description": "Adds the author's own reference images (kept as sent, converted to PNG).",
+        "operationId": "addColoringAnchorReferences",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_addColoringAnchorReferences"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5304,6 +5589,76 @@
   },
   "components": {
     "schemas": {
+      "AnchorPresetOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "selected"
+        ],
+        "title": "AnchorPresetOut"
+      },
+      "AnchorReferencesIn": {
+        "properties": {
+          "presets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Presets"
+          },
+          "uploads": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Uploads"
+          }
+        },
+        "type": "object",
+        "title": "AnchorReferencesIn"
+      },
+      "AnchorReferencesOut": {
+        "properties": {
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/AnchorPresetOut"
+            },
+            "type": "array",
+            "title": "Presets"
+          },
+          "uploads": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Uploads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "presets",
+          "uploads"
+        ],
+        "title": "AnchorReferencesOut",
+        "description": "Images that guide the style anchor: the category's samples and the author's uploads."
+      },
       "AssetOut": {
         "properties": {
           "id": {
@@ -5424,6 +5779,23 @@
         ],
         "title": "BlockOut"
       },
+      "Body_addColoringAnchorReferences": {
+        "properties": {
+          "images": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Images"
+          }
+        },
+        "type": "object",
+        "required": [
+          "images"
+        ],
+        "title": "Body_addColoringAnchorReferences"
+      },
       "Body_uploadAsset": {
         "properties": {
           "file": {
@@ -5503,6 +5875,10 @@
             "type": "string",
             "title": "Page Layout"
           },
+          "caption_enabled": {
+            "type": "boolean",
+            "title": "Caption Enabled"
+          },
           "context_prompt": {
             "type": "string",
             "title": "Context Prompt"
@@ -5529,6 +5905,19 @@
               }
             ],
             "title": "Anchor Revision Id"
+          },
+          "anchor_references": {
+            "$ref": "#/components/schemas/AnchorReferencesOut"
+          },
+          "book_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "bible": {
             "anyOf": [
@@ -5575,11 +5964,13 @@
           "preset_id",
           "preset_name",
           "page_layout",
+          "caption_enabled",
           "context_prompt",
           "premise",
           "synopsis",
           "briefing_ready",
           "anchor_revision_id",
+          "anchor_references",
           "bible",
           "characters",
           "pages",
@@ -5587,6 +5978,47 @@
           "exports"
         ],
         "title": "BookOut"
+      },
+      "BookReviewOut": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PartReviewOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stale",
+          "items"
+        ],
+        "title": "BookReviewOut",
+        "description": "AI review of cover, back cover, spine, cover size and opening/closing pages."
       },
       "CategoryOut": {
         "properties": {
@@ -5610,6 +6042,21 @@
           "description"
         ],
         "title": "CategoryOut"
+      },
+      "ChangeKindIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ChangeKindIn"
       },
       "ChapterCreateIn": {
         "properties": {
@@ -6180,6 +6627,16 @@
               }
             ],
             "title": "Updated At"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -7441,6 +7898,158 @@
         ],
         "title": "PageReadingIssue"
       },
+      "PageReviewOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "expected_text": {
+            "type": "string",
+            "title": "Expected Text",
+            "default": ""
+          },
+          "text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deformation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCheckOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "PageReviewOut",
+        "description": "The AI review of the page's current image (a review of an older image is dropped)."
+      },
+      "PartCheckOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "ok"
+        ],
+        "title": "PartCheckOut"
+      },
+      "PartReviewOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/PartCheckOut"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "ok"
+        ],
+        "title": "PartReviewOut"
+      },
       "Preflight": {
         "properties": {
           "physical_pages": {
@@ -7924,6 +8533,17 @@
             },
             "type": "array",
             "title": "Sections"
+          },
+          "kind_locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind Locked Reason"
           }
         },
         "type": "object",
@@ -8282,6 +8902,35 @@
           "font_ok"
         ],
         "title": "ReadingReport"
+      },
+      "ReviewCheckOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "found": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "ReviewCheckOut"
       },
       "RevisionOut": {
         "properties": {

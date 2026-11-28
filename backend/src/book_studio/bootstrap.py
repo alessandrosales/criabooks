@@ -16,7 +16,7 @@ from book_studio.identity.application.service import IdentityService
 from book_studio.identity.infrastructure.repository import SqlIdentityRepository
 from book_studio.kinds.application.registry import KindRegistry, default_registry
 from book_studio.models import import_all_models
-from book_studio.production.application.ports import PdfxConverter
+from book_studio.production.application.ports import PdfRasterizer, PdfxConverter
 from book_studio.publishing.application.service import PublicationService
 from book_studio.publishing.infrastructure.repository import SqlPublicationRepository
 from book_studio.shared.db import Database
@@ -34,6 +34,7 @@ class Runtime:
     handlers: HandlerRegistry
     job_store: SqlJobStore
     pdfx: PdfxConverter
+    rasterizer: PdfRasterizer | None = None
 
     # Per-request services: built around one Session (the unit of work).
     def workspace_service(self, session: Session) -> WorkspaceService:
@@ -68,6 +69,7 @@ def build_runtime(settings: Settings | None = None) -> Runtime:
         upgrade_head(settings.database_url)
     _install_providers(settings)
     from book_studio.production.infrastructure.pdfx import GhostscriptPdfx
+    from book_studio.production.infrastructure.rasterize import GhostscriptRasterizer
 
     runtime = Runtime(
         settings=settings,
@@ -77,6 +79,7 @@ def build_runtime(settings: Settings | None = None) -> Runtime:
         handlers=default_handlers(),
         job_store=SqlJobStore(db.sessionmaker),
         pdfx=GhostscriptPdfx(),
+        rasterizer=GhostscriptRasterizer(),
     )
     from book_studio.studio.coloring import jobs as coloring_jobs
     from book_studio.studio.comics import jobs as comics_jobs

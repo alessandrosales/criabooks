@@ -1,3 +1,5 @@
+import { Tick02Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
@@ -7,11 +9,13 @@ import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
 import { HubCard, PHOTOS } from "~/features/hub/Hub"
 import type { ColoringBook } from "~/lib/api/types"
+import { cn } from "~/lib/utils"
 import { JobButton } from "./components"
+import { guideProgress } from "./stages/IdentityStage"
 
 export type ColoringStageKey = "identity" | "pages" | "export"
 
-export type ColoringWorkTarget = "default" | "anchor" | "bible" | "cast" | "outline"
+export type ColoringWorkTarget = "default" | "guide"
 
 const STAGE_PHOTO: Record<ColoringStageKey, string> = {
   identity: PHOTOS.sketchbook,
@@ -88,106 +92,83 @@ export function HubCards({
 
   switch (stage) {
     case "identity": {
-      const hasBible = Boolean(book.bible)
-      const hasAnchor = Boolean(book.anchor_revision_id)
-      const activeStep = !hasAnchor ? 2 : !hasOutline ? 3 : !allSheetsReady ? 4 : 5
-
+      const guide = guideProgress(book)
+      const doneSteps = guide.steps.filter((x) => x.done).length
+      const started = doneSteps > 0
       return (
         <>
           <HubCard
-            step={1}
-            done={hasBible}
-            tone="cream"
-            title={t("coloring.bible.title")}
-            status={status(hasBible ? t("coloring.hub.has") : t("coloring.hub.optional"))}
-            actions={<Jump onClick={() => onOpenWork("bible")}>{t("library.open")}</Jump>}
-          >
-            {t("coloring.bible.hint")}
-          </HubCard>
-
-          <HubCard
-            step={2}
-            done={hasAnchor}
-            tone={activeStep === 2 ? "mint" : "cream"}
-            title={t("coloring.anchor.title")}
-            status={status(hasAnchor ? t("coloring.hub.has") : t("coloring.status.pending"))}
-            actions={
-              <Jump
-                onClick={() => onOpenWork("anchor")}
-                variant={activeStep === 2 ? "default" : "outline"}
-              >
-                {t("library.open")}
-              </Jump>
-            }
-          >
-            {t("coloring.anchor.hint")}
-          </HubCard>
-
-          <HubCard
-            step={3}
-            done={hasOutline}
-            tone={activeStep === 3 ? "mint" : "cream"}
-            title={t("coloring.outline.title")}
+            featured
+            tone={guide.complete ? "cream" : "mint"}
+            photo={photo}
+            title={t("coloring.guide.title")}
             status={status(
-              book.pages.length > 0
-                ? t("common.pages", { count: book.pages.length })
-                : t("coloring.status.pending"),
+              t("coloring.guide.progress", { done: doneSteps, total: guide.steps.length }),
             )}
             actions={
-              <Jump
-                onClick={() => onOpenWork("outline")}
-                variant={activeStep === 3 ? "default" : "outline"}
-              >
-                {t("library.open")}
+              <Jump onClick={() => onOpenWork("guide")} variant="default">
+                {guide.complete
+                  ? t("coloring.guide.review")
+                  : started
+                    ? t("coloring.guide.continue", {
+                        step: t(`coloring.guide.steps.${guide.current}.title`),
+                      })
+                    : t("coloring.guide.create")}
               </Jump>
             }
           >
-            {book.briefing_ready ? t("coloring.outline.hint") : t("coloring.outline.needBriefing")}
+            <ol className="mt-1 flex flex-col gap-2">
+              {guide.steps.map((x, i) => (
+                <li key={x.key} className="flex items-center gap-2.5">
+                  <span
+                    className={cn(
+                      "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
+                      x.done ? "bg-deep text-on-deep" : "border border-border bg-surface text-ink",
+                    )}
+                  >
+                    {x.done ? (
+                      <HugeiconsIcon icon={Tick02Icon} size={11} strokeWidth={2.6} aria-hidden />
+                    ) : (
+                      i + 1
+                    )}
+                  </span>
+                  <span className={cn(x.done && "text-ink")}>
+                    {t(`coloring.guide.steps.${x.key}.title`)}
+                    {x.key === "cast" && book.characters.length > 0
+                      ? ` · ${t("coloring.hub.castCount", { count: book.characters.length, sheets })}`
+                      : ""}
+                    {x.key === "outline" && book.pages.length > 0
+                      ? ` · ${t("common.pages", { count: book.pages.length })}`
+                      : ""}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </HubCard>
 
           <HubCard
-            step={4}
-            done={allSheetsReady}
-            tone={activeStep === 4 ? "mint" : "cream"}
-            title={t("coloring.cast.title")}
-            status={status(t("coloring.hub.castCount", { count: book.characters.length, sheets }))}
+            tone="deep"
+            title={t("coloring.autopilot.title")}
+            status={status(
+              book.pages.length
+                ? t("coloring.autopilot.progress", { done, total: book.pages.length })
+                : t("coloring.autopilot.idle"),
+            )}
             actions={
-              <Jump
-                onClick={() => onOpenWork("cast")}
-                variant={activeStep === 4 ? "default" : "outline"}
+              <JobButton
+                publicationId={book.id}
+                job="autopilot"
+                payload={{ resume: true }}
+                variant="default"
+                disabled={!canAutopilot}
+                onStarted={() => void navigate(p("pages"))}
               >
-                {t("library.open")}
-              </Jump>
+                {t("coloring.autopilot.full")}
+              </JobButton>
             }
           >
-            {t("coloring.hub.castBody")}
+            {canAutopilot ? t("coloring.autopilot.hint") : t("coloring.guide.autopilotLocked")}
           </HubCard>
-
-          {canAutopilot && (
-            <HubCard
-              step={5}
-              tone="deep"
-              title={t("coloring.autopilot.title")}
-              status={status(
-                book.pages.length
-                  ? t("coloring.autopilot.progress", { done, total: book.pages.length })
-                  : t("coloring.autopilot.idle"),
-              )}
-              actions={
-                <JobButton
-                  publicationId={book.id}
-                  job="autopilot"
-                  payload={{ resume: true }}
-                  variant="default"
-                  onStarted={() => void navigate(p("pages"))}
-                >
-                  {t("coloring.autopilot.full")}
-                </JobButton>
-              }
-            >
-              {t("coloring.autopilot.hint")}
-            </HubCard>
-          )}
         </>
       )
     }
@@ -237,14 +218,14 @@ export function HubCards({
           </HubCard>
           <HubCard
             tone="cream"
-            title={t("coloring.review.lines")}
+            title={t("coloring.hub.pages.reviewTitle")}
             actions={
-              <Go to={p("review")} variant="outline">
-                {t("coloring.hub.goReview")}
-              </Go>
+              <JobButton publicationId={book.id} job="review" disabled={done === 0}>
+                {t("coloring.review.startReview")}
+              </JobButton>
             }
           >
-            {t("coloring.hub.pages.linesBody")}
+            {t("coloring.hub.pages.reviewBody")}
           </HubCard>
         </>
       )

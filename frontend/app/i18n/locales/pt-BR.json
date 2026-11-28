@@ -108,7 +108,8 @@
     "export": "Exportação",
     "comingTitle": "Etapa em construção",
     "comingBody": "A etapa {{stage}} entra na fase {{phase}} do roadmap.",
-    "nav": "Etapas"
+    "nav": "Etapas",
+    "kind": "Tipo de livro"
   },
   "briefing": {
     "title": "Briefing",
@@ -122,12 +123,16 @@
     "hub": {
       "title": "Briefing do livro",
       "lede": "As próximas etapas usam o briefing salvo como base para texto e ilustração.",
+      "ideaTitle": "Ideia do livro",
       "fillTitle": "Preencha a ideia do livro",
       "fillBody": "Tema, público e número de páginas. Os campos mudam conforme o tipo.",
       "fillAction": "Preencher o briefing",
       "doneTitle": "Briefing salvo",
       "doneBody": "Você pode revisar quando quiser. As próximas gerações usam a versão atual.",
       "doneAction": "Revisar",
+      "pending": "Pendente",
+      "optional": "Opcional",
+      "ready": "Pronto",
       "settingsBody": "Formato, papel, legendas, capa e provedor de IA. Os padrões já funcionam para começar.",
       "settingsAction": "Ajustar",
       "nextTitle": "Seguir para {{stage}}",
@@ -232,7 +237,15 @@
       "generate": "Gerar âncora",
       "regenerate": "Gerar de novo",
       "upload": "Enviar imagem",
-      "clear": "Remover"
+      "clear": "Remover",
+      "uploadHint": "“Enviar imagem” usa a imagem enviada como a própria âncora. Para só inspirar a geração, use as referências abaixo.",
+      "refsTitle": "Referências de estilo",
+      "refsHint_one": "{{count}} referência selecionada (até {{max}} são usadas). Elas guiam a próxima geração da âncora.",
+      "refsHint_other": "{{count}} referências selecionadas (até {{max}} são usadas). Elas guiam a próxima geração da âncora.",
+      "refsAdd": "Adicionar imagens",
+      "refsMine": "Suas imagens",
+      "refsCategory": "Exemplos da categoria",
+      "fromRefs": "Você já pode avançar: a âncora será gerada a partir das referências selecionadas quando for necessária (elenco, páginas ou o botão de gerar no topo)."
     },
     "bible": {
       "title": "Conceito e regras",
@@ -244,11 +257,24 @@
       "tone": "Tom",
       "moral": "Mensagem",
       "world": "Regras do mundo",
-      "cast": "Elenco",
       "lock": "Travar conceito",
       "unlock": "Destravar",
       "clear": "Apagar",
-      "lockHint": "Com o conceito travado, o roteiro usa exatamente este elenco e estas regras."
+      "lockHint": "Com o conceito travado, o roteiro usa exatamente este elenco e estas regras.",
+      "fillManually": "Preencher manualmente",
+      "saveAndLock": "Salvar e travar",
+      "addRule": "Adicionar regra",
+      "addBeat": "Adicionar momento",
+      "beats": "Estrutura da história",
+      "fields": {
+        "logline": "Premissa",
+        "summary": "Resumo",
+        "rule": "Regra {{index}}",
+        "beatLabel": "Momento",
+        "beatPages": "Páginas",
+        "beatSummary": "O que acontece",
+        "loglineHint": "A ideia central do briefing, refinada. Depois de definida, é ela que guia o roteiro."
+      }
     },
     "cast": {
       "title": "Elenco",
@@ -310,7 +336,20 @@
       "thicken": "Engrossar traço",
       "reprocess": "Reprocessar do original",
       "useAsAnchor": "Usar como âncora de estilo",
-      "bestOf3": "Gerar 3 e escolher a melhor"
+      "bestOf3": "Gerar 3 e escolher a melhor",
+      "script": "Editar",
+      "scriptHint": "Edite o roteiro desta página. Para mudar a ilustração, descreva a alteração: a imagem atual é a base e só o que você pedir muda.",
+      "scriptHintNoArt": "Edite o roteiro desta página e gere a ilustração.",
+      "changeLabel": "Alteração na imagem",
+      "changePlaceholder": "Ex.: coloque um pássaro nessa cena",
+      "changeHint": "Se ficar em branco, as mudanças do roteiro acima são aplicadas na imagem.",
+      "applyToImage": "Aplicar na imagem",
+      "saveAndGenerate": "Salvar e gerar",
+      "scriptSaved": "Roteiro da página salvo.",
+      "editQueued": "Alteração enviada. Acompanhe o progresso acima.",
+      "editScene": "Atualize o desenho para corresponder à nova cena: {{scene}}",
+      "editCaption": "A legenda desenhada deve ser: \"{{caption}}\".",
+      "editCast": "Personagens que devem aparecer: {{names}}."
     },
     "cover": {
       "title": "Capa",
@@ -325,17 +364,17 @@
       "empty": "Ainda sem capa"
     },
     "review": {
-      "startReview": "Iniciar revisão",
+      "startReview": "Revisar com IA",
       "closeReview": "Fechar revisão",
       "pageOk": "Revisão ok",
       "pageIssues_one": "{{count}} ajuste",
       "pageIssues_other": "{{count}} ajustes",
-      "inlineOk": "Todas as páginas e checagens de impressão passaram na revisão.",
-      "inlineIssues_one": "{{count}} ponto encontrado na revisão — veja os alertas nas páginas abaixo.",
-      "inlineIssues_other": "{{count}} pontos encontrados na revisão — veja os alertas nas páginas abaixo.",
+      "inlineOk": "Todas as páginas revisadas passaram: texto, deformações e traço da categoria.",
+      "inlineIssues_one": "{{count}} página com ajuste sugerido pela revisão.",
+      "inlineIssues_other": "{{count}} páginas com ajustes sugeridos pela revisão.",
       "preflight": "Checagem para impressão",
       "preflightSummary": "{{profile}} · {{pages}} páginas impressas · margem interna {{gutter}} mm",
-      "recheck": "Checar de novo",
+      "recheck": "Revisar de novo",
       "blocking": "{{count}} pendência(s) antes de imprimir",
       "ready": "Pronto para exportar.",
       "lines": "Traço",
@@ -344,7 +383,24 @@
       "linesOk": "Todas as páginas medidas estão no padrão.",
       "reading": "Leitura",
       "readingStandard": "{{age}}: até {{words}} palavras por legenda, fonte mínima {{pt}} pt",
-      "readingOk": "Legendas dentro do padrão do público."
+      "readingOk": "Legendas dentro do padrão do público.",
+      "reviewPage": "Revisar esta página",
+      "unreviewed_one": "{{count}} página ainda não revisada.",
+      "unreviewed_other": "{{count}} páginas ainda não revisadas.",
+      "redoFlagged": "Gerar de novo as sinalizadas ({{count}})",
+      "fixWithAi": "Corrigir na imagem",
+      "failed": "A revisão falhou: {{error}}",
+      "text": "Texto:",
+      "textExpected": "esperado “{{text}}”;",
+      "textNone": "esperado nenhum texto;",
+      "textFound": "lido “{{text}}”.",
+      "deformation": "Deformação:",
+      "style": "Traço/estilo:",
+      "partsTitle": "Capa, contracapa, lombada e páginas iniciais",
+      "partsOk": "Tudo certo: capa, contracapa, lombada, tamanho da capa e páginas iniciais/finais.",
+      "partsIssues_one": "{{count}} item com ajuste sugerido.",
+      "partsIssues_other": "{{count}} itens com ajustes sugeridos.",
+      "stale": "Desatualizada"
     },
     "export": {
       "checklistTitle": "Antes de exportar",
@@ -392,7 +448,7 @@
       "goExport": "Ir para a exportação",
       "identity": {
         "title": "Guia da história",
-        "lede": "Defina o conceito, o estilo visual, o elenco e o roteiro antes de gerar o livro.",
+        "lede": "Crie o guia da história em quatro etapas. Com ele pronto, o piloto automático gera o livro inteiro.",
         "anchorTitle": "Defina o estilo do livro",
         "castTitle_one": "Falta o sheet de {{count}} personagem",
         "castTitle_other": "Faltam os sheets de {{count}} personagens",
@@ -420,7 +476,8 @@
         "doneTitle": "Todas as páginas ilustradas",
         "gridTitle": "Ver as páginas",
         "gridBody": "Gere de novo, engrosse o traço ou use uma página como âncora.",
-        "linesBody": "Páginas com traço fino ou áreas pequenas demais aparecem na revisão."
+        "reviewTitle": "Revisão por IA",
+        "reviewBody": "Confere texto, deformações e traço de cada página, além de capa, contracapa, lombada, tamanho da capa e páginas iniciais/finais."
       },
       "cover": {
         "title": "Capa",
@@ -433,7 +490,7 @@
       },
       "review": {
         "title": "Revisão",
-        "lede": "Confira o perfil de impressão, a espessura do traço e as legendas antes de exportar.",
+        "lede": "Confira texto, deformações e o traço da categoria antes de exportar.",
         "blockedTitle_one": "{{count}} pendência antes de imprimir",
         "blockedTitle_other": "{{count}} pendências antes de imprimir",
         "readyTitle": "Pronto para exportar",
@@ -450,6 +507,49 @@
         "interiorBody": "Apenas o miolo, sem capa, no formato exigido pela gráfica. Requer a checagem limpa.",
         "coverBody": "Contracapa, lombada e capa em uma folha, com sangria.",
         "historyBody": "Todos os PDFs gerados deste livro."
+      }
+    },
+    "guide": {
+      "title": "Guia da história",
+      "lede": "Quatro páginas em sequência: âncora, conceito e regras, elenco e roteiro. Cada uma libera a próxima.",
+      "progress": "{{done}} de {{total}} etapas",
+      "create": "Criar guia da história",
+      "continue": "Continuar: {{step}}",
+      "review": "Revisar guia da história",
+      "stepsLabel": "Etapas do guia da história",
+      "stepOf": "Etapa {{index}} de {{total}}",
+      "locked": "Bloqueada",
+      "prev": "Anterior: {{step}}",
+      "next": "Próxima: {{step}}",
+      "backToHub": "Voltar ao hub",
+      "finish": "Concluir guia",
+      "autopilotLocked": "Disponível quando o guia da história estiver completo.",
+      "generateHint": "Preenche o que falta em todas as etapas, nesta ordem: âncora, conceito e regras, elenco com character sheets e roteiro.",
+      "generateHintArt": "Refaz âncora, conceito e character sheets. O roteiro é mantido porque já há páginas ilustradas.",
+      "generate": "Gerar guia completo",
+      "generateMissing": "Gerar o que falta",
+      "generateAgain": "Gerar tudo de novo",
+      "steps": {
+        "anchor": {
+          "title": "Âncora visual",
+          "hint": "A primeira imagem do livro: define traço, detalhe e espaço em branco de todas as páginas.",
+          "doneWhen": "Gere ou envie uma âncora, ou selecione ao menos uma referência para avançar."
+        },
+        "bible": {
+          "title": "Conceito e regras",
+          "hint": "Premissa, tom, mensagem, regras do mundo e estrutura da história. O briefing só traz a ideia, o público e o que evitar; o resto é definido aqui.",
+          "doneWhen": "Gere ou preencha o conceito para avançar."
+        },
+        "cast": {
+          "title": "Elenco",
+          "hint": "Uma descrição e um character sheet por personagem, usados como referência nas páginas.",
+          "doneWhen": "Todos os personagens precisam de character sheet."
+        },
+        "outline": {
+          "title": "Roteiro",
+          "hint": "A cena, a legenda e os personagens de cada página.",
+          "doneWhen": "Escreva ou gere o roteiro para concluir."
+        }
       }
     }
   },
@@ -673,5 +773,22 @@
         "lede": "Exporte o miolo diagramado em PDF ou em EPUB 3 reflowable."
       }
     }
+  },
+  "lightbox": {
+    "open": "Ampliar {{name}}",
+    "image": "Imagem",
+    "original": "Abrir original",
+    "close": "Fechar"
+  },
+  "kindStage": {
+    "title": "Tipo de livro",
+    "lede": "Este livro é um(a) {{kind}}. O tipo define as etapas, o briefing e as configurações.",
+    "current": "Tipo atual",
+    "back": "Tipo de livro",
+    "lockedTitle": "O tipo não pode mais ser trocado",
+    "lockedBody": "{{reason}} Para usar outro tipo, crie um livro novo.",
+    "warning": "Trocar para {{kind}} apaga o briefing e as configurações deste livro, porque cada tipo tem os seus.",
+    "apply": "Trocar para {{kind}}",
+    "changed": "Tipo alterado para {{kind}}."
   }
 }

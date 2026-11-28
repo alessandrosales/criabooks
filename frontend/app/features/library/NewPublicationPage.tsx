@@ -15,7 +15,6 @@ import {
 } from "~/components/ui/card"
 import { Field, FieldError, FieldGroup, FieldLabel } from "~/components/ui/field"
 import { Input } from "~/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group"
 import {
   Select,
   SelectContent,
@@ -30,23 +29,10 @@ import { issuesByField } from "~/features/kinds/schema-form/json-schema"
 import { QueryState } from "~/features/shell/QueryState"
 import { ApiError } from "~/lib/api/client"
 import { cn } from "~/lib/utils"
+import { KIND_PHOTO, KindPicker } from "./KindPicker"
 import { useCreatePublication } from "./queries"
 
 const LANGUAGES = ["pt-BR", "pt-PT", "en", "es", "fr", "it", "de", "ja"] as const
-const KIND_PHOTO: Record<string, string> = {
-  coloring_book: PHOTOS.shavings,
-  word_search: PHOTOS.letterpress,
-  crossword: PHOTOS.typecase,
-  maze: PHOTOS.sketchbook,
-  dot_to_dot: PHOTOS.shavings,
-  sudoku: PHOTOS.typecase,
-  cryptogram: PHOTOS.letterpress,
-  activity_book: PHOTOS.printStudio,
-  manga: PHOTOS.sketchbook,
-  webtoon: PHOTOS.shavings,
-  comic: PHOTOS.printStudio,
-  prose_book: PHOTOS.paper,
-}
 
 export function NewPublicationPage() {
   const { t } = useTranslation()
@@ -104,45 +90,7 @@ export function NewPublicationPage() {
       >
         {step === 1 ? (
           <div className="flex flex-col gap-6">
-            <RadioGroup
-              value={kind}
-              onValueChange={(v) => setKind(String(v))}
-              aria-label={t("create.kind")}
-              className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
-            >
-              {kinds.data?.map((k) => {
-                const selected = kind === k.key
-                return (
-                  <label
-                    key={k.key}
-                    htmlFor={`kind-${k.key}`}
-                    data-hub-card
-                    className="group/card block cursor-pointer"
-                  >
-                    <Card
-                      tone={selected ? "mint" : "cream"}
-                      className="h-full gap-5 py-0 transition-transform duration-300 group-hover/card:-translate-y-0.5"
-                    >
-                      <div className="aspect-[16/10] overflow-hidden">
-                        <img
-                          src={KIND_PHOTO[k.key] ?? PHOTOS.paper}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-[1.03]"
-                        />
-                      </div>
-                      <CardHeader className="pb-(--card-spacing)">
-                        <div className="flex items-start justify-between gap-3">
-                          <CardTitle className="text-xl">{k.label}</CardTitle>
-                          <RadioGroupItem id={`kind-${k.key}`} value={k.key} className="mt-1" />
-                        </div>
-                        <CardDescription>{k.description}</CardDescription>
-                      </CardHeader>
-                    </Card>
-                  </label>
-                )
-              })}
-            </RadioGroup>
+            <KindPicker kinds={kinds.data ?? []} value={kind} onChange={setKind} />
             <div className="flex items-center gap-3">
               <Button size="lg" disabled={!kind} onClick={() => setStep(2)}>
                 {t("create.next")}

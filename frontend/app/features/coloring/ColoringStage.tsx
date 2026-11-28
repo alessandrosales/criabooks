@@ -10,8 +10,7 @@ import { AutopilotPipelineBanner } from "./AutopilotPipelineBanner"
 import { type ColoringStageKey, type ColoringWorkTarget, HubCards, useHubCopy } from "./hubs"
 import { useColoringBook } from "./queries"
 import { ExportStage } from "./stages/ExportStage"
-import { IdentityStage } from "./stages/IdentityStage"
-import { OutlineStage } from "./stages/OutlineStage"
+import { GuideGenerateButton, IdentityStage } from "./stages/IdentityStage"
 import { PagesStage } from "./stages/PagesStage"
 
 const STAGES = {
@@ -49,15 +48,9 @@ export function ColoringStage({
   const nextStage = stages[stageIndex + 1]
 
   const workMeta =
-    workTarget === "anchor"
-      ? { title: t("coloring.anchor.title"), subtitle: t("coloring.anchor.hint") }
-      : workTarget === "bible"
-        ? { title: t("coloring.bible.title"), subtitle: t("coloring.bible.hint") }
-        : workTarget === "cast"
-          ? { title: t("coloring.cast.title"), subtitle: t("coloring.cast.hint") }
-          : workTarget === "outline"
-            ? { title: t("coloring.outline.title"), subtitle: t("coloring.outline.hint") }
-            : { title: copy.title, subtitle: copy.lede }
+    workTarget === "guide"
+      ? { title: t("coloring.guide.title"), subtitle: t("coloring.guide.lede") }
+      : { title: copy.title, subtitle: copy.lede }
 
   const footerNav = (
     <StepFooterNav
@@ -104,18 +97,10 @@ export function ColoringStage({
               title={workMeta.title}
               subtitle={workMeta.subtitle}
               onBack={() => setWorkTarget(null)}
+              actions={stage === "identity" ? <GuideGenerateButton book={book.data} /> : undefined}
             />
-            {stage === "identity" && workTarget === "outline" ? (
-              <OutlineStage book={book.data} />
-            ) : stage === "identity" ? (
-              <IdentityStage
-                book={book.data}
-                section={
-                  workTarget === "anchor" || workTarget === "bible" || workTarget === "cast"
-                    ? workTarget
-                    : "all"
-                }
-              />
+            {stage === "identity" ? (
+              <IdentityStage book={book.data} onExit={() => setWorkTarget(null)} />
             ) : (
               <Stage book={book.data} />
             )}

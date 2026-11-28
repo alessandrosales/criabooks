@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { jobKeys } from "~/features/jobs/queries"
-import { api, postForm, unwrap } from "~/lib/api/client"
+import { API_BASE_URL, api, postForm, unwrap } from "~/lib/api/client"
 import type { ColoringBook } from "~/lib/api/types"
 
 /** Under the publication key, so a finished job (which invalidates it) refreshes the book. */
@@ -70,11 +70,14 @@ function useBookMutation<TVars>(id: string, fn: (vars: TVars) => Promise<unknown
 export type ColoringJob =
   | "autopilot"
   | "bible"
+  | "concept"
   | "blueprint"
   | "anchor"
   | "sheet"
   | "page"
   | "pages"
+  | "page_edit"
+  | "review"
   | "cover"
   | "finishing"
   | "export"
@@ -232,4 +235,31 @@ export function useSetCover(id: string) {
   return useBookMutation(id, (body: { title: string; prompt: string }) =>
     unwrap(api.PUT("/api/coloring/{publication_id}/cover", { ...pub(id), body })),
   )
+}
+
+export function useAnchorReferences(id: string) {
+  return useBookMutation(
+    id,
+    (
+      action:
+        | { kind: "set"; presets: string[]; uploads: string[] }
+        | { kind: "add"; files: File[] },
+    ) => {
+      if (action.kind === "add") {
+        const form = new FormData()
+        for (const file of action.files) form.append("images", file)
+        return postForm<ColoringBook>(`/api/coloring/${id}/anchor/references`, form)
+      }
+      return unwrap(
+        api.PUT("/api/coloring/{publication_id}/anchor/references", {
+          ...pub(id),
+          body: { presets: action.presets, uploads: action.uploads },
+        }),
+      )
+    },
+  )
+}
+
+export function layoutPresetUrl(key: string): string {
+  return `${API_BASE_URL}/api/coloring/layout-presets/${key.split("/").map(encodeURIComponent).join("/")}`
 }

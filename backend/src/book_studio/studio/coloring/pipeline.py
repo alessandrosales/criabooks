@@ -7,6 +7,7 @@ locked story bible, cast designs, model sheets and style anchor (v1 behaviour ke
 
 from __future__ import annotations
 
+import io
 import logging
 import re
 from dataclasses import dataclass
@@ -20,6 +21,7 @@ from book_studio.generation.application.images import (
     generate_matching,
     get_provider,
 )
+from book_studio.generation.application.llm import call_text_llm, extract_json_object
 from book_studio.kinds.plugins.coloring_book.brief import (
     BibleCharacter,
     StoryBible,
@@ -40,6 +42,7 @@ from book_studio.kinds.plugins.coloring_book.identity import (
     style_anchor_prompt,
     world_block,
 )
+from book_studio.kinds.plugins.coloring_book.presets import CATEGORY_META
 from book_studio.kinds.plugins.coloring_book.prompts import (
     PAGE_LAYOUT_PROMPTS,
     compose_page_prompt,
@@ -74,6 +77,8 @@ from book_studio.production.application.rendering import (
     to_line_art,
 )
 from book_studio.production.application.spec import BookConfig, ProcessingConfig
+from book_studio.shared.clock import utcnow
+from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource, Provenance
 from book_studio.studio.coloring.book import Book, BookCharacter, BookStore, PageState, provenance
 
@@ -98,7 +103,11 @@ def text_provider_for(book: Book) -> tuple[str, str | None]:
 
 # -- story context (v1 routers/studio.py) -------------------------------------------
 def story_context(book: Book) -> str:
-    return build_story_context(book.story_brief, book.story_bible, book.category)
+    """Bible first; the briefing's raw idea is dropped once the guide has its own premise."""
+    brief, bible = book.story_brief, book.story_bible
+    if bible is not None and bible.logline.strip():
+        brief = brief.model_copy(update={"logline": ""})
+    return build_story_context(brief, bible, book.category)
 
 
 def caption_cap(book: Book) -> int:
@@ -270,33 +279,79 @@ def page_job(store: BookStore, book: Book, page: PageState, cfg: BookConfig) -> 
 
 
 # -- style anchor --------------------------------------------------------------------
-@cache
-def category_reference_bytes(category: str) -> bytes | None:
-    """The category's standard sample page (always the first one), or None."""
+_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
+_MAX_ANCHOR_REFERENCES = 6
+
+
+def layout_presets(category: str) -> list[str]:
+    """Keys (``category/file``) of the category's sample pages shipped with the plugin."""
     directory = _ASSETS / "page-layouts" / category
     if not directory.is_dir():
+        return []
+    return [
+        f"{category}/{p.name}"
+        for p in sorted(directory.iterdir())
+        if p.suffix.lower() in _IMAGE_SUFFIXES
+    ]
+
+
+def layout_preset_path(key: str) -> Path | None:
+    """The file of a preset key, only if it is one of the plugin's own sample pages."""
+    category, _, name = key.partition("/")
+    if key not in layout_presets(category):
         return None
-    files = sorted(p for p in directory.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg"})
-    return files[0].read_bytes() if files else None
+    return _ASSETS / "page-layouts" / category / name
+
+
+def layout_preset_label(key: str) -> str:
+    stem = Path(key).stem
+    return re.sub(r"^\d+-", "", stem).replace("-", " ").capitalize()
+
+
+def anchor_preset_keys(book: Book) -> list[str]:
+    """Selected sample pages of the book's category (default: the first one, as in v1)."""
+    available = layout_presets(book.category)
+    stored = book.identity.story.get("anchor_presets")
+    if stored is None:
+        return available[:1]
+    return [k for k in stored if k in available]
+
+
+def anchor_upload_ids(book: Book) -> list[str]:
+    return [str(r) for r in book.identity.story.get("anchor_uploads", [])]
+
+
+@cache
+def _preset_bytes(key: str) -> bytes | None:
+    path = layout_preset_path(key)
+    return path.read_bytes() if path else None
+
+
+def anchor_references(store: BookStore, book: Book) -> list[bytes]:
+    """Every selected reference: the author's uploads first, then the category samples."""
+    refs = [store.read(rid) for rid in anchor_upload_ids(book)]
+    refs += [data for k in anchor_preset_keys(book) if (data := _preset_bytes(k))]
+    return refs[:_MAX_ANCHOR_REFERENCES]
 
 
 def generate_anchor(store: BookStore, book: Book, world: str = "") -> None:
-    """Draws and saves the book's own style anchor (no characters, no other book's art)."""
+    """Draws and saves the book's own style anchor, guided by the chosen references."""
     cfg = book.config()
     provider_name, model = provider_for(book)
-    layout_ref = category_reference_bytes(book.category)
+    refs = anchor_references(store, book)
     prompt = style_anchor_prompt(
         style_context=book.context_prompt,
         world=world or book_world(book),
         page_layout_rule=PAGE_LAYOUT_PROMPTS.get(book.page_layout, ""),
-        layout_reference=layout_ref is not None,
+        layout_reference=bool(refs),
     )
     img = generate_matching(
         get_provider(provider_name, model),
         prompt,
         target_size=cfg.image_px,
         negative_prompt=cfg.negative_prompt,
-        style_reference=layout_ref,
+        style_reference=refs[0] if refs else None,
+        extra_style=refs[1:] or None,
     )
     line_art = to_line_art(img, book.processing)
     asset = (
@@ -470,6 +525,23 @@ def reprocess_page(store: BookStore, book: Book, page: PageState) -> bool:
 
 
 # -- pages ---------------------------------------------------------------------------
+def _save_page_image(
+    store: BookStore, book: Book, page: PageState, raw: Image.Image, job: ImageJob, prov: Provenance
+) -> None:
+    """Processes the model's image into the page's line art, saves both and clears the review."""
+    cfg = book.config()
+    processed = prepare_page(raw, cfg.image_px, job.processing)
+    processed = finish_new_page(book, page, processed, cfg.dpi)
+    raw_asset = store.asset_of(page.raw_revision_id) if page.raw_revision_id else None
+    _, raw_revision = store.put_png(raw, f"page-{page.index:03d}-raw", prov, raw_asset)
+    art_asset = store.asset_of(page.art_revision_id) if page.art_revision_id else None
+    _, art_revision = store.put_png(processed, f"page-{page.index:03d}", prov, art_asset)
+    store.set_page_art(page, art_revision, raw_revision)
+    page.width_px, page.height_px = processed.size
+    page.review = None
+    page.status = "done"
+
+
 def generate_page(
     store: BookStore, book: Book, page: PageState, *, candidates: int = 1, seed: int | None = None
 ) -> None:
@@ -506,8 +578,6 @@ def generate_page(
                 break
         if best is None:
             raise RuntimeError("o provedor não retornou nenhuma imagem")
-        processed = prepare_page(best, cfg.image_px, job.processing)
-        processed = finish_new_page(book, page, processed, cfg.dpi)
         prov = provenance(
             GeneratorSource.AI_IMAGE,
             provider=provider_name,
@@ -516,22 +586,170 @@ def generate_page(
             role="page",
             index=page.index,
         )
-        raw_asset = store.asset_of(page.raw_revision_id) if page.raw_revision_id else None
-        _, raw_revision = store.put_png(best, f"page-{page.index:03d}-raw", prov, raw_asset)
-        art_asset = store.asset_of(page.art_revision_id) if page.art_revision_id else None
-        _, art_revision = store.put_png(processed, f"page-{page.index:03d}", prov, art_asset)
-        store.set_page_art(page, art_revision, raw_revision)
-        page.width_px, page.height_px = processed.size
-        page.status = "done"
+        _save_page_image(store, book, page, best, job, prov)
     except Exception as exc:  # provider/processing failures surface on the page
         page.status = "error"
         page.error = str(exc)
         raise
     finally:
-        from book_studio.shared.clock import utcnow
-
         page.updated_at = utcnow()
         store.save_page(page)
+
+
+_MAX_PROMPT = 4000
+
+
+def _edit_prompt(book: Book, page: PageState, instruction: str) -> str:
+    parts = [
+        book.context_prompt.strip(),
+        "PAGE EDIT: this is a revision of an existing coloring page, not a new drawing.",
+        f"REQUESTED CHANGE: {instruction.strip()}",
+        f"SCENE OF THIS PAGE (context only, already drawn): {page.prompt.strip()}"
+        if page.prompt.strip()
+        else "",
+    ]
+    if book.caption_enabled and page.caption_text.strip():
+        clean = page.caption_text.strip().replace('"', "'")
+        parts.append(f'The lettered caption in the drawing must read exactly: "{clean}".')
+    parts.append(
+        "Add any new element in the same drawing style and line weight as the rest of the "
+        "page, integrated into the scene. Keep it a clean black-and-white coloring page."
+    )
+    return "\n\n".join(p for p in parts if p)
+
+
+def edit_page(store: BookStore, book: Book, page: PageState, instruction: str) -> None:
+    """Changes one page using its current image as the anchor ("put a bird in this scene").
+
+    The model receives the page itself as the first reference and redraws it with only the
+    requested change; the change is appended to the page's scene so a later regeneration
+    keeps it.
+    """
+    source = page.raw_revision_id or page.art_revision_id
+    if source is None:
+        raise InvalidInputError("Gere a ilustração da página antes de editá-la")
+    if not instruction.strip():
+        raise InvalidInputError("Descreva a alteração da página")
+    cfg = book.config()
+    provider_name, model = provider_for(book)
+    job = page_job(store, book, page, cfg)
+    page.status = "generating"
+    page.error = None
+    store.save_page(page)
+    try:
+        img = generate_matching(
+            get_provider(provider_name, model),
+            _edit_prompt(book, page, instruction),
+            target_size=cfg.image_px,
+            negative_prompt=job.negative_prompt,
+            references=job.references or None,
+            edit_source=store.read(source),
+        )
+        prov = provenance(
+            GeneratorSource.AI_IMAGE,
+            provider=provider_name,
+            model=model,
+            role="page_edit",
+            index=page.index,
+            instruction=instruction.strip()[:400],
+        )
+        _save_page_image(store, book, page, img, job, prov)
+        note = f"Ajuste: {instruction.strip()}"
+        merged = f"{page.prompt.strip()}\n{note}".strip()
+        if len(merged) <= _MAX_PROMPT:
+            page.prompt = merged
+    except Exception as exc:
+        page.status = "error" if page.art_revision_id is None else "done"
+        page.error = str(exc)
+        raise
+    finally:
+        page.updated_at = utcnow()
+        store.save_page(page)
+
+
+# -- AI review -------------------------------------------------------------------------
+_REVIEW_INSTRUCTIONS = (
+    "You are the art editor of a coloring book publisher. You inspect one finished page "
+    "image and answer ONLY with a JSON object. Write every note in Brazilian Portuguese, "
+    "short and concrete (what is wrong and where). Do not comment on line thickness in "
+    "millimetres, print margins or resolution."
+)
+
+
+def _review_prompt(book: Book, page: PageState) -> str:
+    meta = next((c for c in CATEGORY_META if c["id"] == book.category), None)
+    category = f"{meta['name']} ({meta['tagline']})" if meta else book.category
+    expected = page.caption_text.strip() if book.caption_enabled else ""
+    text_rule = (
+        f'The page must show exactly this lettered text, spelled correctly: "{expected}". '
+        "Report the text you can read in the image."
+        if expected
+        else "The page must contain NO text, letters, numbers or signatures. Report any text "
+        "you can read in the image."
+    )
+    style = book.context_prompt.strip()[:1200]
+    return "\n\n".join(
+        [
+            f"Category of the book: {category}. Style preset: {book.preset.name}.",
+            f"Style the drawing must follow:\n{style}" if style else "",
+            f"Scene of this page: {page.prompt.strip()[:1200]}" if page.prompt.strip() else "",
+            "Check exactly three things:",
+            f"1. TEXT. {text_rule}",
+            "2. DEFORMATION. Look for anatomical or structural errors: extra or missing "
+            "fingers, limbs or eyes, melted or merged faces, broken objects, impossible "
+            "perspective, garbled shapes.",
+            "3. STYLE. Do the strokes and the drawing style match the category and style "
+            "above (e.g. bold and simple for cozy, cute chibi for kawaii, manga inking for "
+            "manga, intricate patterns for adult)? Is it clean black-and-white line art?",
+            "Answer with this JSON shape:\n"
+            '{"text": {"ok": true, "found": "<text read in the image, or empty>", '
+            '"notes": ""}, "deformation": {"ok": true, "notes": ""}, '
+            '"style": {"ok": true, "notes": ""}}',
+        ]
+    )
+
+
+def _review_image(store: BookStore, revision_id: str) -> bytes:
+    img = store.read_image(revision_id).convert("L")
+    img.thumbnail((1024, 1024))
+    out = io.BytesIO()
+    img.save(out, format="PNG")
+    return out.getvalue()
+
+
+def _check(raw: object) -> dict[str, object]:
+    data = raw if isinstance(raw, dict) else {}
+    return {
+        "ok": bool(data.get("ok", False)),
+        "notes": str(data.get("notes") or "").strip(),
+        **({"found": str(data.get("found") or "").strip()} if "found" in data else {}),
+    }
+
+
+def review_page(store: BookStore, book: Book, page: PageState) -> dict[str, object]:
+    """AI review of one page: expected text, deformations and strokes vs. the category."""
+    if page.art_revision_id is None:
+        raise InvalidInputError("Página sem ilustração")
+    provider_name, model = text_provider_for(book)
+    answer = call_text_llm(
+        _REVIEW_INSTRUCTIONS,
+        _review_prompt(book, page),
+        provider=provider_name,
+        model=model,
+        image=_review_image(store, page.art_revision_id),
+    )
+    parsed = extract_json_object(answer)
+    checks = {key: _check(parsed.get(key)) for key in ("text", "deformation", "style")}
+    review: dict[str, object] = {
+        "revision_id": page.art_revision_id,
+        "checked_at": utcnow().isoformat(),
+        "expected_text": page.caption_text.strip() if book.caption_enabled else "",
+        **checks,
+        "ok": all(bool(c["ok"]) for c in checks.values()),
+    }
+    page.review = review
+    store.save_page(page)
+    return review
 
 
 # -- cover ---------------------------------------------------------------------------

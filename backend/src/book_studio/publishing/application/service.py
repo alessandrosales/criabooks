@@ -144,6 +144,47 @@ class PublicationService:
         )
         return self._save(pub)
 
+    def kind_change_blocker(self, ws: WorkspaceId, publication_id: str) -> str | None:
+        """Why the publication can no longer switch Kind, or None while it is still empty."""
+        tree = self.tree(ws, publication_id)
+        for st in tree.sections:
+            for pt in st.pages:
+                if pt.blocks or st.section.role is not SectionRole.COVER:
+                    return "O livro já tem roteiro ou páginas."
+        identity = self._identity.get(ws, publication_id)
+        if identity.bible or identity.characters or identity.anchor_revision_id:
+            return "O livro já tem guia da história, elenco ou âncora."
+        return None
+
+    def change_kind(self, ws: WorkspaceId, publication_id: str, kind: str) -> PublicationTree:
+        """Switches an empty publication to another Kind (briefing and settings start over)."""
+        pub = self.get(ws, publication_id)
+        if kind == pub.kind:
+            return self.tree(ws, publication_id)
+        descriptor = self._kinds.descriptor(kind)
+        blocker = self.kind_change_blocker(ws, publication_id)
+        if blocker:
+            raise InvalidInputError(
+                f"Não dá para trocar o tipo: {blocker} Crie um livro novo para usar outro tipo."
+            )
+        for section in self._repo.list_sections(pub.id):
+            self._repo.delete_section(section.id)
+        self._repo.add_section(
+            Section(new_id(), pub.id, kind, SectionRole.BODY, "Miolo", position=0)
+        )
+        self._save(
+            replace(
+                pub,
+                kind=kind,
+                briefing=None,
+                settings=self._kinds.default_settings(kind),
+                current_stage=descriptor.stages[0].value,
+                status=PublicationStatus.DRAFT,
+                updated_at=utcnow(),
+            )
+        )
+        return self.tree(ws, publication_id)
+
     def set_briefing(
         self, ws: WorkspaceId, publication_id: str, data: dict[str, Any]
     ) -> Publication:

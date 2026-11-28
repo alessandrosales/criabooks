@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { ZoomableImage } from "~/components/image-lightbox"
 import { Badge } from "~/components/ui/badge"
 import { Button, buttonVariants } from "~/components/ui/button"
 import { revisionUrl } from "~/lib/api/client"
@@ -32,14 +33,11 @@ export function RevisionImage({
     )
   }
   return (
-    <a href={revisionUrl(revisionId)} target="_blank" rel="noreferrer" className="block">
-      <img
-        src={revisionUrl(revisionId)}
-        alt={alt}
-        loading="lazy"
-        className={cn("bg-white object-contain", className)}
-      />
-    </a>
+    <ZoomableImage
+      src={revisionUrl(revisionId)}
+      alt={alt}
+      className={cn("bg-white object-contain", className)}
+    />
   )
 }
 
@@ -95,11 +93,14 @@ export function JobButton({
 export function FileButton({
   label,
   onFile,
+  onFiles,
   disabled,
   size = "sm",
 }: {
   label: string
-  onFile: (file: File) => void
+  onFile?: (file: File) => void
+  /** When given, the picker accepts several images at once. */
+  onFiles?: (files: File[]) => void
   disabled?: boolean
   size?: "xs" | "sm" | "default"
 }) {
@@ -109,9 +110,11 @@ export function FileButton({
         type="file"
         accept="image/png,image/jpeg,image/webp"
         className="sr-only"
+        multiple={Boolean(onFiles)}
         onChange={(e) => {
-          const file = e.target.files?.[0]
-          if (file) onFile(file)
+          const files = Array.from(e.target.files ?? [])
+          if (onFiles && files.length) onFiles(files)
+          else if (files[0]) onFile?.(files[0])
           e.target.value = ""
         }}
       />

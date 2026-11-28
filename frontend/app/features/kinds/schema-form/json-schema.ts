@@ -21,6 +21,7 @@ export type JsonSchema = {
   required?: string[]
   $defs?: Record<string, JsonSchema>
   "x-ui-widget"?: string
+  "x-ui-hidden"?: boolean
   "x-enum-labels"?: Record<string, string>
   "x-depends-on"?: string
   "x-options-by"?: Record<string, { value: string; label: string }[]>
@@ -96,6 +97,7 @@ export function parseSchema(root: JsonSchema): FieldSpec[] {
   for (const [name, raw] of Object.entries(root.properties ?? {})) {
     const { schema: unwrapped, nullable } = unwrapNullable(raw)
     const schema = resolveRef(unwrapped, root)
+    if (raw["x-ui-hidden"] || schema["x-ui-hidden"]) continue
     const kind = kindOf(schema)
     if (!kind) continue // unsupported shapes need a Kind-specific editor
     const labels = schema["x-enum-labels"] ?? raw["x-enum-labels"] ?? {}

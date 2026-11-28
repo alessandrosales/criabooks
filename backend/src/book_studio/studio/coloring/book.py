@@ -78,6 +78,7 @@ class PageState:
     art_block_id: str | None = None
     art_revision_id: str | None = None
     raw_revision_id: str | None = None
+    review: dict[str, Any] | None = None
 
     _DATA_FIELDS = (
         "prompt",
@@ -94,6 +95,7 @@ class PageState:
         "seed",
         "width_px",
         "height_px",
+        "review",
     )
 
     def data(self) -> dict[str, Any]:
@@ -207,6 +209,10 @@ class Book:
     # -- v1 SessionState vocabulary ------------------------------------------------
     @property
     def category(self) -> str:
+        """The chosen style (preset) defines the category; the briefing no longer asks for it."""
+        chosen = get_preset(self.settings.preset_id.value) if self.settings.preset_id else None
+        if chosen is not None:
+            return chosen.category
         return self.briefing.category.value if self.briefing else "kids"
 
     @property
@@ -260,15 +266,8 @@ class Book:
         b = self.briefing
         if b is None:
             return StoryBrief()
-        return StoryBrief(
-            age_band=b.age_band.value,
-            logline=b.theme,
-            moral=b.moral,
-            tone=b.tone,
-            world=b.world,
-            protagonist_name=b.protagonist_name,
-            avoid=b.avoid,
-        )
+        # Tone, moral, world and cast belong to the story guide (bible), not the briefing.
+        return StoryBrief(age_band=b.age_band.value, logline=b.theme, avoid=b.avoid)
 
     @property
     def story_bible(self) -> StoryBible | None:

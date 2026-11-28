@@ -48,8 +48,10 @@ class GeminiProvider(ImageProvider):
         seed: int | None = None,
         references: list[CharacterReference] | None = None,
         style_reference: bytes | None = None,
+        edit_source: bytes | None = None,
+        extra_style: list[bytes] | None = None,
     ) -> Image.Image:
-        if references or style_reference is not None:
+        if references or style_reference is not None or edit_source is not None or extra_style:
             raise ProviderError(
                 "este provedor nao suporta imagens de referencia; use o provedor codex"
             )

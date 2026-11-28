@@ -144,7 +144,9 @@ function ActiveBookCard({
 
   const kind = kinds[pub.kind]
   const stages = kind?.stages ?? [pub.current_stage]
-  const activeStage = currentRoute || pub.current_stage
+  // The "kind" step sits before the Kind's stages: show the saved progress there.
+  const activeStage =
+    currentRoute && stages.includes(currentRoute) ? currentRoute : pub.current_stage
   const stageIdx = Math.max(0, stages.indexOf(activeStage))
   const stagePercent = Math.round(((stageIdx + 1) / Math.max(1, stages.length)) * 100)
 

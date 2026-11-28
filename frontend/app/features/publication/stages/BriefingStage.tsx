@@ -1,18 +1,18 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useOutletContext } from "react-router"
+import { Link, useOutletContext } from "react-router"
 import { toast } from "sonner"
 
 import { Arrow } from "~/components/ui/arrow"
 import { Badge } from "~/components/ui/badge"
-import { Button } from "~/components/ui/button"
+import { Button, buttonVariants } from "~/components/ui/button"
 import { Card, CardContent } from "~/components/ui/card"
-import { Hub, HubCard, PHOTOS, StepBackBar, StepFooterNav } from "~/features/hub/Hub"
+import { Hub, HubCard, StepBackBar, StepFooterNav } from "~/features/hub/Hub"
 import { useKindSchemas } from "~/features/kinds/queries"
 import type { JsonSchema } from "~/features/kinds/schema-form/json-schema"
 import { SchemaForm } from "~/features/kinds/schema-form/SchemaForm"
 import { QueryState } from "~/features/shell/QueryState"
-import type { PublicationContext } from "../PublicationLayout"
+import { KIND_STEP, type PublicationContext } from "../PublicationLayout"
 import { useSetBriefing, useSetSettings, useSuggestBriefing } from "../queries"
 
 type BriefingView = "hub" | "briefing" | "settings"
@@ -27,7 +27,9 @@ export function BriefingStage() {
   const [view, setView] = useState<BriefingView>("hub")
 
   const saved = publication.briefing !== null
+  const hasSettings = Object.keys(publication.settings ?? {}).length > 0
   const nextStage = stages[stageIndex + 1]
+  const status = (text: string) => <Badge variant="outline">{text}</Badge>
 
   if (view === "briefing") {
     return (
@@ -103,7 +105,7 @@ export function BriefingStage() {
   }
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8">
       <Hub
         title={t("briefing.hub.title")}
         lede={t("briefing.hub.lede")}
@@ -111,13 +113,18 @@ export function BriefingStage() {
         motionKey="briefing"
       >
         <HubCard
-          featured
-          tone="mint"
-          photo={PHOTOS.pencil}
-          status={saved ? <Badge variant="secondary">{t("common.saved")}</Badge> : undefined}
-          title={saved ? t("briefing.hub.doneTitle") : t("briefing.hub.fillTitle")}
+          step={1}
+          done={saved}
+          tone={saved ? "cream" : "mint"}
+          title={t("briefing.hub.ideaTitle")}
+          status={status(saved ? t("common.saved") : t("briefing.hub.pending"))}
           actions={
-            <Button type="button" onClick={() => setView("briefing")}>
+            <Button
+              type="button"
+              size="sm"
+              variant={saved ? "outline" : "default"}
+              onClick={() => setView("briefing")}
+            >
               {saved ? t("briefing.hub.doneAction") : t("briefing.hub.fillAction")}
               <Arrow />
             </Button>
@@ -126,20 +133,47 @@ export function BriefingStage() {
           {saved ? t("briefing.hub.doneBody") : t("briefing.hub.fillBody")}
         </HubCard>
         <HubCard
+          step={2}
+          done={hasSettings}
           tone="cream"
           title={t("briefing.settingsTitle")}
+          status={status(hasSettings ? t("common.saved") : t("briefing.hub.optional"))}
           actions={
             <Button type="button" variant="outline" size="sm" onClick={() => setView("settings")}>
               {t("briefing.hub.settingsAction")}
+              <Arrow />
             </Button>
           }
         >
           {t("briefing.hub.settingsBody")}
         </HubCard>
+        {saved && nextStage && (
+          <HubCard
+            step={3}
+            tone="deep"
+            title={t("briefing.hub.nextTitle", { stage: t(`stages.${nextStage}`) })}
+            status={status(t("briefing.hub.ready"))}
+            actions={
+              <Link
+                to={`/p/${publication.id}/${nextStage}`}
+                className={buttonVariants({ variant: "default", size: "sm" })}
+              >
+                {t("briefing.hub.nextAction", { stage: t(`stages.${nextStage}`) })}
+                <Arrow />
+              </Link>
+            }
+          >
+            {t("briefing.hub.nextBody")}
+          </HubCard>
+        )}
       </Hub>
 
       {nextStage && (
         <StepFooterNav
+          prev={{
+            to: `/p/${publication.id}/${KIND_STEP}`,
+            label: t("kindStage.back"),
+          }}
           next={{
             to: `/p/${publication.id}/${nextStage}`,
             label: t("briefing.hub.nextAction", { stage: t(`stages.${nextStage}`) }),

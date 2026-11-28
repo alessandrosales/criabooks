@@ -13,6 +13,8 @@ from book_studio.generation.domain.image_provider import (
     ImageProvider,
     ProviderError,
     character_reference_note,
+    edit_source_note,
+    extra_style_note,
     pick_size,
     register,
     style_reference_note,
@@ -48,24 +50,34 @@ class OpenAIProvider(ImageProvider):
         seed: int | None = None,
         references: list[CharacterReference] | None = None,
         style_reference: bytes | None = None,
+        edit_source: bytes | None = None,
+        extra_style: list[bytes] | None = None,
     ) -> Image.Image:
         w, h = pick_size(target_size, _SIZES)
         size = f"{w}x{h}"
         full_prompt = prompt if not negative_prompt else f"{prompt}\n\nAvoid: {negative_prompt}"
         client = self._client()
 
-        if references or style_reference is not None:
+        if references or style_reference is not None or edit_source is not None:
             if self.model != "gpt-image-1":
                 raise ProviderError(
                     "reference images require model gpt-image-1 for the openai provider"
                 )
             files: list[tuple[str, bytes, str]] = []
-            if style_reference is not None:
+            if edit_source is not None:
+                full_prompt = f"{full_prompt}\n\n{edit_source_note()}"
+                files.append(("page.png", edit_source, "image/png"))
+            elif style_reference is not None:
                 full_prompt = f"{full_prompt}\n\n{style_reference_note()}"
                 files.append(("style.png", style_reference, "image/png"))
+            if extra_style and style_reference is not None and edit_source is None:
+                full_prompt = f"{full_prompt}\n\n{extra_style_note(len(extra_style))}"
+                files.extend(
+                    (f"style-{i}.png", data, "image/png") for i, data in enumerate(extra_style, 2)
+                )
             if references:
                 note = character_reference_note(
-                    [name for name, _data in references], after_style=style_reference is not None
+                    [name for name, _data in references], after_style=bool(files)
                 )
                 full_prompt = f"{full_prompt}\n\n{note}"
                 files.extend((f"{name}.png", data, "image/png") for name, data in references)

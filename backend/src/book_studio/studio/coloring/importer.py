@@ -80,10 +80,6 @@ def _briefing(state: dict[str, Any]) -> dict[str, Any]:
         "age_band": brief.get("age_band") or "",
         "page_count": max(1, min(200, len(state.get("pages") or []) or 12)),
         "story_mode": state.get("story_mode"),
-        "tone": (brief.get("tone") or "")[:200],
-        "moral": (brief.get("moral") or "")[:200],
-        "protagonist_name": (brief.get("protagonist_name") or "")[:80],
-        "world": (brief.get("world") or "")[:1200],
         "avoid": (brief.get("avoid") or "")[:1200],
     }
 
@@ -154,6 +150,16 @@ def import_book(runtime: Runtime, ws: WorkspaceId, folder: Path) -> str:
             store.save_bible(book, StoryBible.model_validate(state["story_bible"]))
         except ValueError:
             log.warning("  bible not imported (invalid)")
+    else:
+        # v2 keeps tone, moral and world in the story guide, not in the briefing.
+        brief = state.get("story_brief") or {}
+        seed = StoryBible(
+            tone=(brief.get("tone") or "")[:200],
+            moral=(brief.get("moral") or "")[:200],
+            world_rules=[w for w in [(brief.get("world") or "").strip()[:600]] if w],
+        )
+        if seed.tone or seed.moral or seed.world_rules:
+            store.save_bible(book, seed)
     characters: list[BookCharacter] = []
     for raw in state.get("characters") or []:
         char = BookCharacter(

@@ -14,6 +14,9 @@ import type { Kind, PublicationTree } from "~/lib/api/types"
 import { cn } from "~/lib/utils"
 import { usePublication, useSetStage } from "./queries"
 
+/** Step 0 (before the Kind's own stages): the book type, switchable while the book is empty. */
+export const KIND_STEP = "kind"
+
 export type PublicationContext = {
   publication: PublicationTree
   kind: Kind | undefined
@@ -32,7 +35,8 @@ export function PublicationLayout() {
   const pub = publication.data
   const kind = pub ? kinds[pub.kind] : undefined
   const stages = kind?.stages ?? (pub ? [pub.current_stage] : [])
-  const activeIndex = Math.max(0, stages.indexOf(currentRoute ?? ""))
+  const onKindStep = currentRoute === KIND_STEP
+  const activeIndex = onKindStep ? -1 : Math.max(0, stages.indexOf(currentRoute ?? ""))
   const runningCount =
     jobs.data?.filter((j) => j.status === "queued" || j.status === "running").length ?? 0
 
@@ -47,6 +51,23 @@ export function PublicationLayout() {
           <header className="sticky top-14 z-10 -mx-4 -mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 bg-paper/95 px-4 py-3 backdrop-blur-md lg:-mx-6 lg:px-6">
             <nav aria-label={t("stages.nav")} className="-mx-1 min-w-0 flex-1 overflow-x-auto">
               <ol className="flex w-max items-center gap-1.5 px-1">
+                <li className="flex items-center gap-1.5">
+                  <NavLink
+                    to={`/p/${pub.id}/${KIND_STEP}`}
+                    className={cn(
+                      "inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                      onKindStep
+                        ? "border-deep bg-deep text-on-deep"
+                        : "border-mint-deep bg-mint-soft text-deep hover:bg-mint",
+                    )}
+                  >
+                    {!onKindStep && (
+                      <HugeiconsIcon icon={Tick02Icon} size={13} strokeWidth={2.2} aria-hidden />
+                    )}
+                    {kind?.label ?? t(`stages.${KIND_STEP}`)}
+                  </NavLink>
+                  <span aria-hidden className="h-px w-4 bg-deep/40" />
+                </li>
                 {stages.map((stage, index) => {
                   const done = activeIndex > index
                   const active = activeIndex === index
@@ -124,7 +145,7 @@ export function PublicationLayout() {
                   publication: pub,
                   kind,
                   stages,
-                  stageIndex: activeIndex,
+                  stageIndex: Math.max(0, activeIndex),
                 } satisfies PublicationContext
               }
             />

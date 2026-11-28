@@ -5,8 +5,10 @@ import { ColoringStage, isColoringStage } from "~/features/coloring/ColoringStag
 import { ComicStage, isComicStage } from "~/features/comics/ComicStage"
 import { isProseStage, ProseStage } from "~/features/prose/ProseStage"
 import type { PublicationContext } from "~/features/publication/PublicationLayout"
+import { KIND_STEP } from "~/features/publication/PublicationLayout"
 import { BriefingStage } from "~/features/publication/stages/BriefingStage"
 import { ComingSoonStage } from "~/features/publication/stages/ComingSoonStage"
+import { KindStage } from "~/features/publication/stages/KindStage"
 import { isPuzzleStage, PuzzleStage } from "~/features/puzzles/PuzzleStage"
 import type { RouteHandle } from "~/features/shell/crumbs"
 
@@ -29,6 +31,7 @@ const COMIC_KINDS = new Set(["manga", "webtoon", "comic"])
 export default function PublicationStage() {
   const { stage = "" } = useParams()
   const { publication, kind } = useOutletContext<PublicationContext>()
+  if (stage === KIND_STEP) return <KindStage />
   if (kind && !kind.stages.includes(stage)) {
     const fallback =
       publication.kind === "coloring_book" && stage === "outline"

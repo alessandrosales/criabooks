@@ -124,6 +124,8 @@ class SectionOut(BaseModel):
 
 class PublicationTreeOut(PublicationOut):
     sections: list[SectionOut]
+    # Why the Kind can no longer be changed (None = the book is still empty).
+    kind_locked_reason: str | None = None
 
     @classmethod
     def of_tree(cls, t: PublicationTree) -> "PublicationTreeOut":
@@ -139,6 +141,10 @@ class CreatePublicationIn(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     language: str = Field(default="pt-BR", max_length=10)
     briefing: dict[str, Any] | None = None
+
+
+class ChangeKindIn(BaseModel):
+    kind: str = Field(min_length=1, max_length=50)
 
 
 class UpdatePublicationIn(BaseModel):

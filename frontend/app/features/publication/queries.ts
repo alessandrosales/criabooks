@@ -78,3 +78,15 @@ export function useRenamePublication(id: string) {
     onSuccess: merge,
   })
 }
+
+export function useChangeKind(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (kind: string) =>
+      unwrap(api.PUT("/api/publications/{publication_id}/kind", { ...path(id), body: { kind } })),
+    onSuccess: (tree) => {
+      qc.setQueryData(publicationKeys.detail(id), tree)
+      void qc.invalidateQueries({ queryKey: publicationKeys.all })
+    },
+  })
+}

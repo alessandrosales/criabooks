@@ -77,6 +77,7 @@ class SqlPublicationRepository:
 
     def update(self, p: Publication) -> None:
         row = self._s.get_one(PublicationRow, p.id)
+        row.kind = p.kind
         row.title = p.title
         row.language = p.language
         row.status = p.status.value

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { ZoomableImage } from "~/components/image-lightbox"
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
 import { revisionUrl } from "~/lib/api/client"
@@ -135,7 +136,7 @@ export function PuzzleGridPreview({ kind, page }: { kind: string; page: PuzzlePa
 
       {mode === "print" && revId ? (
         <div className="overflow-hidden rounded-lg border bg-white">
-          <img
+          <ZoomableImage
             src={revisionUrl(revId)}
             alt={page.title}
             className="mx-auto max-h-[540px] w-auto object-contain"

@@ -30,6 +30,24 @@ def style_reference_note() -> str:
     )
 
 
+def extra_style_note(count: int) -> str:
+    """How the model must read additional style samples that follow the first image."""
+    return (
+        f"The next {count} reference image(s) are ADDITIONAL STYLE SAMPLES chosen for this "
+        "book: follow the same rules as the first one (style, line weight, detail and page "
+        "format only; never copy their scenes, characters, objects or text)."
+    )
+
+
+def edit_source_note() -> str:
+    """How the model must read the page being edited (the first reference image)."""
+    return (
+        "The FIRST reference image is the CURRENT PAGE being edited. Reproduce it faithfully: "
+        "same composition, framing, characters, poses, background, line style and line weight. "
+        "Apply ONLY the requested change and leave every other part of the drawing untouched."
+    )
+
+
 def character_reference_note(names: list[str], *, after_style: bool) -> str:
     """How the model must read the character model sheets that follow."""
     position = "The next" if after_style else "The"
@@ -62,8 +80,14 @@ class ImageProvider(ABC):
         seed: int | None = None,
         references: list[CharacterReference] | None = None,
         style_reference: bytes | None = None,
+        edit_source: bytes | None = None,
+        extra_style: list[bytes] | None = None,
     ) -> Image.Image:
-        """Return a PIL image for the prompt, optionally guided by references."""
+        """Return a PIL image for the prompt, optionally guided by references.
+
+        ``edit_source`` is an existing image to modify; when given, it replaces the style
+        reference as the first image (it already carries the book's style). ``extra_style``
+        are more style samples sent right after the style reference."""
 
     @staticmethod
     def _from_bytes(data: bytes) -> Image.Image:

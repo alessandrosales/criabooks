@@ -26,6 +26,7 @@ const schema: JsonSchema = {
     },
     strip_accents: { type: "boolean", default: true, title: "Remover acentos" },
     seed: { anyOf: [{ type: "integer" }, { type: "null" }], default: null, title: "Seed" },
+    hidden_field: { type: "string", default: "kids", title: "Categoria", "x-ui-hidden": true },
     nested: { type: "object", title: "Não suportado" },
   },
 }

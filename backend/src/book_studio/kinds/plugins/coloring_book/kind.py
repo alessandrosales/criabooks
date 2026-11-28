@@ -107,20 +107,26 @@ class ColoringBookBriefing(BaseModel):
         min_length=3,
         max_length=1200,
         title="Ideia central",
-        description="Do que o livro trata, em uma ou duas frases. Ex.: uma raposa que aprende a dividir.",
+        description=(
+            "Do que o livro trata, em uma ou duas frases. Ex.: uma raposa que aprende a dividir. "
+            "Tom, mensagem, mundo e personagens são definidos no Guia da história."
+        ),
         json_schema_extra={"x-ui-widget": "textarea"},
     )
     category: Category = Field(
         default=Category("kids"),
         title="Categoria",
-        json_schema_extra=_labels({c["id"]: c["name"] for c in CATEGORY_META}),
+        json_schema_extra={
+            **_labels({c["id"]: c["name"] for c in CATEGORY_META}),
+            "x-ui-hidden": True,
+        },
     )
     age_band: AgeBand = Field(
         default=AgeBand.UNSET,
         title="Faixa etária",
         json_schema_extra=_labels(
             {
-                "": "Automática pela categoria",
+                "": "Automática",
                 "0-3": "0 a 3 anos",
                 "3-5": "3 a 5 anos",
                 "6-9": "6 a 9 anos",
@@ -130,7 +136,13 @@ class ColoringBookBriefing(BaseModel):
             }
         ),
     )
-    page_count: int = Field(default=24, ge=1, le=200, title="Páginas ilustradas")
+    page_count: int = Field(
+        default=24,
+        ge=1,
+        le=200,
+        title="Páginas ilustradas",
+        description="Quantas páginas o roteiro gerado terá. Depois, o roteiro manda.",
+    )
     story_mode: StoryMode = Field(
         default=StoryMode.NARRATIVE,
         title="Formato da história",
@@ -138,23 +150,11 @@ class ColoringBookBriefing(BaseModel):
             {"narrative": "História contínua", "collection": "Coleção de cenas avulsas"}
         ),
     )
-    tone: str = Field(
-        default="", max_length=200, title="Tom", description="Ex.: aconchegante e divertido."
-    )
-    moral: str = Field(default="", max_length=200, title="Mensagem / moral")
-    protagonist_name: str = Field(default="", max_length=80, title="Nome do protagonista")
-    world: str = Field(
-        default="",
-        max_length=1200,
-        title="Mundo",
-        description="Onde a história acontece e suas regras.",
-        json_schema_extra={"x-ui-widget": "textarea"},
-    )
     avoid: str = Field(
         default="",
         max_length=1200,
         title="Evitar",
-        description="Temas, elementos ou estilos que não podem aparecer.",
+        description="Temas, elementos ou estilos que não podem aparecer em nenhuma etapa.",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
 
@@ -163,7 +163,7 @@ class ColoringBookSettings(BaseModel):
     preset_id: PresetId | None = Field(
         default=None,
         title="Estilo (preset)",
-        description="Vazio = estilo padrão da categoria.",
+        description="Define a categoria do livro (público, traço e layout). Vazio = Infantil.",
         json_schema_extra=_labels({p.id: f"{p.name} ({p.category})" for p in builtin_presets()}),
     )
     page_size: PageSize = Field(

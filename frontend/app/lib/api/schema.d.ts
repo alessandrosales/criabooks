@@ -126,6 +126,26 @@ export interface paths {
         patch: operations["updatePublication"];
         trace?: never;
     };
+    "/api/publications/{publication_id}/kind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change Kind
+         * @description Switches a still-empty publication to another Kind.
+         */
+        put: operations["changePublicationKind"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publications/{publication_id}/briefing": {
         parameters: {
             query?: never;
@@ -573,6 +593,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/coloring/layout-presets/{category}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Layout Preset Image
+         * @description One of the plugin's sample pages (only files listed in its folder are served).
+         */
+        get: operations["getColoringLayoutPreset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coloring/presets": {
         parameters: {
             query?: never;
@@ -834,6 +874,30 @@ export interface paths {
         put?: never;
         /** Page As Anchor */
         post: operations["useColoringPageAsAnchor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/coloring/{publication_id}/anchor/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Anchor References
+         * @description Chooses which sample pages and uploads guide the next anchor (uploads can only shrink).
+         */
+        put: operations["setColoringAnchorReferences"];
+        /**
+         * Add Anchor References
+         * @description Adds the author's own reference images (kept as sent, converted to PNG).
+         */
+        post: operations["addColoringAnchorReferences"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1204,6 +1268,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AnchorPresetOut */
+        AnchorPresetOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Selected */
+            selected: boolean;
+        };
+        /** AnchorReferencesIn */
+        AnchorReferencesIn: {
+            /** Presets */
+            presets?: string[];
+            /** Uploads */
+            uploads?: string[];
+        };
+        /**
+         * AnchorReferencesOut
+         * @description Images that guide the style anchor: the category's samples and the author's uploads.
+         */
+        AnchorReferencesOut: {
+            /** Presets */
+            presets: components["schemas"]["AnchorPresetOut"][];
+            /** Uploads */
+            uploads: string[];
+        };
         /** AssetOut */
         AssetOut: {
             /** Id */
@@ -1246,6 +1336,11 @@ export interface components {
             /** Revision Id */
             revision_id: string | null;
         };
+        /** Body_addColoringAnchorReferences */
+        Body_addColoringAnchorReferences: {
+            /** Images */
+            images: string[];
+        };
         /** Body_uploadAsset */
         Body_uploadAsset: {
             /** File */
@@ -1277,6 +1372,8 @@ export interface components {
             preset_name: string;
             /** Page Layout */
             page_layout: string;
+            /** Caption Enabled */
+            caption_enabled: boolean;
             /** Context Prompt */
             context_prompt: string;
             /** Premise */
@@ -1287,6 +1384,8 @@ export interface components {
             briefing_ready: boolean;
             /** Anchor Revision Id */
             anchor_revision_id: string | null;
+            anchor_references: components["schemas"]["AnchorReferencesOut"];
+            book_review?: components["schemas"]["BookReviewOut"] | null;
             /** Bible */
             bible: {
                 [key: string]: unknown;
@@ -1299,6 +1398,20 @@ export interface components {
             /** Exports */
             exports: components["schemas"]["ExportOut"][];
         };
+        /**
+         * BookReviewOut
+         * @description AI review of cover, back cover, spine, cover size and opening/closing pages.
+         */
+        BookReviewOut: {
+            /** Checked At */
+            checked_at?: string | null;
+            /** Stale */
+            stale: boolean;
+            /** Items */
+            items: components["schemas"]["PartReviewOut"][];
+            /** Missing */
+            missing?: string[];
+        };
         /** CategoryOut */
         CategoryOut: {
             /** Id */
@@ -1307,6 +1420,11 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+        };
+        /** ChangeKindIn */
+        ChangeKindIn: {
+            /** Kind */
+            kind: string;
         };
         /** ChapterCreateIn */
         ChapterCreateIn: {
@@ -1477,6 +1595,7 @@ export interface components {
             line_fixed_px: number;
             /** Updated At */
             updated_at: string | null;
+            review?: components["schemas"]["PageReviewOut"] | null;
         };
         /** ComicBookOut */
         ComicBookOut: {
@@ -1945,6 +2064,55 @@ export interface components {
             /** Problems */
             problems?: string[];
         };
+        /**
+         * PageReviewOut
+         * @description The AI review of the page's current image (a review of an older image is dropped).
+         */
+        PageReviewOut: {
+            /** Ok */
+            ok: boolean;
+            /** Checked At */
+            checked_at?: string | null;
+            /**
+             * Expected Text
+             * @default
+             */
+            expected_text: string;
+            text?: components["schemas"]["ReviewCheckOut"] | null;
+            deformation?: components["schemas"]["ReviewCheckOut"] | null;
+            style?: components["schemas"]["ReviewCheckOut"] | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** PartCheckOut */
+        PartCheckOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Found */
+            found?: string | null;
+        };
+        /** PartReviewOut */
+        PartReviewOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Ok */
+            ok: boolean;
+            /** Checks */
+            checks?: components["schemas"]["PartCheckOut"][];
+            /** Error */
+            error?: string | null;
+        };
         /** Preflight */
         Preflight: {
             /** Physical Pages */
@@ -2147,6 +2315,8 @@ export interface components {
             updated_at: string;
             /** Sections */
             sections: components["schemas"]["SectionOut"][];
+            /** Kind Locked Reason */
+            kind_locked_reason?: string | null;
         };
         /** PuzzleBookOut */
         PuzzleBookOut: {
@@ -2265,6 +2435,18 @@ export interface components {
             pages?: components["schemas"]["PageReadingIssue"][];
             /** Warnings */
             warnings?: string[];
+        };
+        /** ReviewCheckOut */
+        ReviewCheckOut: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Found */
+            found?: string | null;
         };
         /** RevisionOut */
         RevisionOut: {
@@ -2858,6 +3040,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicationOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    changePublicationKind: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeKindIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicationTreeOut"];
                 };
             };
             /** @description Not Found */
@@ -4278,6 +4513,54 @@ export interface operations {
             };
         };
     };
+    getColoringLayoutPreset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     listColoringPresets: {
         parameters: {
             query?: never;
@@ -4427,7 +4710,7 @@ export interface operations {
             header?: never;
             path: {
                 publication_id: string;
-                job: "autopilot" | "bible" | "blueprint" | "anchor" | "sheet" | "page" | "pages" | "cover" | "finishing" | "export";
+                job: "autopilot" | "bible" | "concept" | "blueprint" | "anchor" | "sheet" | "page" | "pages" | "page_edit" | "review" | "cover" | "finishing" | "export";
             };
             cookie?: never;
         };
@@ -5162,6 +5445,112 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setColoringAnchorReferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnchorReferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    addColoringAnchorReferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_addColoringAnchorReferences"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
