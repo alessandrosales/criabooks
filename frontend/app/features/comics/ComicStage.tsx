@@ -1,16 +1,19 @@
-import { Download01Icon } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon } from "@hugeicons/react"
-import { useState } from "react"
+import { type ReactNode, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useOutletContext } from "react-router"
 
-import { ExportHistory } from "~/features/guide/ExportHistory"
+import {
+  buildGeometrySpecs,
+  ExportCoverCard,
+  ExportWorkspace,
+} from "~/features/guide/ExportWorkspace"
 import { GuideHubCard, guideState } from "~/features/guide/GuideWizard"
 import { useKindJobLabels, useKindText } from "~/features/guide/kindText"
 import { Hub, HubCard, PHOTOS, StepBackBar, StepFooterNav } from "~/features/hub/Hub"
 import { InlineJobStatus } from "~/features/jobs/InlineJobStatus"
 import type { PublicationContext } from "~/features/publication/PublicationLayout"
 import { QueryState } from "~/features/shell/QueryState"
+import { revisionUrl } from "~/lib/api/client"
 import type { ComicBook } from "~/lib/api/types"
 import {
   ComicGuide,
@@ -19,7 +22,13 @@ import {
   useComicGuideSteps,
 } from "./ComicGuide"
 import { type ComicEditTarget, ComicPageDialog, ComicPagesWork } from "./ComicPages"
-import { useComicBook } from "./queries"
+import {
+  useComicBook,
+  useComicCoverGeometry,
+  useComicPreflight,
+  useSetComicCover,
+  useStartComicJob,
+} from "./queries"
 
 export type ComicStageKey = "identity" | "pages" | "export"
 
@@ -198,57 +207,181 @@ function GuideHub({ book, onOpen }: { book: ComicBook; onOpen: () => void }) {
   )
 }
 
+function buildComicBookPages(book: ComicBook): ReactNode[] {
+  return book.pages.map((page) => (
+    <div key={page.id} className="flex h-full flex-col items-center justify-between gap-2">
+      <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+        {page.art_revision_id ? (
+          <img
+            src={revisionUrl(page.art_revision_id)}
+            alt={page.title || `Página ${page.index}`}
+            draggable={false}
+            className="pointer-events-none max-h-full max-w-full object-contain"
+          />
+        ) : (
+          <span className="text-muted-foreground text-xs">Página ainda sem ilustração</span>
+        )}
+      </div>
+      {page.title && (
+        <p className="w-full truncate text-center font-serif text-[#6e6559] text-xs">
+          {page.title}
+        </p>
+      )}
+    </div>
+  ))
+}
+
 function ExportWork({ book }: { book: ComicBook }) {
   const { t } = useTranslation()
-  const kt = useKindText("comics", book.kind)
-  const done = book.pages.filter((p) => p.status === "done").length
+  const geometry = useComicCoverGeometry(book.id)
+  const preflight = useComicPreflight(book.id)
+  const saveCover = useSetComicCover(book.id)
+  const startJob = useStartComicJob(book.id)
+
+  const g = geometry.data
+  const donePages = book.pages.filter((p) => p.status === "done" && p.art_revision_id).length
+  const totalPages = book.pages.length
+  const hasPages = donePages > 0
+  const allPagesDone = totalPages > 0 && donePages === totalPages
+  const hasCover = Boolean(book.cover.revision_id)
+  const preflightErrors = preflight.data?.errors ?? []
+  const preflightOk = !preflight.isPending && !preflight.isError && preflightErrors.length === 0
   const digital = book.kind === "webtoon" ? "webtoon_strip" : "epub_fxl"
+
+  const bookTitle = book.cover.title.trim() || book.title
+  const coverImageUrl = book.cover.revision_id ? revisionUrl(book.cover.revision_id) : undefined
+  const blurb =
+    book.synopsis.trim() || `${bookTitle} — ${donePages} páginas ilustradas prontas para leitura.`
+  const discretePages = useMemo(() => buildComicBookPages(book), [book])
+
+  const checklist = [
+    {
+      id: "pages",
+      ok: allPagesDone,
+      label: t("coloring.export.checkPages", { done: donePages, total: totalPages }),
+      to: `/p/${book.id}/pages`,
+    },
+    {
+      id: "cover",
+      ok: hasCover,
+      label: hasCover ? t("coloring.export.checkCoverOk") : t("coloring.export.checkCoverMissing"),
+      to: "#cover",
+    },
+    {
+      id: "preflight",
+      ok: preflightOk,
+      label: preflight.isPending
+        ? t("common.loading")
+        : preflight.isError
+          ? "Erro ao validar pré-impressão"
+          : preflightOk
+            ? t("coloring.review.ready")
+            : t("coloring.review.blocking", { count: preflightErrors.length }),
+      to: `/p/${book.id}/pages`,
+    },
+  ]
+
+  const specs = buildGeometrySpecs(g, t, [
+    { label: "Direção de leitura", value: book.reading_direction.toUpperCase() },
+    { label: "Retícula", value: book.screentone ? "Ativa" : "Desligada" },
+  ])
+
   return (
-    <div className="flex flex-col gap-6">
-      <InlineJobStatus publicationId={book.id} types={["comics.export"]} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <HubCard
-          featured
-          tone="mint"
-          photo={PHOTOS.printStudio}
-          title={
-            book.kind === "webtoon" ? t("comics.export.webtoonTitle") : t("comics.export.epubTitle")
-          }
-          actions={
+    <ExportWorkspace
+      publicationId={book.id}
+      jobTypes={["comics.export", "comics.cover"]}
+      checklist={checklist}
+      checklistError={preflight.error?.message ?? null}
+      issues={preflightErrors}
+      specsTitle={t("coloring.export.geometry")}
+      specsDescription={g?.profile_name}
+      specs={specs}
+      specsPending={geometry.isPending}
+      specsError={geometry.error?.message ?? null}
+      exports={book.exports}
+      filesHint={t("coloring.export.strictHint")}
+      files={
+        <>
+          <div className="flex flex-wrap gap-2">
+            <ComicJobButton
+              book={book}
+              job="export"
+              payload={{ channel: "pdf", what: "book" }}
+              variant="default"
+              disabled={!hasPages}
+            >
+              {t("coloring.export.preview")}
+            </ComicJobButton>
+            <ComicJobButton
+              book={book}
+              job="export"
+              payload={{ channel: "pdf", what: "interior" }}
+              disabled={!hasPages}
+            >
+              {t("coloring.export.interior")}
+            </ComicJobButton>
+            <ComicJobButton
+              book={book}
+              job="export"
+              payload={{ channel: "pdf", what: "cover" }}
+              disabled={!hasCover}
+            >
+              {t("coloring.export.cover")}
+            </ComicJobButton>
+          </div>
+          {g?.pdfx_available && (
+            <div className="flex flex-wrap gap-2">
+              <ComicJobButton
+                book={book}
+                job="export"
+                payload={{ channel: "pdf", what: "interior", pdfx: true }}
+                disabled={!hasPages}
+              >
+                {t("coloring.export.interiorPdfx")}
+              </ComicJobButton>
+              <ComicJobButton
+                book={book}
+                job="export"
+                payload={{ channel: "pdf", what: "cover", pdfx: true }}
+                disabled={!hasCover}
+              >
+                {t("coloring.export.coverPdfx")}
+              </ComicJobButton>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
             <ComicJobButton
               book={book}
               job="export"
               payload={{ channel: digital }}
-              variant="default"
-              disabled={done === 0}
+              disabled={!hasPages}
             >
-              <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.9} aria-hidden />
               {book.kind === "webtoon"
                 ? t("comics.export.webtoonAction")
                 : t("comics.export.epubAction")}
             </ComicJobButton>
-          }
-        >
-          {book.kind === "webtoon" ? t("comics.export.webtoonBody") : t("comics.export.epubBody")}
-        </HubCard>
-        <HubCard
-          tone="cream"
-          title={t("comics.export.pdfAction")}
-          actions={
-            <ComicJobButton
-              book={book}
-              job="export"
-              payload={{ channel: "pdf" }}
-              disabled={done === 0}
-            >
-              {t("coloring.hub.export.make")}
-            </ComicJobButton>
-          }
-        >
-          {kt("pdfBody")}
-        </HubCard>
-      </div>
-      <ExportHistory exports={book.exports} />
-    </div>
+          </div>
+        </>
+      }
+      coverSection={
+        <ExportCoverCard
+          publicationId={book.id}
+          bookTitle={book.title}
+          cover={book.cover}
+          saving={saveCover.isPending}
+          generating={startJob.isPending}
+          onSave={(body) => saveCover.mutate(body)}
+          onGenerate={() => startJob.mutate({ job: "cover" })}
+        />
+      }
+      preview={{
+        title: bookTitle,
+        blurb,
+        synopsis: book.synopsis || undefined,
+        coverImageUrl,
+        pages: discretePages,
+        disabled: !hasPages && !hasCover,
+      }}
+    />
   )
 }

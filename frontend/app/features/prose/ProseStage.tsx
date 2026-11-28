@@ -1,4 +1,4 @@
-import { Download01Icon, SparklesIcon } from "@hugeicons/core-free-icons"
+import { SparklesIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { type FormEvent, type ReactNode, useCallback, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -25,7 +25,11 @@ import { Textarea } from "~/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip"
 import { StatusBadge } from "~/features/coloring/components"
 import { type Bible, BiblePanel } from "~/features/guide/BibleForm"
-import { ExportHistory } from "~/features/guide/ExportHistory"
+import {
+  buildGeometrySpecs,
+  ExportCoverCard,
+  ExportWorkspace,
+} from "~/features/guide/ExportWorkspace"
 import { GuideHubCard, type GuideStep, GuideWizard, guideState } from "~/features/guide/GuideWizard"
 import { type KindText, useKindText } from "~/features/guide/kindText"
 import {
@@ -46,6 +50,7 @@ import { InlineJobStatus } from "~/features/jobs/InlineJobStatus"
 import { TERMINAL, useJobs } from "~/features/jobs/queries"
 import type { PublicationContext } from "~/features/publication/PublicationLayout"
 import { QueryState } from "~/features/shell/QueryState"
+import { revisionUrl } from "~/lib/api/client"
 import type { ProseBook, ProseChapter } from "~/lib/api/types"
 import { cn } from "~/lib/utils"
 import {
@@ -55,8 +60,11 @@ import {
   useDeleteProseChapter,
   useProseBook,
   useProseCast,
+  useProseCoverGeometry,
+  useProsePreflight,
   useSaveProseOutline,
   useSetProseBible,
+  useSetProseCover,
   useStartProseJob,
   useUpdateProseChapter,
 } from "./queries"
@@ -1044,52 +1052,191 @@ function ChapterDialog({
   )
 }
 
+function buildProseBookContent(book: ProseBook): ReactNode {
+  return (
+    <>
+      {book.chapters.map((chapter) => {
+        const seen = new Map<string, number>()
+        const paragraphs = chapter.body
+          .split(/\n+/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((text) => {
+            const count = (seen.get(text) ?? 0) + 1
+            seen.set(text, count)
+            return { key: `${chapter.id}-${text.slice(0, 32)}-${count}`, text }
+          })
+        return (
+          <div key={chapter.id} className="mb-6">
+            <h2 className="mt-6 mb-3 font-serif font-semibold text-xl text-[#221e19] leading-7 [break-after:avoid] first:mt-0">
+              {chapter.index}. {chapter.title}
+            </h2>
+            {paragraphs.length > 0 ? (
+              paragraphs.map((paragraph) => (
+                <p key={paragraph.key} className="mt-3 first:mt-0">
+                  {paragraph.text}
+                </p>
+              ))
+            ) : (
+              <p className="mt-3 italic text-[#6e6559] text-sm">
+                {chapter.summary || "Capítulo ainda sem texto."}
+              </p>
+            )}
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
 function ExportWork({ book }: { book: ProseBook }) {
   const { t } = useTranslation()
-  const kt = useKindText("prose", book.kind)
-  const ready = book.chapters.length > 0
+  const geometry = useProseCoverGeometry(book.id)
+  const preflight = useProsePreflight(book.id)
+  const saveCover = useSetProseCover(book.id)
+  const startJob = useStartProseJob(book.id)
+
+  const g = geometry.data
+  const writtenCount = book.chapters.filter((c) => c.body.trim()).length
+  const totalChapters = book.chapters.length
+  const ready = totalChapters > 0
+  const allWritten = totalChapters > 0 && writtenCount === totalChapters
+  const hasCover = Boolean(book.cover.revision_id)
+  const preflightErrors = preflight.data?.errors ?? []
+  const preflightOk = !preflight.isPending && !preflight.isError && preflightErrors.length === 0
+
+  const bookTitle = book.cover.title.trim() || book.title
+  const coverImageUrl = book.cover.revision_id ? revisionUrl(book.cover.revision_id) : undefined
+  const blurb =
+    book.synopsis.trim() ||
+    `${bookTitle} — ${writtenCount} capítulos · ${book.review.total_words} palavras prontas para publicação.`
+  const bookContent = useMemo(() => buildProseBookContent(book), [book])
+
+  const checklist = [
+    {
+      id: "chapters",
+      ok: allWritten,
+      label: `Capítulos escritos (${writtenCount}/${totalChapters})`,
+      to: `/p/${book.id}/pages`,
+    },
+    {
+      id: "cover",
+      ok: hasCover,
+      label: hasCover ? t("coloring.export.checkCoverOk") : t("coloring.export.checkCoverMissing"),
+      to: "#cover",
+    },
+    {
+      id: "preflight",
+      ok: preflightOk,
+      label: preflight.isPending
+        ? t("common.loading")
+        : preflight.isError
+          ? "Erro ao validar pré-impressão"
+          : preflightOk
+            ? t("coloring.review.ready")
+            : t("coloring.review.blocking", { count: preflightErrors.length }),
+      to: `/p/${book.id}/pages`,
+    },
+  ]
+
+  const specs = buildGeometrySpecs(g, t, [
+    { label: "Palavras", value: book.review.total_words.toLocaleString("pt-BR") },
+  ])
+
   return (
-    <div className="flex flex-col gap-6">
-      <InlineJobStatus publicationId={book.id} types={["prose.export"]} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <HubCard
-          featured
-          tone="mint"
-          photo={PHOTOS.printStudio}
-          title={t("prose.export.cardTitle")}
-          actions={
+    <ExportWorkspace
+      publicationId={book.id}
+      jobTypes={["prose.export", "prose.cover"]}
+      checklist={checklist}
+      checklistError={preflight.error?.message ?? null}
+      issues={preflightErrors}
+      specsTitle={t("coloring.export.geometry")}
+      specsDescription={g?.profile_name}
+      specs={specs}
+      specsPending={geometry.isPending}
+      specsError={geometry.error?.message ?? null}
+      exports={book.exports}
+      filesHint={t("coloring.export.strictHint")}
+      files={
+        <>
+          <div className="flex flex-wrap gap-2">
             <JobButton
               book={book}
               job="export"
-              payload={{ channel: "pdf" }}
+              payload={{ channel: "pdf", what: "book" }}
               variant="default"
               disabled={!ready}
             >
-              <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.9} aria-hidden />
-              {t("prose.export.pdfAction")}
+              {t("coloring.export.preview")}
             </JobButton>
-          }
-        >
-          {t("prose.export.cardBody")}
-        </HubCard>
-        <HubCard
-          tone="cream"
-          title={t("prose.export.epubAction")}
-          actions={
+            <JobButton
+              book={book}
+              job="export"
+              payload={{ channel: "pdf", what: "interior" }}
+              disabled={!ready}
+            >
+              {t("coloring.export.interior")}
+            </JobButton>
+            <JobButton
+              book={book}
+              job="export"
+              payload={{ channel: "pdf", what: "cover" }}
+              disabled={!hasCover}
+            >
+              {t("coloring.export.cover")}
+            </JobButton>
+          </div>
+          {g?.pdfx_available && (
+            <div className="flex flex-wrap gap-2">
+              <JobButton
+                book={book}
+                job="export"
+                payload={{ channel: "pdf", what: "interior", pdfx: true }}
+                disabled={!ready}
+              >
+                {t("coloring.export.interiorPdfx")}
+              </JobButton>
+              <JobButton
+                book={book}
+                job="export"
+                payload={{ channel: "pdf", what: "cover", pdfx: true }}
+                disabled={!hasCover}
+              >
+                {t("coloring.export.coverPdfx")}
+              </JobButton>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
             <JobButton
               book={book}
               job="export"
               payload={{ channel: "epub_reflow" }}
               disabled={!ready}
             >
-              {t("coloring.hub.export.make")}
+              {t("prose.export.epubAction")}
             </JobButton>
-          }
-        >
-          {kt("epubBody")}
-        </HubCard>
-      </div>
-      <ExportHistory exports={book.exports} />
-    </div>
+          </div>
+        </>
+      }
+      coverSection={
+        <ExportCoverCard
+          publicationId={book.id}
+          bookTitle={book.title}
+          cover={book.cover}
+          saving={saveCover.isPending}
+          generating={startJob.isPending}
+          onSave={(body) => saveCover.mutate(body)}
+          onGenerate={() => startJob.mutate({ job: "cover" })}
+        />
+      }
+      preview={{
+        title: bookTitle,
+        blurb,
+        synopsis: book.synopsis || undefined,
+        coverImageUrl,
+        disabled: !ready && !hasCover,
+        children: bookContent,
+      }}
+    />
   )
 }

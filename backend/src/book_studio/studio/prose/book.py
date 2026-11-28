@@ -25,6 +25,12 @@ from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
 from book_studio.studio.guide import GuideBible, read_bible
+from book_studio.studio.print_export import (
+    CoverState,
+    ensure_cover_state,
+    save_cover_state,
+    set_cover_art_block,
+)
 
 FIGURE_BLOCK = "figure"
 # Text-first Kinds composed by this studio, each with its own guidelines and unit.
@@ -105,13 +111,26 @@ class ProseBook:
     language: str
     briefing: ProseBookBriefing | None
     settings: ProseBookSettings
+    settings_raw: dict[str, Any]
     chapters: list[ChapterState]
     body_section_id: str
     identity: IdentityProfile
+    cover: CoverState
 
     @property
     def bible(self) -> GuideBible | None:
         return read_bible(self.identity)
+
+    @property
+    def synopsis(self) -> str:
+        bible = self.bible
+        if bible is not None:
+            text = bible.summary.strip() or bible.logline.strip()
+            if text:
+                return text
+        if self.briefing is not None and self.briefing.premise.strip():
+            return self.briefing.premise.strip()
+        return ""
 
     @property
     def unit_label(self) -> str:
@@ -169,6 +188,7 @@ class ProseStore:
             ).id
             tree = sv.publications.tree(self.ws, self.publication_id)
             identity = sv.identity.get(self.ws, self.publication_id)
+            cover = ensure_cover_state(sv.publications, self.ws, self.publication_id, tree)
 
         chapters: list[ChapterState] = []
         for st in tree.sections:
@@ -186,10 +206,36 @@ class ProseStore:
             language=pub.language,
             briefing=ProseBookBriefing.model_validate(pub.briefing) if pub.briefing else None,
             settings=ProseBookSettings.model_validate(pub.settings),
+            settings_raw=dict(pub.settings),
             chapters=chapters,
             body_section_id=body,
             identity=identity,
+            cover=cover,
         )
+
+    def save_cover(self, cover: CoverState) -> None:
+        with self.services() as sv:
+            save_cover_state(sv.publications, self.ws, cover)
+
+    def set_cover_art(self, cover: CoverState, revision_id: str) -> None:
+        with self.services() as sv:
+            set_cover_art_block(sv.publications, self.ws, cover, revision_id)
+
+    def put_png(
+        self, png_bytes: bytes, name: str, prov: Provenance, asset_id: str | None = None
+    ) -> str:
+        with self.services() as sv:
+            if asset_id is None:
+                asset_id = sv.assets.create_asset(
+                    self.ws, MediaType.IMAGE, name, self.publication_id
+                ).id
+            rev = sv.assets.add_revision(self.ws, asset_id, png_bytes, "image/png", prov)
+            sv.session.commit()
+        return rev.id
+
+    def asset_of(self, revision_id: str) -> str:
+        with self.services() as sv:
+            return sv.assets.get_revision(self.ws, revision_id).asset_id
 
     def save_chapter(self, ch: ChapterState) -> None:
         with self.services() as sv:

@@ -11,11 +11,12 @@ from book_studio.generation.application.llm import (
     call_text_llm,
     extract_json_object,
 )
+from book_studio.production.application.ports import PdfxConverter
 from book_studio.production.application.rendering import compose_epub_reflow, compose_prose_pdf
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
-from book_studio.studio import guide
+from book_studio.studio import guide, print_export
 from book_studio.studio.prose.book import (
     KIND_LABEL,
     ChapterState,
@@ -221,15 +222,11 @@ def review_prose(book: ProseBook) -> dict[str, Any]:
     }
 
 
-def export_prose(store: ProseStore, book: ProseBook, *, channel: str = "pdf") -> str:
-    """Exports the prose book as print-ready ``pdf`` or ``epub_reflow``."""
-    if not book.chapters:
-        raise InvalidInputError("Adicione pelo menos um capítulo antes de exportar.")
-
-    chapter_dicts: list[dict[str, Any]] = []
+def _chapter_dicts(store: ProseStore, book: ProseBook) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
     for ch in book.chapters:
         fig_bytes = store.read(ch.figure_revision_id) if ch.figure_revision_id else None
-        chapter_dicts.append(
+        out.append(
             {
                 "title": ch.title or f"Capítulo {ch.index}",
                 "body": ch.body,
@@ -238,6 +235,159 @@ def export_prose(store: ProseStore, book: ProseBook, *, channel: str = "pdf") ->
                 "figure_alt": ch.figure_alt,
             }
         )
+    return out
+
+
+def _prose_page_count(store: ProseStore, book: ProseBook) -> int:
+    return print_export.count_prose_pages(
+        title=book.title,
+        author=book.settings.author,
+        chapters=_chapter_dicts(store, book),
+        trim=book.settings.trim.value,
+        font_size_pt=book.settings.font_size_pt,
+        isbn=book.settings.isbn,
+        dedication=book.settings.dedication,
+        open_on_recto=book.settings.open_on_recto,
+    )
+
+
+def preflight(store: ProseStore, book: ProseBook, pdfx: PdfxConverter) -> print_export.Preflight:
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    size_key, trim_in = print_export.resolve_page_size(
+        {**book.settings_raw, "trim": book.settings.trim.value}, default="6x9"
+    )
+    physical_pages = _prose_page_count(store, book)
+    completed = sum(1 for ch in book.chapters if ch.word_count > 0)
+    return print_export.compute_prose_preflight(
+        total_chapters=len(book.chapters),
+        completed_chapters=completed,
+        physical_pages=physical_pages,
+        size_key=size_key,
+        trim_in=trim_in,
+        profile=profile,
+        paper=paper,
+        cover_ready=book.cover.revision_id is not None,
+        pdfx=pdfx,
+    )
+
+
+def geometry(
+    store: ProseStore, book: ProseBook, pdfx: PdfxConverter
+) -> print_export.CoverGeometryOut:
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    _, trim_in = print_export.resolve_page_size(
+        {**book.settings_raw, "trim": book.settings.trim.value}, default="6x9"
+    )
+    physical_pages = _prose_page_count(store, book)
+    interior_pages = profile.padded_pages(physical_pages) if physical_pages > 0 else 0
+    return print_export.build_cover_geometry_out(
+        profile=profile,
+        paper=paper,
+        trim_in=trim_in,
+        interior_pages=interior_pages,
+        cover_ready=book.cover.revision_id is not None,
+        pdfx=pdfx,
+        rtl=False,
+    )
+
+
+def render_cover(store: ProseStore, book: ProseBook) -> None:
+    cover = book.cover
+    title = cover.title.strip() or book.title
+    _, trim_in = print_export.resolve_page_size(
+        {**book.settings_raw, "trim": book.settings.trim.value}, default="6x9"
+    )
+    cover.status = "generating"
+    cover.error = None
+    store.save_cover(cover)
+    try:
+        png_bytes, provider_name, model = print_export.generate_cover_png(
+            title=title,
+            kind_label=KIND_LABEL.get(book.kind, book.kind),
+            synopsis=book.synopsis,
+            custom_prompt=cover.prompt,
+            style_prompt=str(book.settings_raw.get("style_prompt", "")),
+            language=book.language,
+            provider_name=str(book.settings_raw.get("provider", "")),
+            model=str(book.settings_raw.get("model", "")).strip() or None,
+            trim_in=trim_in,
+        )
+        asset = store.asset_of(cover.revision_id) if cover.revision_id else None
+        rev_id = store.put_png(
+            png_bytes,
+            "cover.png",
+            prose_provenance(
+                GeneratorSource.AI_IMAGE, provider=provider_name, model=model, role="cover"
+            ),
+            asset,
+        )
+        store.set_cover_art(cover, rev_id)
+        cover.status = "done"
+    except (print_export.CancelRequestedError, print_export.PauseRequestedError):
+        cover.status = "done" if cover.revision_id else "pending"
+        cover.error = None
+        raise
+    except Exception as exc:
+        cover.status = "error"
+        cover.error = str(exc)
+        raise
+    finally:
+        cover.updated_at = utcnow()
+        store.save_cover(cover)
+
+
+def export_cover(
+    store: ProseStore,
+    book: ProseBook,
+    *,
+    pdfx: PdfxConverter | None = None,
+) -> str:
+    if book.cover.revision_id is None:
+        raise InvalidInputError("Gere a capa antes de exportar a capa completa")
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    _, trim_in = print_export.resolve_page_size(
+        {**book.settings_raw, "trim": book.settings.trim.value}, default="6x9"
+    )
+    physical_pages = _prose_page_count(store, book)
+    interior_pages = profile.padded_pages(physical_pages) if physical_pages > 0 else 0
+    pdf_bytes, name = print_export.build_wrap_cover_pdf(
+        cover_bytes=store.read(book.cover.revision_id),
+        trim_in=trim_in,
+        interior_pages=interior_pages,
+        profile=profile,
+        paper=paper,
+        title=book.cover.title.strip() or book.title,
+        author=book.settings.author,
+        synopsis=book.synopsis,
+        rtl=False,
+        pdfx=pdfx,
+    )
+    return store.put_document(
+        pdf_bytes,
+        name,
+        "application/pdf",
+        prose_provenance(GeneratorSource.PROCEDURAL, role="export", what="cover", file=name),
+    )
+
+
+def export_prose(
+    store: ProseStore,
+    book: ProseBook,
+    *,
+    channel: str = "pdf",
+    what: print_export.ExportWhat | None = None,
+    pdfx: PdfxConverter | None = None,
+) -> str:
+    """Exports the prose book as ``pdf`` (book/interior/pdfx) or ``epub_reflow``."""
+    if channel == "pdf" and what == "interior":
+        report_errors = preflight(store, book, pdfx or print_export.NoPdfx()).interior_errors
+        if report_errors:
+            raise InvalidInputError("O miolo ainda não está pronto: " + " ".join(report_errors))
+
+    if not book.chapters:
+        raise InvalidInputError("Adicione pelo menos um capítulo antes de exportar.")
+
+    chapter_dicts = _chapter_dicts(store, book)
 
     if channel == "epub_reflow":
         epub_bytes = compose_epub_reflow(
@@ -255,6 +405,11 @@ def export_prose(store: ProseStore, book: ProseBook, *, channel: str = "pdf") ->
             prose_provenance(GeneratorSource.PROCEDURAL, channel="epub_reflow"),
         )
 
+    cover_bytes = (
+        store.read(book.cover.revision_id)
+        if what == "book" and book.cover.revision_id is not None
+        else None
+    )
     pdf_bytes = compose_prose_pdf(
         title=book.title,
         author=book.settings.author,
@@ -264,10 +419,25 @@ def export_prose(store: ProseStore, book: ProseBook, *, channel: str = "pdf") ->
         isbn=book.settings.isbn,
         dedication=book.settings.dedication,
         open_on_recto=book.settings.open_on_recto,
+        cover_image=cover_bytes,
+    )
+    if what == "book":
+        base_name = f"{_slug(book.title)}-livro.pdf"
+    elif what in {"interior", "interior_preview"}:
+        base_name = f"{_slug(book.title)}-miolo.pdf"
+    else:
+        base_name = f"{_slug(book.title)}.pdf"
+
+    pdf_bytes, name = print_export.finish_pdf_bytes(
+        pdf_bytes,
+        base_name,
+        pdfx=pdfx,
+        mode="gray",
+        title=book.title,
     )
     return store.put_document(
         pdf_bytes,
-        f"{_slug(book.title)}.pdf",
+        name,
         "application/pdf",
-        prose_provenance(GeneratorSource.PROCEDURAL, channel="pdf"),
+        prose_provenance(GeneratorSource.PROCEDURAL, channel="pdf", what=what or "book"),
     )

@@ -5,12 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
+import anyio
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
 from book_studio.shared.clock import utcnow
 from book_studio.studio import guide
+from book_studio.studio.print_export import CoverGeometryOut, CoverIn, CoverOut, Preflight
 from book_studio.studio.puzzles import pipeline
 from book_studio.studio.puzzles.book import (
     PuzzlePageState,
@@ -86,6 +88,7 @@ class PuzzleBookOut(BaseModel):
     kind: str
     title: str
     language: str
+    synopsis: str
     briefing_ready: bool
     bible: dict[str, Any] | None
     themes: list[str]
@@ -94,6 +97,7 @@ class PuzzleBookOut(BaseModel):
     settings: dict[str, Any]
     sections: list[PuzzleSectionOut]
     pages: list[PuzzlePageOut]
+    cover: CoverOut
     exports: list[PuzzleExportOut]
 
 
@@ -144,6 +148,7 @@ def _book_out(store: PuzzleStore) -> PuzzleBookOut:
         kind=book.kind,
         title=book.title,
         language=book.language,
+        synopsis=book.synopsis,
         briefing_ready=book.briefing_raw is not None,
         bible=book.bible.model_dump() if book.bible is not None else None,
         themes=book.guide_themes or book.themes,
@@ -152,6 +157,7 @@ def _book_out(store: PuzzleStore) -> PuzzleBookOut:
         settings=book.settings_raw,
         sections=[PuzzleSectionOut.of(s) for s in book.sections],
         pages=[PuzzlePageOut.of(p) for p in book.pages],
+        cover=CoverOut.of(book.cover),
         exports=exports,
     )
 
@@ -271,11 +277,45 @@ def set_puzzle_bible(
     return _book_out(store)
 
 
+@router.put("/cover", response_model=CoverOut, operation_id="set_puzzle_cover")
+def set_puzzle_cover(
+    publication_id: str, body: CoverIn, runtime: RuntimeDep, ws: WorkspaceDep
+) -> CoverOut:
+    store = PuzzleStore(runtime, ws, publication_id)
+    book = store.load()
+    book.cover.title = body.title.strip()
+    book.cover.prompt = body.prompt.strip()
+    store.save_cover(book.cover)
+    return CoverOut.of(book.cover)
+
+
+@router.get("/preflight", response_model=Preflight, operation_id="get_puzzle_preflight")
+async def get_puzzle_preflight(
+    publication_id: str, runtime: RuntimeDep, ws: WorkspaceDep
+) -> Preflight:
+    store = PuzzleStore(runtime, ws, publication_id)
+    book = store.load()
+    return await anyio.to_thread.run_sync(pipeline.preflight, store, book, runtime.pdfx)
+
+
+@router.get(
+    "/cover-geometry",
+    response_model=CoverGeometryOut,
+    operation_id="get_puzzle_cover_geometry",
+)
+async def get_puzzle_cover_geometry(
+    publication_id: str, runtime: RuntimeDep, ws: WorkspaceDep
+) -> CoverGeometryOut:
+    store = PuzzleStore(runtime, ws, publication_id)
+    book = store.load()
+    return await anyio.to_thread.run_sync(pipeline.geometry, store, book, runtime.pdfx)
+
+
 @router.post("/jobs/{job}", operation_id="enqueue_puzzle_job")
 def enqueue_puzzle_job(
     publication_id: str,
     job: Literal[
-        "outline", "bible", "concept", "generate", "page", "page_edit", "review", "export"
+        "outline", "bible", "concept", "generate", "page", "page_edit", "review", "cover", "export"
     ],
     payload: dict[str, Any] | None,
     runtime: RuntimeDep,

@@ -7,6 +7,8 @@ import type { PuzzleBook } from "~/lib/api/types"
 
 export const puzzleKeys = {
   book: (id: string) => ["publications", id, "puzzles"] as const,
+  preflight: (id: string) => ["publications", id, "puzzles", "preflight"] as const,
+  geometry: (id: string) => ["publications", id, "puzzles", "geometry"] as const,
 }
 
 const pub = (id: string) => ({ params: { path: { publication_id: id } } })
@@ -18,6 +20,30 @@ export function usePuzzleBook(id: string) {
   })
 }
 
+export function usePuzzlePreflight(id: string) {
+  return useQuery({
+    queryKey: puzzleKeys.preflight(id),
+    queryFn: () => unwrap(api.GET("/api/puzzles/{publication_id}/preflight", pub(id))),
+  })
+}
+
+export function usePuzzleCoverGeometry(id: string) {
+  return useQuery({
+    queryKey: puzzleKeys.geometry(id),
+    queryFn: () => unwrap(api.GET("/api/puzzles/{publication_id}/cover-geometry", pub(id))),
+  })
+}
+
+export function useSetPuzzleCover(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { title: string; prompt: string }) =>
+      unwrap(api.PUT("/api/puzzles/{publication_id}/cover", { ...pub(id), body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: puzzleKeys.book(id) }),
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
 export type PuzzleJob =
   | "outline"
   | "bible"
@@ -26,6 +52,7 @@ export type PuzzleJob =
   | "page"
   | "page_edit"
   | "review"
+  | "cover"
   | "export"
 
 export function useStartPuzzleJob(id: string) {

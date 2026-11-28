@@ -39,6 +39,8 @@ def compose_prose_pdf(
     isbn: str = "",
     dedication: str = "",
     open_on_recto: bool = True,
+    cover_image: bytes | None = None,
+    page_count_out: list[int] | None = None,
 ) -> bytes:
     """Typesets a printable prose book PDF with title page, credits, chapters and inline figures."""
     w_in, h_in = TRIM_INCHES.get(trim, (6.0, 9.0))
@@ -115,6 +117,15 @@ def compose_prose_pdf(
 
     story: list[Any] = []
 
+    # 0. Optional front cover (reading PDF preview)
+    has_cover_page = isinstance(cover_image, bytes) and bool(cover_image)
+    if has_cover_page:
+        assert cover_image is not None
+        cov_img = RLImage(io.BytesIO(cover_image))
+        cov_img._restrictSize(page_w - 1.5 * inch, page_h - 1.6 * inch)
+        story.append(cov_img)
+        story.append(PageBreak())
+
     # 1. Title page
     story.append(Spacer(1, page_h * 0.25))
     story.append(Paragraph(html.escape(title), title_style))
@@ -167,10 +178,15 @@ def compose_prose_pdf(
         if idx < len(chapters):
             story.append(PageBreak())
 
+    front_matter_pages = 3 if has_cover_page else 2
+    max_page = [0]
+
     def _on_page(canv: rl_canvas.Canvas, doc_obj: SimpleDocTemplate) -> None:
         page_num = canv.getPageNumber()
-        # Suppress folio on front-matter pages (title, credits)
-        if page_num <= 2:
+        if page_num > max_page[0]:
+            max_page[0] = page_num
+        # Suppress folio on front-matter pages (cover, title, credits)
+        if page_num <= front_matter_pages:
             return
         canv.saveState()
         canv.setFont("Times-Roman", 9)
@@ -180,4 +196,6 @@ def compose_prose_pdf(
         canv.restoreState()
 
     doc.build(story, onFirstPage=_on_page, onLaterPages=_on_page)
+    if page_count_out is not None:
+        page_count_out.append(max_page[0])
     return buf.getvalue()

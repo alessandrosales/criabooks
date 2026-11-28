@@ -37,6 +37,7 @@ from book_studio.kinds.plugins._illustrated.identity import (
     kind_preset_path,
     kind_presets,
 )
+from book_studio.production.application.ports import PdfxConverter
 from book_studio.production.application.rendering import (
     PANEL_LAYOUTS,
     compose_comic_page,
@@ -49,7 +50,7 @@ from book_studio.production.application.spec import BookConfig
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
-from book_studio.studio import guide
+from book_studio.studio import guide, print_export
 from book_studio.studio.comics.book import (
     ComicBook,
     ComicPageState,
@@ -649,13 +650,156 @@ def review_comic_page(store: ComicStore, book: ComicBook, page: ComicPageState) 
     return review
 
 
+def _comic_book_config(book: ComicBook, *, total_pages: int) -> BookConfig:
+    return print_export.book_config_for(
+        title=book.title,
+        author="",
+        language=book.language,
+        settings_raw=book.settings_raw,
+        pages=max(1, total_pages),
+        default_size="6x9",
+        include_title_page=True,
+        blank_verso=False,
+    )
+
+
+def preflight(store: ComicStore, book: ComicBook, pdfx: PdfxConverter) -> print_export.Preflight:
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    ready_revs = [
+        p.art_revision_id
+        for p in book.pages
+        if p.status == "done" and p.art_revision_id is not None
+    ]
+    cfg = _comic_book_config(book, total_pages=len(book.pages) + 1)
+    return print_export.compute_image_preflight(
+        planned_count=len(book.pages),
+        ready_revisions=ready_revs,
+        read_bytes=store.read,
+        cfg=cfg,
+        profile=profile,
+        paper=paper,
+        cover_ready=book.cover.revision_id is not None,
+        pdfx=pdfx,
+        include_title_page=True,
+        blank_verso=False,
+        rtl=book.reading_direction == "rtl",
+        missing_pages_error="Há páginas pendentes.",
+    )
+
+
+def geometry(
+    store: ComicStore, book: ComicBook, pdfx: PdfxConverter
+) -> print_export.CoverGeometryOut:
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
+    interior_pages = profile.padded_pages(len(book.pages) + 1)
+    return print_export.build_cover_geometry_out(
+        profile=profile,
+        paper=paper,
+        trim_in=trim_in,
+        interior_pages=interior_pages,
+        cover_ready=book.cover.revision_id is not None,
+        pdfx=pdfx,
+        rtl=book.reading_direction == "rtl",
+    )
+
+
+def render_cover(store: ComicStore, book: ComicBook) -> None:
+    cover = book.cover
+    title = cover.title.strip() or book.title
+    _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
+    refs = [
+        (c.name, store.read(c.sheet_revision_id))
+        for c in book.identity.characters
+        if c.sheet_revision_id
+    ]
+    anchor = book.identity.anchor_revision_id
+    cover.status = "generating"
+    cover.error = None
+    store.save_cover(cover)
+    try:
+        png_bytes, provider_name, model = print_export.generate_cover_png(
+            title=title,
+            kind_label=book.kind,
+            synopsis=book.synopsis,
+            custom_prompt=cover.prompt,
+            style_prompt=book.style_prompt,
+            language=book.language,
+            provider_name=book.provider,
+            model=book.model,
+            trim_in=trim_in,
+            style_reference=store.read(anchor) if anchor else None,
+            references=refs or None,
+        )
+        asset = store.asset_of(cover.revision_id) if cover.revision_id else None
+        rev_id = store.put_png(
+            png_bytes,
+            "cover.png",
+            comic_provenance(
+                GeneratorSource.AI_IMAGE, provider=provider_name, model=model, role="cover"
+            ),
+            asset,
+        )
+        store.set_cover_art(cover, rev_id)
+        cover.status = "done"
+    except (CancelRequestedError, PauseRequestedError):
+        cover.status = "done" if cover.revision_id else "pending"
+        cover.error = None
+        raise
+    except Exception as exc:
+        cover.status = "error"
+        cover.error = str(exc)
+        raise
+    finally:
+        cover.updated_at = utcnow()
+        store.save_cover(cover)
+
+
+def export_cover(
+    store: ComicStore,
+    book: ComicBook,
+    *,
+    pdfx: PdfxConverter | None = None,
+) -> str:
+    if book.cover.revision_id is None:
+        raise InvalidInputError("Gere a capa antes de exportar a capa completa")
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
+    interior_pages = profile.padded_pages(len(book.pages) + 1)
+    pdf_bytes, name = print_export.build_wrap_cover_pdf(
+        cover_bytes=store.read(book.cover.revision_id),
+        trim_in=trim_in,
+        interior_pages=interior_pages,
+        profile=profile,
+        paper=paper,
+        title=book.cover.title.strip() or book.title,
+        author="",
+        synopsis=book.synopsis,
+        rtl=book.reading_direction == "rtl",
+        pdfx=pdfx,
+    )
+    return store.put_document(
+        pdf_bytes,
+        name,
+        "application/pdf",
+        comic_provenance(GeneratorSource.PROCEDURAL, role="export", what="cover", file=name),
+    )
+
+
 def export_comic(
     store: ComicStore,
     book: ComicBook,
     *,
     channel: str = "pdf",
+    what: print_export.ExportWhat | None = None,
+    pdfx: PdfxConverter | None = None,
 ) -> str:
-    """Exports the comic as ``pdf``, ``epub_fxl``, or ``webtoon_strip`` (.zip)."""
+    """Exports the comic as ``pdf`` (book/interior/pdfx), ``epub_fxl`` or ``webtoon_strip``."""
+    if channel == "pdf" and what == "interior":
+        report_errors = preflight(store, book, pdfx or print_export.NoPdfx()).interior_errors
+        if report_errors:
+            raise InvalidInputError("O miolo ainda não está pronto: " + " ".join(report_errors))
+
     ready = [p for p in book.pages if p.status == "done" and p.art_revision_id]
     if not ready:
         raise InvalidInputError("Gere pelo menos uma página antes de exportar.")
@@ -703,7 +847,9 @@ def export_comic(
             ),
         )
 
-    # Default: print-ready PDF
+    # Default: print-ready or reading PDF
+    profile, _ = print_export.resolve_profile(book.settings_raw)
+    with_cover = what == "book"
     with tempfile.TemporaryDirectory(prefix="book-studio-comics-") as tmp:
         root = Path(tmp)
         paths: list[Path] = []
@@ -711,18 +857,12 @@ def export_comic(
             fp = root / f"page-{idx:03d}.png"
             fp.write_bytes(png)
             paths.append(fp)
+        cover_path: Path | None = None
+        if with_cover and book.cover.revision_id:
+            cover_path = root / "cover.png"
+            cover_path.write_bytes(store.read(book.cover.revision_id))
         out_path = root / f"{_slug(book.title)}.pdf"
-        cfg = BookConfig(
-            title=book.title,
-            author="",
-            language=book.language,
-            page_size="6x9",
-            bleed_in=0,
-            dpi=300,
-            pages=len(paths) + 1,
-            include_title_page=True,
-            blank_verso=False,
-        )
+        cfg = _comic_book_config(book, total_pages=len(paths) + 1)
         compose_pdf(
             paths,
             out_path,
@@ -731,17 +871,36 @@ def export_comic(
             blank_verso=False,
             include_belongs_to_page=False,
             include_color_test_page=False,
+            cover_image=cover_path,
+            synopsis=book.synopsis,
+            publisher_logo=print_export.publisher_logo("vertical"),
+            profile=profile if what is not None else None,
             rtl=book.reading_direction == "rtl",
         )
         pdf_bytes = out_path.read_bytes()
 
+    if what == "book":
+        base_name = f"{_slug(book.title)}-livro.pdf"
+    elif what in {"interior", "interior_preview"}:
+        base_name = f"{_slug(book.title)}-miolo.pdf"
+    else:
+        base_name = f"{_slug(book.title)}.pdf"
+
+    pdf_bytes, name = print_export.finish_pdf_bytes(
+        pdf_bytes,
+        base_name,
+        pdfx=pdfx,
+        mode="gray" if book.screentone else "cmyk",
+        title=book.title,
+    )
     return store.put_document(
         pdf_bytes,
-        f"{_slug(book.title)}.pdf",
+        name,
         "application/pdf",
         comic_provenance(
             GeneratorSource.PROCEDURAL,
             channel="pdf",
+            what=what or "book",
             reading_direction=book.reading_direction,
             pages=len(page_pngs),
         ),

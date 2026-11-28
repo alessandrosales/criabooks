@@ -5,12 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
+import anyio
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
 from book_studio.shared.clock import utcnow
 from book_studio.studio import guide
+from book_studio.studio.print_export import CoverGeometryOut, CoverIn, CoverOut, Preflight
 from book_studio.studio.prose import pipeline
 from book_studio.studio.prose.book import ChapterState, ProseStore
 from book_studio.web.deps import JobsDep, RuntimeDep, WorkspaceDep
@@ -76,6 +78,7 @@ class ProseBookOut(BaseModel):
     id: str
     title: str
     language: str
+    synopsis: str
     briefing_ready: bool
     kind: str
     unit_label: str
@@ -84,6 +87,7 @@ class ProseBookOut(BaseModel):
     bible: dict[str, Any] | None
     characters: list[ProseCharacterOut]
     chapters: list[ChapterOut]
+    cover: CoverOut
     review: ProseReviewOut
     exports: list[ProseExportOut]
 
@@ -115,6 +119,7 @@ def _book_out(store: ProseStore) -> ProseBookOut:
         id=book.id,
         title=book.title,
         language=book.language,
+        synopsis=book.synopsis,
         briefing_ready=book.briefing is not None,
         kind=book.kind,
         unit_label=book.unit_label,
@@ -126,6 +131,7 @@ def _book_out(store: ProseStore) -> ProseBookOut:
             for c in book.identity.characters
         ],
         chapters=[ChapterOut.of(c) for c in book.chapters],
+        cover=CoverOut.of(book.cover),
         review=ProseReviewOut(**pipeline.review_prose(book)),
         exports=exports,
     )
@@ -254,10 +260,46 @@ def delete_prose_chapter(
     store.delete_chapter(chapter_id)
 
 
+@router.put("/cover", response_model=CoverOut, operation_id="set_prose_cover")
+def set_prose_cover(
+    publication_id: str, body: CoverIn, runtime: RuntimeDep, ws: WorkspaceDep
+) -> CoverOut:
+    store = ProseStore(runtime, ws, publication_id)
+    book = store.load()
+    book.cover.title = body.title.strip()
+    book.cover.prompt = body.prompt.strip()
+    store.save_cover(book.cover)
+    return CoverOut.of(book.cover)
+
+
+@router.get("/preflight", response_model=Preflight, operation_id="get_prose_preflight")
+async def get_prose_preflight(
+    publication_id: str, runtime: RuntimeDep, ws: WorkspaceDep
+) -> Preflight:
+    store = ProseStore(runtime, ws, publication_id)
+    book = store.load()
+    return await anyio.to_thread.run_sync(pipeline.preflight, store, book, runtime.pdfx)
+
+
+@router.get(
+    "/cover-geometry",
+    response_model=CoverGeometryOut,
+    operation_id="get_prose_cover_geometry",
+)
+async def get_prose_cover_geometry(
+    publication_id: str, runtime: RuntimeDep, ws: WorkspaceDep
+) -> CoverGeometryOut:
+    store = ProseStore(runtime, ws, publication_id)
+    book = store.load()
+    return await anyio.to_thread.run_sync(pipeline.geometry, store, book, runtime.pdfx)
+
+
 @router.post("/jobs/{job}", operation_id="enqueue_prose_job")
 def enqueue_prose_job(
     publication_id: str,
-    job: Literal["outline", "bible", "concept", "chapter", "chapter_edit", "review", "export"],
+    job: Literal[
+        "outline", "bible", "concept", "chapter", "chapter_edit", "review", "cover", "export"
+    ],
     payload: dict[str, Any] | None,
     runtime: RuntimeDep,
     jobs: JobsDep,

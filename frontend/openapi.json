@@ -5149,6 +5149,202 @@
         }
       }
     },
+    "/api/comics/{publication_id}/cover": {
+      "put": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Set Comic Cover",
+        "operationId": "set_comic_cover",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/preflight": {
+      "get": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Get Comic Preflight",
+        "operationId": "get_comic_preflight",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preflight"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/comics/{publication_id}/cover-geometry": {
+      "get": {
+        "tags": [
+          "comics"
+        ],
+        "summary": "Get Comic Cover Geometry",
+        "operationId": "get_comic_cover_geometry",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverGeometryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/comics/{publication_id}/jobs/{job}": {
       "post": {
         "tags": [
@@ -5181,6 +5377,7 @@
                 "pages",
                 "page_edit",
                 "review",
+                "cover",
                 "export"
               ],
               "type": "string",
@@ -5819,6 +6016,202 @@
         }
       }
     },
+    "/api/prose/{publication_id}/cover": {
+      "put": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Set Prose Cover",
+        "operationId": "set_prose_cover",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/prose/{publication_id}/preflight": {
+      "get": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Get Prose Preflight",
+        "operationId": "get_prose_preflight",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preflight"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/prose/{publication_id}/cover-geometry": {
+      "get": {
+        "tags": [
+          "prose"
+        ],
+        "summary": "Get Prose Cover Geometry",
+        "operationId": "get_prose_cover_geometry",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverGeometryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/prose/{publication_id}/jobs/{job}": {
       "post": {
         "tags": [
@@ -5848,6 +6241,7 @@
                 "chapter",
                 "chapter_edit",
                 "review",
+                "cover",
                 "export"
               ],
               "type": "string",
@@ -6407,6 +6801,202 @@
         }
       }
     },
+    "/api/puzzles/{publication_id}/cover": {
+      "put": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Set Puzzle Cover",
+        "operationId": "set_puzzle_cover",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/puzzles/{publication_id}/preflight": {
+      "get": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Get Puzzle Preflight",
+        "operationId": "get_puzzle_preflight",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preflight"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/puzzles/{publication_id}/cover-geometry": {
+      "get": {
+        "tags": [
+          "puzzles"
+        ],
+        "summary": "Get Puzzle Cover Geometry",
+        "operationId": "get_puzzle_cover_geometry",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverGeometryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/puzzles/{publication_id}/jobs/{job}": {
       "post": {
         "tags": [
@@ -6437,6 +7027,7 @@
                 "page",
                 "page_edit",
                 "review",
+                "cover",
                 "export"
               ],
               "type": "string",
@@ -7739,6 +8330,10 @@
             "type": "string",
             "title": "Language"
           },
+          "synopsis": {
+            "type": "string",
+            "title": "Synopsis"
+          },
           "briefing_ready": {
             "type": "boolean",
             "title": "Briefing Ready"
@@ -7815,6 +8410,9 @@
             "type": "array",
             "title": "Pages"
           },
+          "cover": {
+            "$ref": "#/components/schemas/CoverOut"
+          },
           "review": {
             "$ref": "#/components/schemas/ComicReviewOut"
           },
@@ -7832,6 +8430,7 @@
           "kind",
           "title",
           "language",
+          "synopsis",
           "briefing_ready",
           "page_count",
           "unit_label",
@@ -7844,6 +8443,7 @@
           "available_layouts",
           "characters",
           "pages",
+          "cover",
           "review",
           "exports"
         ],
@@ -8146,6 +8746,66 @@
         },
         "type": "object",
         "title": "CoverIn"
+      },
+      "CoverOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "revision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Id"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "prompt",
+          "status",
+          "error",
+          "revision_id",
+          "updated_at"
+        ],
+        "title": "CoverOut"
       },
       "CreateBlockIn": {
         "properties": {
@@ -9450,6 +10110,10 @@
             "type": "string",
             "title": "Language"
           },
+          "synopsis": {
+            "type": "string",
+            "title": "Synopsis"
+          },
           "briefing_ready": {
             "type": "boolean",
             "title": "Briefing Ready"
@@ -9496,6 +10160,9 @@
             "type": "array",
             "title": "Chapters"
           },
+          "cover": {
+            "$ref": "#/components/schemas/CoverOut"
+          },
           "review": {
             "$ref": "#/components/schemas/ProseReviewOut"
           },
@@ -9512,6 +10179,7 @@
           "id",
           "title",
           "language",
+          "synopsis",
           "briefing_ready",
           "kind",
           "unit_label",
@@ -9520,6 +10188,7 @@
           "bible",
           "characters",
           "chapters",
+          "cover",
           "review",
           "exports"
         ],
@@ -9919,6 +10588,10 @@
             "type": "string",
             "title": "Language"
           },
+          "synopsis": {
+            "type": "string",
+            "title": "Synopsis"
+          },
           "briefing_ready": {
             "type": "boolean",
             "title": "Briefing Ready"
@@ -9969,6 +10642,9 @@
             "type": "array",
             "title": "Pages"
           },
+          "cover": {
+            "$ref": "#/components/schemas/CoverOut"
+          },
           "exports": {
             "items": {
               "$ref": "#/components/schemas/PuzzleExportOut"
@@ -9983,6 +10659,7 @@
           "kind",
           "title",
           "language",
+          "synopsis",
           "briefing_ready",
           "bible",
           "themes",
@@ -9991,6 +10668,7 @@
           "settings",
           "sections",
           "pages",
+          "cover",
           "exports"
         ],
         "title": "PuzzleBookOut"

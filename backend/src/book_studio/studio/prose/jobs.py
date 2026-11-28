@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from book_studio.bootstrap import Runtime
 from book_studio.generation.application.handlers import HandlerRegistry, JobContext
 from book_studio.shared.errors import InvalidInputError
+from book_studio.studio.print_export import ExportWhat
 from book_studio.studio.prose import pipeline
 from book_studio.studio.prose.book import ProseStore
 
@@ -30,6 +31,8 @@ class ChapterPayload(BaseModel):
 
 class ExportPayload(BaseModel):
     channel: Literal["pdf", "epub_reflow"] = "pdf"
+    what: ExportWhat | None = None
+    pdfx: bool = False
 
 
 class ConceptPayload(BaseModel):
@@ -172,15 +175,36 @@ class ReviewHandler(_Handler):
         return {"chapters": len(finished), "issues": issues, "failures": failures}
 
 
+class CoverHandler(_Handler):
+    payload_schema = NoPayload
+
+    def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
+        store = _store(self.runtime, ctx)
+        ctx.checkpoint(0.15, "Criando a capa…", focus="cover")
+        pipeline.render_cover(store, store.load())
+        return None
+
+
 class ExportHandler(_Handler):
     payload_schema = ExportPayload
 
     def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
         assert isinstance(payload, ExportPayload)
         store = _store(self.runtime, ctx)
-        ctx.checkpoint(0.2, f"Exportando livro ({payload.channel})…")
-        rev_id = pipeline.export_prose(store, store.load(), channel=payload.channel)
-        return {"revision_id": rev_id, "channel": payload.channel}
+        book = store.load()
+        pdfx = self.runtime.pdfx if payload.pdfx else None
+        ctx.checkpoint(0.2, f"Exportando livro ({payload.what or payload.channel})…")
+        if payload.what == "cover":
+            rev_id = pipeline.export_cover(store, book, pdfx=pdfx)
+            return {"revision_id": rev_id, "what": "cover"}
+        rev_id = pipeline.export_prose(
+            store,
+            book,
+            channel=payload.channel,
+            what=payload.what,
+            pdfx=pdfx,
+        )
+        return {"revision_id": rev_id, "channel": payload.channel, "what": payload.what or "book"}
 
 
 def register(registry: HandlerRegistry, runtime: Runtime) -> None:
@@ -191,6 +215,7 @@ def register(registry: HandlerRegistry, runtime: Runtime) -> None:
         ("prose.chapter", ChapterHandler(runtime), "Criação de rascunho"),
         ("prose.chapter_edit", ChapterEditHandler(runtime), "Ajuste de texto"),
         ("prose.review", ReviewHandler(runtime), "Revisão do texto"),
+        ("prose.cover", CoverHandler(runtime), "Capa"),
         ("prose.export", ExportHandler(runtime), "Exportação (PDF / EPUB reflowable)"),
     ):
         registry.register(job_type, handler, description)

@@ -7,6 +7,8 @@ import type { ProseBook } from "~/lib/api/types"
 
 export const proseKeys = {
   book: (id: string) => ["publications", id, "prose"] as const,
+  preflight: (id: string) => ["publications", id, "prose", "preflight"] as const,
+  geometry: (id: string) => ["publications", id, "prose", "geometry"] as const,
 }
 
 const pub = (id: string) => ({ params: { path: { publication_id: id } } })
@@ -18,6 +20,30 @@ export function useProseBook(id: string) {
   })
 }
 
+export function useProsePreflight(id: string) {
+  return useQuery({
+    queryKey: proseKeys.preflight(id),
+    queryFn: () => unwrap(api.GET("/api/prose/{publication_id}/preflight", pub(id))),
+  })
+}
+
+export function useProseCoverGeometry(id: string) {
+  return useQuery({
+    queryKey: proseKeys.geometry(id),
+    queryFn: () => unwrap(api.GET("/api/prose/{publication_id}/cover-geometry", pub(id))),
+  })
+}
+
+export function useSetProseCover(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { title: string; prompt: string }) =>
+      unwrap(api.PUT("/api/prose/{publication_id}/cover", { ...pub(id), body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: proseKeys.book(id) }),
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
 export type ProseJob =
   | "outline"
   | "bible"
@@ -25,6 +51,7 @@ export type ProseJob =
   | "chapter"
   | "chapter_edit"
   | "review"
+  | "cover"
   | "export"
 
 export function useStartProseJob(id: string) {

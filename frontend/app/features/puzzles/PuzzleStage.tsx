@@ -1,4 +1,4 @@
-import { Add01Icon, Delete02Icon, Download01Icon, SparklesIcon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Delete02Icon, SparklesIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { type ReactNode, useCallback, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -40,7 +40,11 @@ import { Textarea } from "~/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip"
 import { RevisionImage, StatusBadge } from "~/features/coloring/components"
 import { type Bible, BiblePanel } from "~/features/guide/BibleForm"
-import { ExportHistory } from "~/features/guide/ExportHistory"
+import {
+  buildGeometrySpecs,
+  ExportCoverCard,
+  ExportWorkspace,
+} from "~/features/guide/ExportWorkspace"
 import { GuideHubCard, type GuideStep, GuideWizard, guideState } from "~/features/guide/GuideWizard"
 import { type KindText, useKindText } from "~/features/guide/kindText"
 import {
@@ -62,6 +66,7 @@ import { TERMINAL, useJobs } from "~/features/jobs/queries"
 import { useKindMap } from "~/features/kinds/queries"
 import type { PublicationContext } from "~/features/publication/PublicationLayout"
 import { QueryState } from "~/features/shell/QueryState"
+import { revisionUrl } from "~/lib/api/client"
 import type { PuzzleBook, PuzzlePage } from "~/lib/api/types"
 import { cn } from "~/lib/utils"
 import { type CrosswordEntry, PuzzleGridPreview } from "./PuzzleGridPreview"
@@ -73,8 +78,11 @@ import {
   useDeletePuzzlePage,
   useDeletePuzzleSection,
   usePuzzleBook,
+  usePuzzleCoverGeometry,
+  usePuzzlePreflight,
   useSavePuzzleOutline,
   useSetPuzzleBible,
+  useSetPuzzleCover,
   useStartPuzzleJob,
   useUpdatePuzzlePage,
 } from "./queries"
@@ -638,52 +646,267 @@ function PuzzlePageDialog({
   )
 }
 
+function buildPuzzleBookPages(
+  book: PuzzleBook,
+  singleSided: boolean,
+  includeSolutions: boolean,
+): ReactNode[] {
+  const out: ReactNode[] = []
+  for (const page of book.pages) {
+    if (singleSided) {
+      out.push(
+        <div
+          key={`blank-${page.id}`}
+          className="flex h-full items-center justify-center p-6 text-center"
+        >
+          <span className="max-w-[22ch] text-[11px] text-[#9b9387]">
+            Verso em branco (ideal para recorte ou preenchimento)
+          </span>
+        </div>,
+      )
+    }
+    out.push(
+      <div key={page.id} className="flex h-full flex-col items-center justify-between gap-2">
+        <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+          {page.puzzle_revision_id ? (
+            <img
+              src={revisionUrl(page.puzzle_revision_id)}
+              alt={page.title || `Página ${page.index}`}
+              draggable={false}
+              className="pointer-events-none max-h-full max-w-full object-contain"
+            />
+          ) : (
+            <span className="text-muted-foreground text-xs">Página ainda não gerada</span>
+          )}
+        </div>
+        {page.title && (
+          <p className="w-full truncate text-center font-serif text-[#6e6559] text-xs">
+            {page.index}. {page.title}
+          </p>
+        )}
+      </div>,
+    )
+  }
+  const solutions = includeSolutions ? book.pages.filter((p) => p.solution_revision_id) : []
+  if (solutions.length > 0) {
+    out.push(
+      <div
+        key="answer-key-divider"
+        className="flex h-full flex-col items-center justify-center gap-2 text-center"
+      >
+        <p className="font-serif text-2xl text-[#221e19]">Gabarito</p>
+        <p className="text-[#6e6559] text-xs">{solutions.length} soluções</p>
+      </div>,
+    )
+    for (const page of solutions) {
+      if (!page.solution_revision_id) continue
+      out.push(
+        <div
+          key={`sol-${page.id}`}
+          className="flex h-full flex-col items-center justify-between gap-2"
+        >
+          <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
+            <img
+              src={revisionUrl(page.solution_revision_id)}
+              alt={`Gabarito — ${page.title || `Página ${page.index}`}`}
+              draggable={false}
+              className="pointer-events-none max-h-full max-w-full object-contain"
+            />
+          </div>
+          <p className="w-full truncate text-center font-serif text-[#6e6559] text-xs">
+            Gabarito · {page.index}. {page.title}
+          </p>
+        </div>,
+      )
+    }
+  }
+  return out
+}
+
 function ExportWork({ book }: { book: PuzzleBook }) {
   const { t } = useTranslation()
-  const done = book.pages.filter((p) => p.status === "done").length
+  const geometry = usePuzzleCoverGeometry(book.id)
+  const preflight = usePuzzlePreflight(book.id)
+  const saveCover = useSetPuzzleCover(book.id)
+  const startJob = useStartPuzzleJob(book.id)
+  const [singleSided, setSingleSided] = useState(book.kind === "papercraft")
+  const hasSolutions = book.pages.some((p) => Boolean(p.solution_revision_id))
+  const [includeSolutions, setIncludeSolutions] = useState(book.answer_key && hasSolutions)
+
+  const g = geometry.data
+  const donePages = book.pages.filter((p) => p.status === "done" && p.puzzle_revision_id).length
+  const totalPages = book.pages.length
+  const hasPages = donePages > 0
+  const allPagesDone = totalPages > 0 && donePages === totalPages
+  const hasCover = Boolean(book.cover.revision_id)
+  const preflightErrors = preflight.data?.errors ?? []
+  const preflightOk = !preflight.isPending && !preflight.isError && preflightErrors.length === 0
+
+  const bookTitle = book.cover.title.trim() || book.title
+  const coverImageUrl = book.cover.revision_id ? revisionUrl(book.cover.revision_id) : undefined
+  const blurb =
+    book.synopsis.trim() || `${bookTitle} — ${donePages} páginas prontas para impressão.`
+
+  const discretePages = useMemo(
+    () => buildPuzzleBookPages(book, singleSided, includeSolutions),
+    [book, singleSided, includeSolutions],
+  )
+
+  const checklist = [
+    {
+      id: "pages",
+      ok: allPagesDone,
+      label: t("coloring.export.checkPages", { done: donePages, total: totalPages }),
+      to: `/p/${book.id}/pages`,
+    },
+    {
+      id: "cover",
+      ok: hasCover,
+      label: hasCover ? t("coloring.export.checkCoverOk") : t("coloring.export.checkCoverMissing"),
+      to: "#cover",
+    },
+    {
+      id: "preflight",
+      ok: preflightOk,
+      label: preflight.isPending
+        ? t("common.loading")
+        : preflight.isError
+          ? "Erro ao validar pré-impressão"
+          : preflightOk
+            ? t("coloring.review.ready")
+            : t("coloring.review.blocking", { count: preflightErrors.length }),
+      to: `/p/${book.id}/pages`,
+    },
+  ]
+
+  const specs = buildGeometrySpecs(
+    g,
+    t,
+    hasSolutions ? [{ label: "Gabarito", value: includeSolutions ? "Incluído" : "Opcional" }] : [],
+  )
+
+  const answerKeyPayload = hasSolutions ? { include_answer_key: includeSolutions } : {}
+
   return (
-    <div className="flex flex-col gap-6">
-      <InlineJobStatus publicationId={book.id} types={["puzzles.export"]} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <HubCard
-          featured
-          tone="mint"
-          photo={PHOTOS.printStudio}
-          title={t("puzzles.hub.export.cardTitle")}
-          actions={
+    <ExportWorkspace
+      publicationId={book.id}
+      jobTypes={["puzzles.export", "puzzles.cover"]}
+      checklist={checklist}
+      checklistError={preflight.error?.message ?? null}
+      issues={preflightErrors}
+      specsTitle={t("coloring.export.geometry")}
+      specsDescription={g?.profile_name}
+      specs={specs}
+      specsPending={geometry.isPending}
+      specsError={geometry.error?.message ?? null}
+      exports={book.exports}
+      filesHint={t("coloring.export.strictHint")}
+      files={
+        <>
+          {hasSolutions && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="xs"
+                variant={includeSolutions ? "default" : "outline"}
+                onClick={() => setIncludeSolutions((v) => !v)}
+              >
+                {includeSolutions ? "Gabarito no PDF: incluído" : "Gabarito no PDF: omitido"}
+              </Button>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
             <PuzzleJobButton
               book={book}
               job="export"
-              payload={{ include_answer_key: true }}
+              payload={{ what: "book", ...answerKeyPayload }}
               variant="default"
-              disabled={done === 0}
+              disabled={!hasPages}
             >
-              <HugeiconsIcon icon={Download01Icon} size={16} strokeWidth={1.9} aria-hidden />
-              {t("puzzles.export.withKey")}
+              {t("coloring.export.preview")}
             </PuzzleJobButton>
-          }
-        >
-          {t("puzzles.hub.export.cardBody")}
-        </HubCard>
-        <HubCard
-          tone="cream"
-          title={t("puzzles.export.withoutKeyTitle")}
-          actions={
             <PuzzleJobButton
               book={book}
               job="export"
-              payload={{ include_answer_key: false }}
-              disabled={done === 0}
+              payload={{ what: "interior", ...answerKeyPayload }}
+              disabled={!hasPages}
             >
-              {t("puzzles.export.withoutKey")}
+              {t("coloring.export.interior")}
             </PuzzleJobButton>
-          }
-        >
-          {t("puzzles.export.withoutKeyBody")}
-        </HubCard>
-      </div>
-      <ExportHistory exports={book.exports} />
-    </div>
+            <PuzzleJobButton
+              book={book}
+              job="export"
+              payload={{ what: "cover" }}
+              disabled={!hasCover}
+            >
+              {t("coloring.export.cover")}
+            </PuzzleJobButton>
+          </div>
+          {g?.pdfx_available && (
+            <div className="flex flex-wrap gap-2">
+              <PuzzleJobButton
+                book={book}
+                job="export"
+                payload={{ what: "interior", pdfx: true, ...answerKeyPayload }}
+                disabled={!hasPages}
+              >
+                {t("coloring.export.interiorPdfx")}
+              </PuzzleJobButton>
+              <PuzzleJobButton
+                book={book}
+                job="export"
+                payload={{ what: "cover", pdfx: true }}
+                disabled={!hasCover}
+              >
+                {t("coloring.export.coverPdfx")}
+              </PuzzleJobButton>
+            </div>
+          )}
+        </>
+      }
+      coverSection={
+        <ExportCoverCard
+          publicationId={book.id}
+          bookTitle={book.title}
+          cover={book.cover}
+          saving={saveCover.isPending}
+          generating={startJob.isPending}
+          onSave={(body) => saveCover.mutate(body)}
+          onGenerate={() => startJob.mutate({ job: "cover" })}
+        />
+      }
+      preview={{
+        title: bookTitle,
+        blurb,
+        synopsis: book.synopsis || undefined,
+        coverImageUrl,
+        pages: discretePages,
+        bookKey: `${singleSided ? "single" : "double"}-${includeSolutions ? "key" : "nokey"}`,
+        disabled: !hasPages && !hasCover,
+        extraControls: (
+          <>
+            <Button
+              type="button"
+              size="xs"
+              variant={singleSided ? "default" : "secondary"}
+              onClick={() => setSingleSided((v) => !v)}
+            >
+              {singleSided ? "Verso em branco: ativo" : "Verso em branco: desligado"}
+            </Button>
+            {hasSolutions && (
+              <Button
+                type="button"
+                size="xs"
+                variant={includeSolutions ? "default" : "secondary"}
+                onClick={() => setIncludeSolutions((v) => !v)}
+              >
+                {includeSolutions ? "Gabarito: ativo" : "Gabarito: desligado"}
+              </Button>
+            )}
+          </>
+        ),
+      }}
+    />
   )
 }
 

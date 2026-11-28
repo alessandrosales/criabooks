@@ -32,6 +32,12 @@ from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
 from book_studio.studio.guide import GuideBible, read_bible
+from book_studio.studio.print_export import (
+    CoverState,
+    ensure_cover_state,
+    save_cover_state,
+    set_cover_art_block,
+)
 
 PUZZLE_ART_BLOCK = "puzzle_art"
 SOLUTION_ART_BLOCK = "solution_art"
@@ -141,10 +147,23 @@ class PuzzleBook:
     sections: list[PuzzleSectionState]
     pages: list[PuzzlePageState]
     identity: IdentityProfile
+    cover: CoverState
 
     @property
     def bible(self) -> GuideBible | None:
         return read_bible(self.identity)
+
+    @property
+    def synopsis(self) -> str:
+        bible = self.bible
+        if bible is not None:
+            text = bible.summary.strip() or bible.logline.strip()
+            if text:
+                return text
+        themes = self.guide_themes or self.themes
+        if themes:
+            return f"Coletânea de atividades temáticas: {', '.join(themes[:5])}."
+        return ""
 
     @property
     def guide_themes(self) -> list[str]:
@@ -336,6 +355,7 @@ class PuzzleStore:
                 body_sections = [st for st in tree.sections if st.section.role is SectionRole.BODY]
 
             identity = sv.identity.get(self.ws, self.publication_id)
+            cover = ensure_cover_state(sv.publications, self.ws, self.publication_id, tree)
 
         sections: list[PuzzleSectionState] = []
         pages: list[PuzzlePageState] = []
@@ -369,7 +389,16 @@ class PuzzleStore:
             sections=sections,
             pages=pages,
             identity=identity,
+            cover=cover,
         )
+
+    def save_cover(self, cover: CoverState) -> None:
+        with self.services() as sv:
+            save_cover_state(sv.publications, self.ws, cover)
+
+    def set_cover_art(self, cover: CoverState, revision_id: str) -> None:
+        with self.services() as sv:
+            set_cover_art_block(sv.publications, self.ws, cover, revision_id)
 
     def save_bible(self, bible: GuideBible | None) -> None:
         with self.services() as sv:

@@ -11,6 +11,8 @@ export function comicPresetUrl(key: string) {
 
 export const comicKeys = {
   book: (id: string) => ["publications", id, "comics"] as const,
+  preflight: (id: string) => ["publications", id, "comics", "preflight"] as const,
+  geometry: (id: string) => ["publications", id, "comics", "geometry"] as const,
 }
 
 const pub = (id: string) => ({ params: { path: { publication_id: id } } })
@@ -19,6 +21,30 @@ export function useComicBook(id: string) {
   return useQuery({
     queryKey: comicKeys.book(id),
     queryFn: () => unwrap(api.GET("/api/comics/{publication_id}", pub(id))),
+  })
+}
+
+export function useComicPreflight(id: string) {
+  return useQuery({
+    queryKey: comicKeys.preflight(id),
+    queryFn: () => unwrap(api.GET("/api/comics/{publication_id}/preflight", pub(id))),
+  })
+}
+
+export function useComicCoverGeometry(id: string) {
+  return useQuery({
+    queryKey: comicKeys.geometry(id),
+    queryFn: () => unwrap(api.GET("/api/comics/{publication_id}/cover-geometry", pub(id))),
+  })
+}
+
+export function useSetComicCover(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: { title: string; prompt: string }) =>
+      unwrap(api.PUT("/api/comics/{publication_id}/cover", { ...pub(id), body })),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: comicKeys.book(id) }),
+    onError: (e: Error) => toast.error(e.message),
   })
 }
 
@@ -32,6 +58,7 @@ export type ComicJob =
   | "pages"
   | "page_edit"
   | "review"
+  | "cover"
   | "export"
 
 export function useStartComicJob(id: string) {

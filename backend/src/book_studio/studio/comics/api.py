@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
+import anyio
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -24,6 +25,7 @@ from book_studio.shared.provenance import GeneratorSource
 from book_studio.studio import guide
 from book_studio.studio.comics import pipeline
 from book_studio.studio.comics.book import ComicBook, ComicPageState, ComicStore, comic_provenance
+from book_studio.studio.print_export import CoverGeometryOut, CoverIn, CoverOut, Preflight
 from book_studio.web.deps import JobsDep, RuntimeDep, WorkspaceDep
 from book_studio.web.errors import ERROR_RESPONSES
 
@@ -126,6 +128,7 @@ class ComicBookOut(BaseModel):
     kind: str
     title: str
     language: str
+    synopsis: str
     briefing_ready: bool
     page_count: int
     unit_label: str
@@ -138,6 +141,7 @@ class ComicBookOut(BaseModel):
     available_layouts: list[str]
     characters: list[ComicCharacterOut]
     pages: list[ComicPageOut]
+    cover: CoverOut
     review: ComicReviewOut
     exports: list[ComicExportOut]
 
@@ -186,6 +190,7 @@ def _book_out(store: ComicStore) -> ComicBookOut:
         kind=book.kind,
         title=book.title,
         language=book.language,
+        synopsis=book.synopsis,
         briefing_ready=book.briefing_raw is not None,
         page_count=book.page_count,
         unit_label=pipeline.unit_label(book),
@@ -198,6 +203,7 @@ def _book_out(store: ComicStore) -> ComicBookOut:
         available_layouts=list(PANEL_LAYOUTS.keys()),
         characters=chars,
         pages=[ComicPageOut.of(p) for p in book.pages],
+        cover=CoverOut.of(book.cover),
         review=ComicReviewOut(**rev),
         exports=exports,
     )
@@ -395,6 +401,40 @@ def delete_comic_page(
     store.delete_page(page_id)
 
 
+@router.put("/cover", response_model=CoverOut, operation_id="set_comic_cover")
+def set_comic_cover(
+    publication_id: str, body: CoverIn, runtime: RuntimeDep, ws: WorkspaceDep
+) -> CoverOut:
+    store = ComicStore(runtime, ws, publication_id)
+    book = store.load()
+    book.cover.title = body.title.strip()
+    book.cover.prompt = body.prompt.strip()
+    store.save_cover(book.cover)
+    return CoverOut.of(book.cover)
+
+
+@router.get("/preflight", response_model=Preflight, operation_id="get_comic_preflight")
+async def get_comic_preflight(
+    publication_id: str, runtime: RuntimeDep, ws: WorkspaceDep
+) -> Preflight:
+    store = ComicStore(runtime, ws, publication_id)
+    book = store.load()
+    return await anyio.to_thread.run_sync(pipeline.preflight, store, book, runtime.pdfx)
+
+
+@router.get(
+    "/cover-geometry",
+    response_model=CoverGeometryOut,
+    operation_id="get_comic_cover_geometry",
+)
+async def get_comic_cover_geometry(
+    publication_id: str, runtime: RuntimeDep, ws: WorkspaceDep
+) -> CoverGeometryOut:
+    store = ComicStore(runtime, ws, publication_id)
+    book = store.load()
+    return await anyio.to_thread.run_sync(pipeline.geometry, store, book, runtime.pdfx)
+
+
 @router.post("/jobs/{job}", operation_id="enqueue_comic_job")
 def enqueue_comic_job(
     publication_id: str,
@@ -408,6 +448,7 @@ def enqueue_comic_job(
         "pages",
         "page_edit",
         "review",
+        "cover",
         "export",
     ],
     payload: dict[str, Any] | None,

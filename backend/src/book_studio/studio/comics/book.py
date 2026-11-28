@@ -32,6 +32,12 @@ from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
 from book_studio.studio.guide import GuideBible, read_bible
+from book_studio.studio.print_export import (
+    CoverState,
+    ensure_cover_state,
+    save_cover_state,
+    set_cover_art_block,
+)
 
 COMIC_KINDS = frozenset({"manga", "webtoon", "comic", "picture_book"})
 COMIC_ART_BLOCK = "comic_page"
@@ -95,6 +101,16 @@ class ComicBook:
     identity: IdentityProfile
     pages: list[ComicPageState]
     body_section_id: str
+    cover: CoverState
+
+    @property
+    def synopsis(self) -> str:
+        bible = self.bible
+        if bible is not None:
+            text = bible.summary.strip() or bible.logline.strip()
+            if text:
+                return text
+        return self.theme.strip()
 
     @property
     def reading_direction(self) -> str:
@@ -192,6 +208,7 @@ class ComicStore:
             ).id
             tree = sv.publications.tree(self.ws, self.publication_id)
             identity = sv.identity.get(self.ws, self.publication_id)
+            cover = ensure_cover_state(sv.publications, self.ws, self.publication_id, tree)
 
         pages: list[ComicPageState] = []
         for st in tree.sections:
@@ -212,7 +229,16 @@ class ComicStore:
             identity=identity,
             pages=pages,
             body_section_id=body,
+            cover=cover,
         )
+
+    def save_cover(self, cover: CoverState) -> None:
+        with self.services() as sv:
+            save_cover_state(sv.publications, self.ws, cover)
+
+    def set_cover_art(self, cover: CoverState, revision_id: str) -> None:
+        with self.services() as sv:
+            set_cover_art_block(sv.publications, self.ws, cover, revision_id)
 
     def save_page(self, page: ComicPageState) -> None:
         with self.services() as sv:

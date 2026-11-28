@@ -12,6 +12,7 @@ from book_studio.kinds.plugins._illustrated.identity import DetailLevel
 from book_studio.shared.errors import InvalidInputError
 from book_studio.studio.comics import pipeline
 from book_studio.studio.comics.book import ComicStore
+from book_studio.studio.print_export import ExportWhat
 
 
 def _store(runtime: Runtime, ctx: JobContext) -> ComicStore:
@@ -66,6 +67,8 @@ class ReviewPayload(BaseModel):
 
 class ExportPayload(BaseModel):
     channel: Literal["pdf", "epub_fxl", "webtoon_strip"] = "pdf"
+    what: ExportWhat | None = None
+    pdfx: bool = False
 
 
 class _Handler:
@@ -284,6 +287,14 @@ class PagesHandler(_Handler):
         return {"pages": len(finished)}
 
 
+class CoverHandler(_Handler):
+    def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
+        store = _store(self.runtime, ctx)
+        ctx.checkpoint(0.15, "Criando a capa…", focus="cover")
+        pipeline.render_cover(store, store.load())
+        return None
+
+
 class ExportHandler(_Handler):
     payload_schema = ExportPayload
 
@@ -291,9 +302,19 @@ class ExportHandler(_Handler):
         assert isinstance(payload, ExportPayload)
         store = _store(self.runtime, ctx)
         book = store.load()
-        ctx.checkpoint(0.2, f"Exportando ({payload.channel})…")
-        rev_id = pipeline.export_comic(store, book, channel=payload.channel)
-        return {"revision_id": rev_id, "channel": payload.channel}
+        pdfx = self.runtime.pdfx if payload.pdfx else None
+        ctx.checkpoint(0.2, f"Exportando ({payload.what or payload.channel})…")
+        if payload.what == "cover":
+            rev_id = pipeline.export_cover(store, book, pdfx=pdfx)
+            return {"revision_id": rev_id, "what": "cover"}
+        rev_id = pipeline.export_comic(
+            store,
+            book,
+            channel=payload.channel,
+            what=payload.what,
+            pdfx=pdfx,
+        )
+        return {"revision_id": rev_id, "channel": payload.channel, "what": payload.what or "book"}
 
 
 def register(registry: HandlerRegistry, runtime: Runtime) -> None:
@@ -307,6 +328,7 @@ def register(registry: HandlerRegistry, runtime: Runtime) -> None:
         ("comics.pages", PagesHandler(runtime), "Composição das páginas"),
         ("comics.page_edit", PageEditHandler(runtime), "Ajuste de página"),
         ("comics.review", ReviewHandler(runtime), "Revisão das páginas"),
+        ("comics.cover", CoverHandler(runtime), "Capa"),
         ("comics.export", ExportHandler(runtime), "Exportação"),
     ):
         registry.register(job_type, handler, description)

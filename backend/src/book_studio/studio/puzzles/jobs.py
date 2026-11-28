@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from book_studio.bootstrap import Runtime
 from book_studio.generation.application.handlers import HandlerRegistry, JobContext
 from book_studio.shared.errors import InvalidInputError
+from book_studio.studio.print_export import ExportWhat
 from book_studio.studio.puzzles import pipeline
 from book_studio.studio.puzzles.book import PuzzleStore
 
@@ -38,6 +39,8 @@ class PagePayload(BaseModel):
 
 
 class ExportPayload(BaseModel):
+    what: ExportWhat | None = None
+    pdfx: bool = False
     include_answer_key: bool | None = None
 
 
@@ -223,6 +226,16 @@ class ReviewHandler(_Handler):
         return {"pages": len(finished), "issues": issues, "failures": failures}
 
 
+class CoverHandler(_Handler):
+    payload_schema = NoPayload
+
+    def __call__(self, ctx: JobContext, payload: BaseModel) -> dict[str, Any] | None:
+        store = _store(self.runtime, ctx)
+        ctx.checkpoint(0.15, "Criando a capa…", focus="cover")
+        pipeline.render_cover(store, store.load())
+        return None
+
+
 class ExportHandler(_Handler):
     payload_schema = ExportPayload
 
@@ -230,9 +243,19 @@ class ExportHandler(_Handler):
         assert isinstance(payload, ExportPayload)
         store = _store(self.runtime, ctx)
         book = store.load()
+        pdfx = self.runtime.pdfx if payload.pdfx else None
         ctx.checkpoint(0.2, "Montando o PDF…")
-        rev_id = pipeline.export_pdf(store, book, include_answer_key=payload.include_answer_key)
-        return {"revision_id": rev_id}
+        if payload.what == "cover":
+            rev_id = pipeline.export_cover(store, book, pdfx=pdfx)
+        else:
+            rev_id = pipeline.export_pdf(
+                store,
+                book,
+                include_answer_key=payload.include_answer_key,
+                what=payload.what,
+                pdfx=pdfx,
+            )
+        return {"revision_id": rev_id, "what": payload.what or "book"}
 
 
 def register(registry: HandlerRegistry, runtime: Runtime) -> None:
@@ -244,6 +267,7 @@ def register(registry: HandlerRegistry, runtime: Runtime) -> None:
         ("puzzles.concept", ConceptHandler(runtime), "Guia (conceito e plano de páginas)"),
         ("puzzles.page_edit", PageEditHandler(runtime), "Ajuste de página"),
         ("puzzles.review", ReviewHandler(runtime), "Revisão das páginas"),
+        ("puzzles.cover", CoverHandler(runtime), "Capa"),
         ("puzzles.export", ExportHandler(runtime), "Exportação do PDF"),
     ):
         registry.register(job_type, handler, description)

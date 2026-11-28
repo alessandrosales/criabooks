@@ -58,6 +58,7 @@ from book_studio.kinds.plugins.word_search.generator import (
     validate_word_search,
 )
 from book_studio.kinds.plugins.word_search.kind import Difficulty
+from book_studio.production.application.ports import PdfxConverter
 from book_studio.production.application.rendering import (
     PAPERCRAFT_LABELS,
     compose_pdf,
@@ -77,7 +78,7 @@ from book_studio.production.application.spec import BookConfig, CaptionConfig
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
-from book_studio.studio import guide
+from book_studio.studio import guide, print_export
 from book_studio.studio.puzzles.book import (
     NO_SOLUTION_KINDS,
     PuzzleBook,
@@ -793,18 +794,167 @@ def update_crossword_clues(
     return page
 
 
+def _puzzle_extra_pages(book: PuzzleBook, *, with_key: bool) -> int:
+    ready = [p for p in book.pages if p.status == "done" and p.puzzle_revision_id]
+    extra = 0
+    if len(book.sections) > 1:
+        extra += len({p.section_id for p in ready})
+    solvable = [p for p in ready if p.kind not in NO_SOLUTION_KINDS]
+    if with_key and solvable:
+        extra += 1 + sum(1 for p in solvable if p.solution_revision_id)
+    return extra
+
+
+def _puzzle_book_config(book: PuzzleBook, *, total_pages: int) -> BookConfig:
+    return print_export.book_config_for(
+        title=book.title,
+        author="",
+        language=book.language,
+        settings_raw=book.settings_raw,
+        pages=max(1, total_pages),
+        default_size="6x9",
+        include_title_page=True,
+        blank_verso=False,
+    )
+
+
+def preflight(store: PuzzleStore, book: PuzzleBook, pdfx: PdfxConverter) -> print_export.Preflight:
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    ready_revs = [
+        p.puzzle_revision_id
+        for p in book.pages
+        if p.status == "done" and p.puzzle_revision_id is not None
+    ]
+    extra = _puzzle_extra_pages(book, with_key=book.answer_key)
+    cfg = _puzzle_book_config(book, total_pages=len(book.pages) + extra + 1)
+    return print_export.compute_image_preflight(
+        planned_count=len(book.pages),
+        ready_revisions=ready_revs,
+        read_bytes=store.read,
+        cfg=cfg,
+        profile=profile,
+        paper=paper,
+        cover_ready=book.cover.revision_id is not None,
+        pdfx=pdfx,
+        include_title_page=True,
+        blank_verso=False,
+        extra_pages=extra,
+        rtl=False,
+        missing_pages_error="Há atividades pendentes.",
+    )
+
+
+def geometry(
+    store: PuzzleStore, book: PuzzleBook, pdfx: PdfxConverter
+) -> print_export.CoverGeometryOut:
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
+    extra = _puzzle_extra_pages(book, with_key=book.answer_key)
+    physical_pages = len(book.pages) + extra + 1  # +1 for title page
+    interior_pages = profile.padded_pages(physical_pages)
+    return print_export.build_cover_geometry_out(
+        profile=profile,
+        paper=paper,
+        trim_in=trim_in,
+        interior_pages=interior_pages,
+        cover_ready=book.cover.revision_id is not None,
+        pdfx=pdfx,
+        rtl=False,
+    )
+
+
+def render_cover(store: PuzzleStore, book: PuzzleBook) -> None:
+    cover = book.cover
+    title = cover.title.strip() or book.title
+    _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
+    cover.status = "generating"
+    cover.error = None
+    store.save_cover(cover)
+    try:
+        png_bytes, provider_name, model = print_export.generate_cover_png(
+            title=title,
+            kind_label=KIND_PREFIX.get(book.kind, book.kind),
+            synopsis=book.synopsis,
+            custom_prompt=cover.prompt,
+            style_prompt=book.style_prompt,
+            language=book.language,
+            provider_name=book.provider,
+            model=book.model,
+            trim_in=trim_in,
+        )
+        asset = store.asset_of(cover.revision_id) if cover.revision_id else None
+        rev_id = store.put_png_bytes(
+            png_bytes,
+            "cover.png",
+            puzzle_provenance(
+                GeneratorSource.AI_IMAGE, provider=provider_name, model=model, role="cover"
+            ),
+            asset,
+        )
+        store.set_cover_art(cover, rev_id)
+        cover.status = "done"
+    except (CancelRequestedError, PauseRequestedError):
+        cover.status = "done" if cover.revision_id else "pending"
+        cover.error = None
+        raise
+    except Exception as exc:
+        cover.status = "error"
+        cover.error = str(exc)
+        raise
+    finally:
+        cover.updated_at = utcnow()
+        store.save_cover(cover)
+
+
+def export_cover(
+    store: PuzzleStore,
+    book: PuzzleBook,
+    *,
+    pdfx: PdfxConverter | None = None,
+) -> str:
+    if book.cover.revision_id is None:
+        raise InvalidInputError("Gere a capa antes de exportar a capa completa")
+    profile, paper = print_export.resolve_profile(book.settings_raw)
+    _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
+    extra = _puzzle_extra_pages(book, with_key=book.answer_key)
+    interior_pages = profile.padded_pages(len(book.pages) + extra + 1)
+    pdf_bytes, name = print_export.build_wrap_cover_pdf(
+        cover_bytes=store.read(book.cover.revision_id),
+        trim_in=trim_in,
+        interior_pages=interior_pages,
+        profile=profile,
+        paper=paper,
+        title=book.cover.title.strip() or book.title,
+        author="",
+        synopsis=book.synopsis,
+        rtl=False,
+        pdfx=pdfx,
+    )
+    prov = puzzle_provenance(GeneratorSource.PROCEDURAL, role="export", what="cover", file=name)
+    return store.put_pdf(pdf_bytes, name, prov)
+
+
 def export_pdf(
     store: PuzzleStore,
     book: PuzzleBook,
     *,
     include_answer_key: bool | None = None,
+    what: print_export.ExportWhat | None = None,
+    pdfx: PdfxConverter | None = None,
 ) -> str:
-    """Composes the printable interior PDF across all sections + optional answer key."""
+    """Composes the printable interior or reading PDF across all sections + optional answer key."""
+    if what == "interior":
+        report_errors = preflight(store, book, pdfx or print_export.NoPdfx()).interior_errors
+        if report_errors:
+            raise InvalidInputError("O miolo ainda não está pronto: " + " ".join(report_errors))
+
     ready = [p for p in book.pages if p.status == "done" and p.puzzle_revision_id]
     if not ready:
         raise InvalidInputError("Gere pelo menos uma atividade antes de exportar o PDF.")
 
     with_key = book.answer_key if include_answer_key is None else include_answer_key
+    with_cover = what == "book"
+    profile, _ = print_export.resolve_profile(book.settings_raw)
 
     with tempfile.TemporaryDirectory(prefix="book-studio-puzzles-") as tmp:
         root = Path(tmp)
@@ -852,18 +1002,13 @@ def export_pdf(
                     s_path.write_bytes(store.read(p.solution_revision_id))
                     back_images.append(s_path)
 
+        cover_path: Path | None = None
+        if with_cover and book.cover.revision_id:
+            cover_path = root / "cover.png"
+            cover_path.write_bytes(store.read(book.cover.revision_id))
+
         out_path = root / f"{_slug(book.title)}.pdf"
-        cfg = BookConfig(
-            title=book.title,
-            author="",
-            language=book.language,
-            page_size="6x9",
-            bleed_in=0,
-            dpi=300,
-            pages=len(puzzle_images) + len(back_images) + 1,
-            include_title_page=True,
-            blank_verso=False,
-        )
+        cfg = _puzzle_book_config(book, total_pages=len(puzzle_images) + len(back_images) + 1)
         compose_pdf(
             puzzle_images,
             out_path,
@@ -872,11 +1017,34 @@ def export_pdf(
             blank_verso=False,
             include_belongs_to_page=False,
             include_color_test_page=False,
+            cover_image=cover_path,
+            synopsis=book.synopsis,
+            publisher_logo=print_export.publisher_logo("vertical"),
+            profile=profile if what is not None else None,
             back_extra_images=back_images or None,
         )
         pdf_bytes = out_path.read_bytes()
 
-    suffix = "completo" if with_key else "sem-gabarito"
-    name = f"{_slug(book.title)}-{suffix}.pdf"
-    prov = puzzle_provenance(GeneratorSource.PROCEDURAL, pages=len(ready), answer_key=with_key)
+    if what == "book":
+        base_name = f"{_slug(book.title)}-livro.pdf"
+    elif what in {"interior", "interior_preview"}:
+        base_name = f"{_slug(book.title)}-miolo.pdf"
+    else:
+        suffix = "completo" if with_key else "sem-gabarito"
+        base_name = f"{_slug(book.title)}-{suffix}.pdf"
+
+    pdf_bytes, name = print_export.finish_pdf_bytes(
+        pdf_bytes,
+        base_name,
+        pdfx=pdfx,
+        mode="gray",
+        title=book.title,
+    )
+    prov = puzzle_provenance(
+        GeneratorSource.PROCEDURAL,
+        role="export",
+        what=what or "book",
+        pages=len(ready),
+        answer_key=with_key,
+    )
     return store.put_pdf(pdf_bytes, name, prov)
