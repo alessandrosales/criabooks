@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import re
 import tempfile
+from collections.abc import Callable
 from dataclasses import replace
 from functools import cache
 from pathlib import Path
@@ -451,8 +452,12 @@ def render_comic_page(
     page: ComicPageState,
     *,
     use_ai: bool = True,
+    on_panel: Callable[[int, int], None] | None = None,
 ) -> ComicPageState:
     """Composes one comic page.
+
+    ``on_panel(done, total)`` is called before each panel starts and once more when all
+    of them are drawn, so a job can report fine-grained progress.
 
     With AI, each panel is drawn in its own aspect ratio and lettered by the image model
     (balloons, captions and SFX placed where they fit). Without AI it is a storyboard with
@@ -477,9 +482,12 @@ def render_comic_page(
             if (provider_inst is not None and book.identity.anchor_revision_id)
             else None
         )
+        total_panels = len(page.panels)
         sheet_cache: dict[str, bytes] = {}
         for i, p in enumerate(page.panels, start=1):
             check_cancelled()
+            if on_panel is not None:
+                on_panel(i - 1, total_panels)
             prompt = str(p.get("prompt", "")).strip()
             if provider_inst is not None and prompt:
                 try:
@@ -514,6 +522,8 @@ def render_comic_page(
                 panel_imgs.append(_stored_panel(store, p))
 
         check_cancelled()
+        if on_panel is not None:
+            on_panel(total_panels, total_panels)
         _compose_and_save(store, book, page, panel_imgs)
     except (CancelRequestedError, PauseRequestedError):
         page.status = "done" if page.art_revision_id else "pending"

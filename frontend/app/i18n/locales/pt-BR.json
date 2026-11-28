@@ -163,6 +163,14 @@
     "cancel": "Cancelar",
     "pausing": "Pausando…",
     "cancelling": "Cancelando…",
+    "eta": "~{{time}} restantes",
+    "duration": {
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "hours_one": "{{count}} h",
+      "hours_other": "{{count}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
     "status": {
       "queued": "Na fila",
       "running": "Rodando",
@@ -1357,6 +1365,7 @@
   },
   "ai": {
     "generating": "Gerando…",
+    "loading": "Carregando",
     "queued": "Na fila…",
     "paused": "Pausado",
     "writing": "Criando…"

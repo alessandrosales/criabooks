@@ -14,6 +14,7 @@ import { Button } from "~/components/ui/button"
 import { Progress } from "~/components/ui/progress"
 import type { Job } from "~/lib/api/types"
 import { cn } from "~/lib/utils"
+import { jobProgressText } from "./eta"
 import { formatJobError, useJobLabel } from "./InlineJobStatus"
 import { TERMINAL, useJobAction, useJobEvents, useJobs } from "./queries"
 
@@ -161,7 +162,7 @@ function JobCard({ job }: { job: Job }) {
       ? t("jobs.pausing")
       : null
   const label = labelOf(job.type)
-  const detail = failed ? formatJobError(job.error) : (note ?? job.message)
+  const detail = failed ? formatJobError(job.error) : (note ?? jobProgressText(job, t))
 
   return (
     <article

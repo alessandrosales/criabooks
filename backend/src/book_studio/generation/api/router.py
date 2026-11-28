@@ -31,6 +31,7 @@ class JobOut(BaseModel):
     result: dict[str, Any] | None
     payload: dict[str, Any] = Field(default_factory=dict)
     focus: str | None = None
+    progress_detail: dict[str, Any] | None = None
     attempts: int
     pause_requested: bool
     cancel_requested: bool
@@ -53,6 +54,7 @@ class JobOut(BaseModel):
             result=j.result,
             payload=j.payload,
             focus=j.state.get("focus") if not j.status.is_terminal else None,
+            progress_detail=j.state.get("progress") if not j.status.is_terminal else None,
             attempts=j.attempts,
             pause_requested=j.pause_requested,
             cancel_requested=j.cancel_requested,

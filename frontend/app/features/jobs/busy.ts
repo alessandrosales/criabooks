@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import type { Job } from "~/lib/api/types"
+import { focusProgressText, jobProgressText } from "./eta"
 import { TERMINAL, useJobs } from "./queries"
 
 /**
@@ -61,9 +62,10 @@ export function useAiBusy(publicationId: string | undefined): AiBusy {
         ? t("ai.queued")
         : job.status === "paused"
           ? t("ai.paused")
-          : job.message || t("ai.generating")
+          : jobProgressText(job, t) || t("ai.generating")
+    const focusText = job.cancel_requested ? null : focusProgressText(job, t)
     for (const target of targetsOf(job)) {
-      if (!map.has(target)) map.set(target, text)
+      if (!map.has(target)) map.set(target, job.focus === target && focusText ? focusText : text)
     }
   }
   return {

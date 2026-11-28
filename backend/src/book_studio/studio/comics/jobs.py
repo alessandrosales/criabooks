@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -237,6 +239,46 @@ class SheetHandler(_Handler):
         return {"revision_id": rev_id}
 
 
+class _PanelProgress:
+    """Reports panel-level progress of a page job, with real percentages and ETAs.
+
+    ``state["progress"]`` carries the numbers the UI shows: panels done/total of the page being
+    drawn and the estimated seconds left for that page and for the whole job (extrapolated
+    from the time this run took per finished panel).
+    """
+
+    def __init__(
+        self, ctx: JobContext, state: dict[str, Any], total_panels: int, base_done: int = 0
+    ) -> None:
+        self._ctx = ctx
+        self._state = state
+        self._total = max(1, total_panels)
+        self._start_done = base_done
+        self._t0 = time.monotonic()
+
+    def for_page(self, page: Any, base_done: int, pages: int) -> Callable[[int, int], None]:
+        def on_panel(done: int, total: int) -> None:
+            finished_here = base_done + done - self._start_done
+            avg = (time.monotonic() - self._t0) / finished_here if finished_here > 0 else None
+            self._state["progress"] = {
+                "page_done": done,
+                "page_total": total,
+                "page_eta": round(avg * (total - done)) if avg is not None else None,
+                "job_eta": round(avg * (self._total - base_done - done))
+                if avg is not None
+                else None,
+            }
+            self._ctx.checkpoint(
+                (base_done + done) / self._total,
+                f"Compondo página {page.index} de {pages} · "
+                f"quadro {min(done + 1, total)} de {total}…",
+                self._state,
+                focus=f"page:{page.id}",
+            )
+
+        return on_panel
+
+
 class PageHandler(_Handler):
     payload_schema = PagePayload
 
@@ -245,8 +287,8 @@ class PageHandler(_Handler):
         store = _store(self.runtime, ctx)
         book = store.load()
         page = book.page(payload.page_id)
-        ctx.checkpoint(0.15, f"Compondo página {page.index}…", focus=f"page:{page.id}")
-        pipeline.render_comic_page(store, book, page, use_ai=payload.use_ai)
+        on_panel = _PanelProgress(ctx, {}, len(page.panels)).for_page(page, 0, len(book.pages))
+        pipeline.render_comic_page(store, book, page, use_ai=payload.use_ai, on_panel=on_panel)
         return {"page_id": page.id}
 
 
@@ -273,17 +315,17 @@ class PagesHandler(_Handler):
             )
             and p.id not in finished
         ]
-        total = len(targets) + len(finished)
+        done_panels = int(state.get("done_panels", 0))
+        total_panels = done_panels + sum(len(p.panels) for p in targets)
+        progress = _PanelProgress(ctx, state, total_panels, done_panels)
         for page in targets:
-            ctx.checkpoint(
-                len(finished) / max(1, total),
-                f"Compondo página {page.index} de {len(book.pages)}…",
-                state,
-                focus=f"page:{page.id}",
-            )
-            pipeline.render_comic_page(store, book, page, use_ai=payload.use_ai)
+            on_panel = progress.for_page(page, done_panels, len(book.pages))
+            on_panel(0, len(page.panels))
+            pipeline.render_comic_page(store, book, page, use_ai=payload.use_ai, on_panel=on_panel)
             finished.append(page.id)
+            done_panels += len(page.panels)
             state["finished"] = finished
+            state["done_panels"] = done_panels
         return {"pages": len(finished)}
 
 

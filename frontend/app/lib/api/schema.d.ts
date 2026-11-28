@@ -2365,6 +2365,10 @@ export interface components {
             };
             /** Focus */
             focus?: string | null;
+            /** Progress Detail */
+            progress_detail?: {
+                [key: string]: unknown;
+            } | null;
             /** Attempts */
             attempts: number;
             /** Pause Requested */

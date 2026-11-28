@@ -8,6 +8,7 @@ import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
 import { Progress } from "~/components/ui/progress"
 import type { Job } from "~/lib/api/types"
+import { jobProgressText } from "./eta"
 import { TERMINAL, useJobAction, useJobs, useJobTypes } from "./queries"
 
 export function useJobLabel() {
@@ -196,7 +197,7 @@ function InlineJobCard({
         <p
           className={job.status === "failed" ? "text-xs text-destructive" : "text-xs text-ink-soft"}
         >
-          {formatJobError(job.error) ?? note ?? job.message}
+          {formatJobError(job.error) ?? note ?? jobProgressText(job, t)}
         </p>
       )}
     </div>
