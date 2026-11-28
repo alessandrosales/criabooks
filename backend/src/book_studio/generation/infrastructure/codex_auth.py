@@ -20,6 +20,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import httpx
+from dotenv import dotenv_values
 
 from book_studio.generation.application.handlers import check_cancelled, current_cancel_token
 
@@ -30,7 +31,17 @@ TOKEN_URL = "https://auth.openai.com/oauth/token"
 DEVICE_LOGIN_URL = "https://auth.openai.com/codex/device"
 CODEX_RESPONSES_URL = "https://chatgpt.com/backend-api/codex/responses"
 CODEX_MODELS_URL = "https://chatgpt.com/backend-api/codex/models"
-CODEX_CLIENT_VERSION = os.getenv("CBG_CODEX_CLIENT_VERSION", "").strip()
+
+
+def _env(name: str, default: str = "") -> str:
+    """Reads ``name`` from the process environment, then from the backend ``.env`` file."""
+    value = os.environ.get(name)
+    if value is None:
+        value = dotenv_values(".env").get(name)
+    return value if value is not None else default
+
+
+CODEX_CLIENT_VERSION = _env("CBG_CODEX_CLIENT_VERSION").strip()
 CLIENT_VERSION_CANDIDATES = ["1.0.0", "0.180.0", "0.162.1", "0.130.0"]
 MODELS_CACHE_SECONDS = 300
 REFRESH_SKEW_SECONDS = 120
@@ -53,7 +64,7 @@ DEFAULT_CODEX_MODELS = [
     "gpt-6.2-sol",
 ]
 
-DEFAULT_CODEX_MODEL = os.getenv("CBG_CODEX_MODEL", DEFAULT_CODEX_MODELS[0])
+DEFAULT_CODEX_MODEL = _env("CBG_CODEX_MODEL", DEFAULT_CODEX_MODELS[0])
 
 
 def _cost_tier(slug: str) -> tuple[int, int]:
@@ -83,8 +94,8 @@ def cheapest_codex_model(slugs: list[str] | None = None) -> str:
     return ranked[0][1]
 
 
-DEFAULT_IMAGE_MODEL = os.getenv("CBG_CODEX_IMAGE_MODEL", "gpt-image-2")
-DEFAULT_IMAGE_QUALITY = os.getenv("CBG_CODEX_IMAGE_QUALITY", "medium")
+DEFAULT_IMAGE_MODEL = _env("CBG_CODEX_IMAGE_MODEL", "gpt-image-2")
+DEFAULT_IMAGE_QUALITY = _env("CBG_CODEX_IMAGE_QUALITY", "medium")
 FALLBACK_SIZE = "1024x1024"
 FALLBACK_QUALITY = "medium"
 
