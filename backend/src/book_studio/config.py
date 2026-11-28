@@ -13,7 +13,12 @@ class Settings(BaseSettings):
     blob_root: Path = Path("./var/blobs")
     api_host: str = "127.0.0.1"
     api_port: int = 8001
-    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+    ]
     # Apply pending migrations when the API or the worker starts (local mode).
     auto_migrate: bool = True
     max_upload_bytes: int = 25 * 1024 * 1024
