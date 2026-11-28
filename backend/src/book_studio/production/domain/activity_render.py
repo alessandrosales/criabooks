@@ -6,6 +6,7 @@ Covers maze, dot-to-dot, sudoku, and cryptogram with pure PIL rendering.
 from __future__ import annotations
 
 import io
+import math
 from collections.abc import Sequence
 from typing import Any
 
@@ -82,6 +83,41 @@ def render_maze_page(
     return _to_png(img)
 
 
+def _inside(poly: Sequence[tuple[float, float]], x: float, y: float) -> bool:
+    ins = False
+    j = len(poly) - 1
+    for i, (xi, yi) in enumerate(poly):
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-9) + xi:
+            ins = not ins
+        j = i
+    return ins
+
+
+def _label_pos(
+    coords: Sequence[tuple[float, float]], i: int, dist: float, closed: bool
+) -> tuple[float, float]:
+    """Numeral anchor: pushed to the outside of the outline, away from the dot's neighbours."""
+    n = len(coords)
+    cx, cy = coords[i]
+    px, py = coords[(i - 1) % n] if closed or i > 0 else coords[i]
+    nx_, ny_ = coords[(i + 1) % n] if closed or i < n - 1 else coords[i]
+    tx, ty = nx_ - px, ny_ - py
+    norm = math.hypot(tx, ty) or 1.0
+    ox, oy = -ty / norm, tx / norm
+    a = (cx + ox * dist, cy + oy * dist)
+    b = (cx - ox * dist, cy - oy * dist)
+    if not closed:
+        return a
+    a_out = not _inside(coords, *a)
+    b_out = not _inside(coords, *b)
+    if a_out and not b_out:
+        return a
+    if b_out and not a_out:
+        return b
+    return a
+
+
 def render_dot_to_dot_page(
     *,
     title: str,
@@ -111,9 +147,10 @@ def render_dot_to_dot_page(
 
     num_font = _font(26, "sans")
     r_dot = 9
-    for pt, (cx, cy) in zip(points, coords, strict=True):
+    for i, (pt, (cx, cy)) in enumerate(zip(points, coords, strict=True)):
         draw.ellipse((cx - r_dot, cy - r_dot, cx + r_dot, cy + r_dot), fill=INK)
-        draw.text((cx + 14, cy - 18), str(pt["index"]), fill=INK, font=num_font)
+        lx, ly = _label_pos(coords, i, 26, closed)
+        draw.text((lx, ly), str(pt["index"]), fill=INK, font=num_font, anchor="mm")
 
     return _to_png(img)
 

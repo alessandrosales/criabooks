@@ -86,6 +86,7 @@ from book_studio.studio.puzzles.book import (
     PuzzleStore,
     puzzle_provenance,
 )
+from book_studio.studio.puzzles.dot_contour import ContourError, extract_dots, silhouette_prompt
 
 KIND_PREFIX: dict[str, str] = {
     "word_search": "Caça-palavras",
@@ -158,6 +159,7 @@ def build_outline(
 ) -> list[PuzzlePageState]:
     """Creates puzzle slots distributed across the book's typed sections."""
     themes = book.guide_themes or book.themes or [book.title]
+    animal_themes = book.themes or themes
     total = max(1, min(count or book.puzzle_count, 500))
     sections = book.sections
     base_seed = book.base_seed
@@ -175,7 +177,8 @@ def build_outline(
         sec_pages: list[PuzzlePageState] = []
         prefix = KIND_PREFIX.get(sec.kind, "Atividade")
         for local_i in range(1, sec_count + 1):
-            theme = themes[(global_idx - 1) % len(themes)]
+            pool_t = animal_themes if sec.kind == "dot_to_dot" else themes
+            theme = pool_t[(global_idx - 1) % len(pool_t)]
             words: list[str] = []
             if sec.kind == "word_search":
                 ws_cfg = book.word_search_settings
@@ -222,6 +225,8 @@ def build_outline(
 
 
 VISUAL_AI_KINDS = frozenset({"papercraft", "dot_to_dot", "planner"})
+# Kinds whose AI image is the final page (dot_to_dot uses code-rendered dots instead).
+_AI_FINAL_KINDS = frozenset({"papercraft", "planner"})
 
 
 def _resolve_image_provider(book: PuzzleBook) -> tuple[str, str | None]:
@@ -318,6 +323,39 @@ def _render_visual_ai_png(book: PuzzleBook, page: PuzzlePageState) -> bytes | No
     return buf.getvalue()
 
 
+def _dot_subject(book: PuzzleBook, page: PuzzlePageState) -> str:
+    """Animal/subject of a dot-to-dot page: briefing themes win over guide category labels."""
+    if book.themes:
+        return book.themes[(page.index - 1) % len(book.themes)].strip()
+    return (page.theme or book.title).strip()
+
+
+def _fill_dot_payload_from_silhouette(book: PuzzleBook, page: PuzzlePageState) -> None:
+    """AI draws only a solid silhouette; dots are extracted and numbered by code."""
+    subject = _dot_subject(book, page)
+    page.theme = subject
+    try:
+        name, model = _resolve_image_provider(book)
+        provider = get_provider(name, model=model)
+    except ProviderError:
+        return
+    count = book.dot_to_dot_settings.dot_count
+    prompt = silhouette_prompt(subject, book.audience, book.style_prompt.strip())
+    last: Exception | None = None
+    for _ in range(4):
+        check_cancelled()
+        img = generate_matching(provider, prompt, target_size=(1024, 1536))
+        try:
+            payload = extract_dots(img, count)
+        except ContourError as exc:
+            last = exc
+            continue
+        payload["seed"] = page.seed
+        page.payload = payload
+        return
+    raise InvalidInputError(f"Não foi possível extrair os pontos de {subject}: {last}")
+
+
 def render_puzzle_page(
     store: PuzzleStore,
     book: PuzzleBook,
@@ -332,7 +370,11 @@ def render_puzzle_page(
     title = page.title or f"{KIND_PREFIX.get(page.kind, 'Puzzle')} #{page.index}"
     sol_title = f"Gabarito — {title}"
 
-    if use_ai and page.kind in VISUAL_AI_KINDS:
+    if use_ai and page.kind == "dot_to_dot":
+        _fill_dot_payload_from_silhouette(book, page)
+        subtitle = page.theme
+
+    if use_ai and page.kind in _AI_FINAL_KINDS:
         ai_png = _render_visual_ai_png(book, page)
         if ai_png is not None:
             page.validation_issues = []
@@ -643,7 +685,7 @@ def edit_puzzle_page(
     text = instruction.strip()
     if not text:
         raise InvalidInputError("Descreva a alteração da página.")
-    if page.kind in VISUAL_AI_KINDS:
+    if page.kind in _AI_FINAL_KINDS:
         if page.puzzle_revision_id is None:
             raise InvalidInputError("Gere a página antes de ajustá-la.")
         name, model = _resolve_image_provider(book)
