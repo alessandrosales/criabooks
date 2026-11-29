@@ -146,6 +146,14 @@ export function ExportStage({ book }: { book: ColoringBook }) {
             >
               {t("coloring.export.cover")}
             </JobButton>
+            <JobButton
+              publicationId={book.id}
+              job="export"
+              payload={{ channel: "epub_fxl" }}
+              disabled={!hasPages}
+            >
+              {t("coloring.export.epub")}
+            </JobButton>
           </div>
           {g?.pdfx_available && (
             <div className="flex flex-wrap gap-2">

@@ -18,6 +18,7 @@ def compose_epub_fxl(
     page_pngs: Sequence[bytes],
     reading_direction: str = "ltr",
     author: str = "Criabooks",
+    cover_png: bytes | None = None,
 ) -> bytes:
     """Builds a valid EPUB 3 Fixed-Layout package with ``page-progression-direction``."""
     book_uid = f"urn:uuid:{uuid.uuid4()}"
@@ -35,6 +36,12 @@ def compose_epub_fxl(
     manifest_items: list[str] = [
         '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
     ]
+    if cover_png is not None:
+        # Declared as the cover image so Kindle and other stores show it as the book thumbnail.
+        manifest_items.append(
+            '<item id="cover-image" href="images/cover.png" media-type="image/png" '
+            'properties="cover-image"/>'
+        )
     spine_items: list[str] = []
     nav_links: list[str] = []
 
@@ -53,6 +60,9 @@ def compose_epub_fxl(
             "</container>\n"
         )
         zf.writestr("META-INF/container.xml", container_xml, compress_type=zipfile.ZIP_DEFLATED)
+
+        if cover_png is not None:
+            zf.writestr("OEBPS/images/cover.png", cover_png, compress_type=zipfile.ZIP_DEFLATED)
 
         for idx, png in enumerate(page_pngs, start=1):
             img_name = f"images/page-{idx:03d}.png"
@@ -103,8 +113,9 @@ def compose_epub_fxl(
             f"    <dc:language>{safe_lang}</dc:language>\n"
             '    <meta property="rendition:layout">pre-paginated</meta>\n'
             '    <meta property="rendition:orientation">auto</meta>\n'
-            '    <meta property="rendition:spread">auto</meta>\n'
-            "  </metadata>\n"
+            '    <meta property="rendition:spread">none</meta>\n'
+            + ('    <meta name="cover" content="cover-image"/>\n' if cover_png is not None else "")
+            + "  </metadata>\n"
             f"  <manifest>\n    {'\n    '.join(manifest_items)}\n  </manifest>\n"
             f'  <spine page-progression-direction="{progression}">\n'
             f"    {'\n    '.join(spine_items)}\n"

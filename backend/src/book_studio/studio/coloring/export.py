@@ -6,6 +6,7 @@ for the PDF writers, and every exported file is stored back as a publication ass
 
 from __future__ import annotations
 
+import io
 import re
 import tempfile
 from collections.abc import Iterator
@@ -21,6 +22,7 @@ from book_studio.production.application.rendering import (
     CoverGeometry,
     PageOp,
     compose_cover_pdf,
+    compose_epub_fxl,
     compose_pdf,
     cover_geometry,
     describe_adjustment,
@@ -28,6 +30,7 @@ from book_studio.production.application.rendering import (
     plan_interior,
 )
 from book_studio.production.application.spec import PrintProfile, get_profile
+from book_studio.production.domain.epub_pages import front_matter as epub_front_matter
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
 from book_studio.studio.coloring.book import Book, BookStore, provenance
@@ -290,6 +293,59 @@ def export_interior(
         )
         name = f"{slug(book.title)}-{'livro' if with_cover else 'miolo'}.pdf"
         return _finish(store, path, name, pdfx, "gray", book.title)
+
+
+def _fit_on_page(png: bytes, size: tuple[int, int]) -> bytes:
+    """Centers an image on a white canvas the size of the interior pages (keeps the EPUB viewport uniform)."""
+    with Image.open(io.BytesIO(png)) as source:
+        img = source.convert("RGB")
+    img.thumbnail(size)
+    canvas = Image.new("RGB", size, "white")
+    canvas.paste(img, ((size[0] - img.width) // 2, (size[1] - img.height) // 2))
+    out = io.BytesIO()
+    canvas.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+def export_epub_fxl(store: BookStore, book: Book) -> str:
+    """EPUB 3 fixed-layout: cover, front matter (title, belongs-to, color test) and every page.
+
+    Print-only blanks and padding are left out; the cover is also declared as the cover image.
+    """
+    s = book.settings
+    with materialize(store, book) as files:
+        if not files.pages:
+            raise InvalidInputError("Gere ao menos uma página para exportar o EPUB")
+        illustrations = [path.read_bytes() for path in files.pages]
+        with Image.open(io.BytesIO(illustrations[0])) as first:
+            size = first.size
+        cover = files.cover.read_bytes() if files.cover is not None and s.cover_include else None
+        front = epub_front_matter(
+            size,
+            title=book.title,
+            author=book.author,
+            synopsis=book.story_synopsis,
+            language=book.language,
+            include_title=s.include_title_page,
+            include_belongs_to=s.include_belongs_to_page,
+            include_color_test=s.include_color_test_page,
+        )
+        pngs = [*([_fit_on_page(cover, size)] if cover else []), *front, *illustrations]
+        data = compose_epub_fxl(
+            title=book.title,
+            language=book.language,
+            page_pngs=pngs,
+            reading_direction="rtl" if is_rtl(book) else "ltr",
+            author=book.author or "Criabooks",
+            cover_png=cover,
+        )
+    name = f"{slug(book.title)}.epub"
+    return store.put_file(
+        data,
+        name,
+        "application/epub+zip",
+        provenance(GeneratorSource.PROCEDURAL, role="export", file=name, channel="epub_fxl"),
+    )
 
 
 def export_cover(store: BookStore, book: Book, *, pdfx: PdfxConverter | None = None) -> str:

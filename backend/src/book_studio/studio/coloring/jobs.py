@@ -92,6 +92,7 @@ class PagesPayload(BaseModel):
 class ExportPayload(BaseModel):
     what: Literal["interior", "interior_preview", "book", "cover"] = "book"
     pdfx: bool = False
+    channel: Literal["pdf", "epub_fxl"] = "pdf"
 
 
 # -- handlers ----------------------------------------------------------------------
@@ -465,6 +466,9 @@ class ExportHandler(_Handler):
         assert isinstance(payload, ExportPayload)
         store = _store(self.runtime, ctx)
         book = store.load()
+        if payload.channel == "epub_fxl":
+            ctx.checkpoint(0.2, "Montando o EPUB…")
+            return {"revision_id": export.export_epub_fxl(store, book), "what": "epub"}
         pdfx = self.runtime.pdfx if payload.pdfx else None
         ctx.checkpoint(0.2, "Montando o PDF…")
         if payload.what == "cover":
@@ -498,6 +502,6 @@ def register(registry: HandlerRegistry, runtime: Runtime) -> None:
         ("coloring.review", ReviewHandler(runtime), "Revisão das páginas"),
         ("coloring.cover", CoverHandler(runtime), "Capa"),
         ("coloring.finishing", FinishingHandler(runtime), "Título, sinopse e direção de capa"),
-        ("coloring.export", ExportHandler(runtime), "Exportação em PDF"),
+        ("coloring.export", ExportHandler(runtime), "Exportação (PDF ou EPUB)"),
     ):
         registry.register(job_type, handler, description)
