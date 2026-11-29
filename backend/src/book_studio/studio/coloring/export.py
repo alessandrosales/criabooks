@@ -458,6 +458,7 @@ def export_cover(store: BookStore, book: Book, *, pdfx: PdfxConverter | None = N
             geo,
             title=book.cover.title.strip() or book.title,
             author=book.author,
+            author_bio=book.settings.author_bio,
             synopsis=book.story_synopsis,
             publisher_logo=_publisher_logo("horizontal"),
             spine_text=_spine_text_allowed(profile, pages, geo),

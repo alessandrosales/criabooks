@@ -17,6 +17,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from book_studio.production.domain import fonts
+from book_studio.production.domain.matter import text as matter_text
 
 SAFE_IN = 0.125
 SPINE_TEXT_CLEARANCE_IN = 0.0625
@@ -91,9 +92,15 @@ def _text_color(bg: tuple[float, float, float]) -> tuple[float, float, float]:
     return (0.08, 0.08, 0.1) if luminance > 0.55 else (1.0, 1.0, 1.0)
 
 
-def _wrap(c: canvas.Canvas, text: str, font: str, size: float, max_w: float) -> list[str]:
-    lines: list[str] = []
-    for paragraph in text.splitlines() or [text]:
+def _wrap_paragraphs(
+    c: canvas.Canvas, text: str, font: str, size: float, max_w: float
+) -> list[list[str]]:
+    paragraphs: list[list[str]] = []
+    for raw in text.splitlines():
+        paragraph = raw.strip()
+        if not paragraph:
+            continue
+        lines: list[str] = []
         current = ""
         for word in paragraph.split():
             trial = f"{current} {word}".strip()
@@ -102,8 +109,11 @@ def _wrap(c: canvas.Canvas, text: str, font: str, size: float, max_w: float) -> 
             else:
                 lines.append(current)
                 current = word
-        lines.append(current)
-    return lines
+        if current:
+            lines.append(current)
+        if lines:
+            paragraphs.append(lines)
+    return paragraphs
 
 
 def _draw_front(c: canvas.Canvas, cover: Path, geo: CoverGeometry) -> Image.Image:
@@ -127,6 +137,91 @@ def _draw_front(c: canvas.Canvas, cover: Path, geo: CoverGeometry) -> Image.Imag
     return img
 
 
+@dataclass(frozen=True)
+class _BackBlock:
+    font: str
+    size: float
+    leading: float
+    paragraph_gap: float
+    space_before: float
+    paragraphs: list[list[str]]
+
+    def height(self) -> float:
+        if not self.paragraphs:
+            return 0.0
+        lines = sum(len(p) for p in self.paragraphs)
+        gaps = max(0, len(self.paragraphs) - 1) * self.paragraph_gap
+        return self.space_before + lines * self.leading + gaps
+
+
+def _build_back_blocks(
+    c: canvas.Canvas,
+    *,
+    width: float,
+    scale: float,
+    bold: str,
+    regular: str,
+    title: str,
+    synopsis: str,
+    author: str,
+    author_bio: str,
+    language: str,
+) -> list[_BackBlock]:
+    blocks: list[_BackBlock] = []
+    title_size = 25.0 * scale
+    body_size = 11.5 * scale
+    subhead_size = 18.0 * scale
+
+    if title.strip():
+        blocks.append(
+            _BackBlock(
+                font=bold,
+                size=title_size,
+                leading=title_size * 1.18,
+                paragraph_gap=title_size * 0.35,
+                space_before=0.0,
+                paragraphs=_wrap_paragraphs(c, title.strip(), bold, title_size, width),
+            )
+        )
+    if synopsis.strip():
+        blocks.append(
+            _BackBlock(
+                font=regular,
+                size=body_size,
+                leading=body_size * 1.45,
+                paragraph_gap=body_size * 0.65,
+                space_before=title_size * 0.7 if blocks else 0.0,
+                paragraphs=_wrap_paragraphs(c, synopsis.strip(), regular, body_size, width),
+            )
+        )
+
+    author_body = author_bio.strip() or author.strip()
+    if author_body:
+        about_heading = matter_text(language, "about_author")
+        section_gap = max(24.0 * scale, 0.38 * inch * min(1.0, scale)) if blocks else 0.0
+        blocks.append(
+            _BackBlock(
+                font=bold,
+                size=subhead_size,
+                leading=subhead_size * 1.2,
+                paragraph_gap=subhead_size * 0.3,
+                space_before=section_gap,
+                paragraphs=_wrap_paragraphs(c, about_heading, bold, subhead_size, width),
+            )
+        )
+        blocks.append(
+            _BackBlock(
+                font=regular,
+                size=body_size,
+                leading=body_size * 1.45,
+                paragraph_gap=body_size * 0.65,
+                space_before=subhead_size * 0.45,
+                paragraphs=_wrap_paragraphs(c, author_body, regular, body_size, width),
+            )
+        )
+    return blocks
+
+
 def _draw_back(
     c: canvas.Canvas,
     geo: CoverGeometry,
@@ -134,6 +229,7 @@ def _draw_back(
     *,
     title: str,
     author: str,
+    author_bio: str,
     synopsis: str,
     logo: Path | None,
     barcode_area: bool,
@@ -141,39 +237,81 @@ def _draw_back(
 ) -> None:
     bold = fonts.pdf_font(language, "sans", "bold")
     regular = fonts.pdf_font(language)
-    italic = fonts.pdf_font(language, "sans", "italic")
-    margin = SAFE_IN + 0.375
-    left = (geo.back_x + margin) * inch
-    width = (geo.trim_w - 2 * margin) * inch
-    top = (geo.bleed + geo.trim_h - margin) * inch
+
+    margin_x = max(SAFE_IN + 0.5, geo.trim_w * 0.11)
+    margin_top = max(SAFE_IN + 0.55, geo.trim_h * 0.095)
+    left = (geo.back_x + margin_x) * inch
+    width = (geo.trim_w - 2 * margin_x) * inch
+    top = (geo.bleed + geo.trim_h - margin_top) * inch
+
+    has_logo = logo is not None and logo.exists()
+    footer_top_in = (
+        BARCODE_OFFSET_IN + BARCODE_H_IN + 0.35
+        if barcode_area
+        else (0.95 + 0.35 if has_logo else margin_top)
+    )
+    content_bottom = (geo.bleed + footer_top_in) * inch
+    available_h = max(1.0 * inch, top - content_bottom)
+
+    base_scale = max(0.85, min(1.45, geo.trim_w / 6.0))
+    blocks: list[_BackBlock] = []
+    for step in range(9):
+        fit = 1.0 - step * 0.05
+        blocks = _build_back_blocks(
+            c,
+            width=width,
+            scale=base_scale * fit,
+            bold=bold,
+            regular=regular,
+            title=title,
+            synopsis=synopsis,
+            author=author,
+            author_bio=author_bio,
+            language=language,
+        )
+        if sum(b.height() for b in blocks) <= available_h:
+            break
+
     c.setFillColorRGB(*ink)
     y = top
-    if title.strip():
-        size: float = 20.0
-        for line in _wrap(c, title.strip(), bold, size, width):
-            y -= size * 1.2
-            c.setFont(bold, size)
-            c.drawString(left, y, line)
-        y -= 14
-    if synopsis.strip():
-        size = 12.5
-        c.setFont(regular, size)
-        for line in _wrap(c, synopsis.strip(), regular, size, width):
-            y -= size * 1.45
-            c.drawString(left, y, line)
-    if author.strip():
-        y -= 22
-        c.setFont(italic, 12)
-        c.drawString(left, y, author.strip())
+    for block in blocks:
+        y -= block.space_before
+        c.setFont(block.font, block.size)
+        for p_idx, paragraph in enumerate(block.paragraphs):
+            if p_idx > 0:
+                y -= block.paragraph_gap
+            for line in paragraph:
+                if y - block.leading < content_bottom:
+                    break
+                y -= block.leading
+                c.drawString(left, y, line)
 
-    if logo is not None and logo.exists():
+    if has_logo and logo is not None:
         reader = ImageReader(str(logo))
         lw, lh = reader.getSize()
         if lw > 0 and lh > 0:
-            h = 0.6 * inch
-            w = min(1.6 * inch, h * lw / lh)
+            max_h = 0.5 * inch
+            max_w = 1.55 * inch
+            w = min(max_w, max_h * lw / lh)
             h = w * lh / lw
-            c.drawImage(reader, left, (geo.bleed + margin) * inch, width=w, height=h, mask="auto")
+            if barcode_area:
+                logo_y = (geo.bleed + BARCODE_OFFSET_IN) * inch + (BARCODE_H_IN * inch - h) / 2
+            else:
+                logo_y = (geo.bleed + max(SAFE_IN + 0.35, 0.5)) * inch
+            if ink[0] > 0.5:
+                pad_x = 0.12 * inch
+                pad_y = 0.08 * inch
+                c.setFillColorRGB(1, 1, 1)
+                c.roundRect(
+                    left - pad_x,
+                    logo_y - pad_y,
+                    w + 2 * pad_x,
+                    h + 2 * pad_y,
+                    0.08 * inch,
+                    stroke=0,
+                    fill=1,
+                )
+            c.drawImage(reader, left, logo_y, width=w, height=h, mask="auto")
 
     if barcode_area:
         bx, by, bw, bh = geo.barcode_box()
@@ -216,6 +354,7 @@ def compose_cover_pdf(
     *,
     title: str,
     author: str = "",
+    author_bio: str = "",
     synopsis: str = "",
     publisher_logo: Path | None = None,
     spine_text: bool = True,
@@ -247,6 +386,7 @@ def compose_cover_pdf(
         ink,
         title=title,
         author=author,
+        author_bio=author_bio,
         synopsis=synopsis,
         logo=publisher_logo,
         barcode_area=barcode_area,

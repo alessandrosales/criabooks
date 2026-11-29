@@ -38,10 +38,162 @@ import { Textarea } from "~/components/ui/textarea"
 import { RevisionImage, StatusBadge } from "~/features/coloring/components"
 import { useAiBusy } from "~/features/jobs/busy"
 import { InlineJobStatus } from "~/features/jobs/InlineJobStatus"
+import { usePublication } from "~/features/publication/queries"
 import { revisionUrl } from "~/lib/api/client"
 import type { BookCover, CoverGeometry } from "~/lib/api/types"
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" })
+
+const ABOUT_AUTHOR_HEADINGS: Record<string, string> = {
+  en: "About the author",
+  pt: "Sobre o autor",
+  es: "Sobre el autor",
+  fr: "À propos de l'auteur",
+  it: "L'autore",
+  de: "Über den Autor",
+  ja: "著者について",
+}
+
+function aboutAuthorHeading(language?: string): string {
+  const code = (language ?? "en").toLowerCase().split(/[-_]/)[0] ?? "en"
+  return ABOUT_AUTHOR_HEADINGS[code] ?? ABOUT_AUTHOR_HEADINGS.en
+}
+
+function splitParagraphs(text?: string): string[] {
+  if (!text) return []
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+type CoverPalette = { bg: string; ink: string; isDark: boolean }
+const DEFAULT_COVER_PALETTE: CoverPalette = { bg: "#004f3e", ink: "#ffffff", isDark: true }
+
+/** Samples the left 5% strip of the front cover image, matching backend `cover._edge_color`. */
+function useCoverEdgeColor(imageUrl?: string): CoverPalette {
+  const [palette, setPalette] = useState<CoverPalette>(DEFAULT_COVER_PALETTE)
+
+  useEffect(() => {
+    if (!imageUrl) {
+      setPalette(DEFAULT_COVER_PALETTE)
+      return
+    }
+    let cancelled = false
+    const img = new Image()
+    img.crossOrigin = "anonymous"
+    img.onload = () => {
+      if (cancelled || img.naturalWidth === 0 || img.naturalHeight === 0) return
+      try {
+        const stripW = Math.max(1, Math.floor(img.naturalWidth / 20))
+        const sampleW = Math.min(stripW, 32)
+        const sampleH = Math.min(img.naturalHeight, 128)
+        const canvas = document.createElement("canvas")
+        canvas.width = sampleW
+        canvas.height = sampleH
+        const ctx = canvas.getContext("2d")
+        if (!ctx) return
+        ctx.drawImage(img, 0, 0, stripW, img.naturalHeight, 0, 0, sampleW, sampleH)
+        const { data } = ctx.getImageData(0, 0, sampleW, sampleH)
+        let r = 0
+        let g = 0
+        let b = 0
+        const count = data.length / 4
+        for (let i = 0; i < data.length; i += 4) {
+          r += data[i]
+          g += data[i + 1]
+          b += data[i + 2]
+        }
+        r = Math.round(r / count)
+        g = Math.round(g / count)
+        b = Math.round(b / count)
+        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+        const isDark = lum <= 0.55
+        setPalette({
+          bg: `rgb(${r}, ${g}, ${b})`,
+          ink: isDark ? "#ffffff" : "#14141a",
+          isDark,
+        })
+      } catch {
+        setPalette(DEFAULT_COVER_PALETTE)
+      }
+    }
+    img.onerror = () => {
+      if (!cancelled) setPalette(DEFAULT_COVER_PALETTE)
+    }
+    img.src = imageUrl
+    return () => {
+      cancelled = true
+    }
+  }, [imageUrl])
+
+  return palette
+}
+
+function BackCoverFace({
+  title,
+  synopsis,
+  author,
+  authorBio,
+  language,
+  coverImageUrl,
+  showBarcode,
+}: {
+  title: string
+  synopsis?: string
+  author?: string
+  authorBio?: string
+  language?: string
+  coverImageUrl?: string
+  showBarcode: boolean
+}) {
+  const palette = useCoverEdgeColor(coverImageUrl)
+  const synopsisParagraphs = splitParagraphs(synopsis)
+  const authorParagraphs = splitParagraphs(authorBio || author)
+
+  return (
+    <div
+      className="flex h-full w-full flex-col justify-between px-[11%] pt-[9.5%] pb-[4.5%] font-sans"
+      style={{ backgroundColor: palette.bg, color: palette.ink }}
+    >
+      <div className="min-h-0 flex-1 overflow-hidden">
+        {title.trim() && (
+          <h2 className="font-bold text-xl leading-[1.18] tracking-tight sm:text-[22px]">
+            {title.trim()}
+          </h2>
+        )}
+        {synopsisParagraphs.length > 0 && (
+          <div className="mt-3 space-y-2 text-[11px] leading-[1.45] opacity-95">
+            {synopsisParagraphs.map((para, idx) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static paragraphs in preview
+              <p key={idx}>{para}</p>
+            ))}
+          </div>
+        )}
+        {authorParagraphs.length > 0 && (
+          <div className="mt-6">
+            <h3 className="font-bold text-sm leading-[1.2] sm:text-[15px]">
+              {aboutAuthorHeading(language)}
+            </h3>
+            <div className="mt-1.5 space-y-2 text-[11px] leading-[1.45] opacity-95">
+              {authorParagraphs.map((para, idx) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: static paragraphs in preview
+                <p key={idx}>{para}</p>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4 flex shrink-0 items-center justify-between gap-4 pt-2">
+        <div className={palette.isDark ? "rounded bg-white px-2 py-1" : ""}>
+          <BrandMark variant="horizontal" className="h-4 w-auto" />
+        </div>
+        {showBarcode && <div aria-hidden className="h-11 w-[74px] shrink-0 bg-white" />}
+      </div>
+    </div>
+  )
+}
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024 * 0.1) {
@@ -256,6 +408,12 @@ export function ExportWorkspace({
   const { t } = useTranslation()
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const bookRef = useRef<BookHandle>(null)
+  const publication = usePublication(publicationId)
+  const settings = publication.data?.settings ?? {}
+  const author = typeof settings.author === "string" ? settings.author : ""
+  const authorBio = typeof settings.author_bio === "string" ? settings.author_bio : ""
+  const printProfile = typeof settings.print_profile === "string" ? settings.print_profile : ""
+  const showBarcode = !printProfile || printProfile === "kdp_paperback"
 
   useEffect(() => {
     if (!lightboxOpen) return
@@ -442,11 +600,22 @@ export function ExportWorkspace({
             cloth="#004f3e"
             foil="#f6f5ef"
             title={preview.title}
-            author="Criabooks"
+            author={author || "Criabooks"}
             series={preview.title}
             blurb={preview.blurb}
             runningHead={preview.title}
             coverImage={preview.coverImageUrl}
+            backCover={
+              <BackCoverFace
+                title={preview.title}
+                synopsis={preview.synopsis || preview.blurb}
+                author={author}
+                authorBio={authorBio}
+                language={publication.data?.language}
+                coverImageUrl={preview.coverImageUrl}
+                showBarcode={showBarcode}
+              />
+            }
             paperClass="bg-white text-[#221e19]"
             pages={preview.pages}
             autoOpen

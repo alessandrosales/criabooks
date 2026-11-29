@@ -271,6 +271,7 @@ def review_book_parts(
                     geo,
                     title=book.cover.title.strip() or book.title,
                     author=book.author,
+                    author_bio=book.settings.author_bio,
                     synopsis=book.story_synopsis,
                     language=book.language,
                     spine_text=spine_text,

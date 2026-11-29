@@ -380,6 +380,7 @@ def export_cover(
         paper=paper,
         title=book.cover.title.strip() or book.title,
         author=book.settings.author,
+        author_bio=book.settings.author_bio,
         synopsis=book.synopsis,
         rtl=False,
         pdfx=pdfx,

@@ -249,6 +249,7 @@ export function Book({
   blurb,
   runningHead,
   coverImage,
+  backCover,
   autoOpen = true,
   closeOnOutsideClick = true,
   paperClass,
@@ -272,6 +273,8 @@ export function Book({
   runningHead: string
   /** Optional full-bleed artwork for the outside of the front cover board. */
   coverImage?: string
+  /** Optional custom layout for the outside of the back cover board. */
+  backCover?: ReactNode
   /** Whether the front cover swings open automatically after mount. */
   autoOpen?: boolean
   /** Whether clicking outside the book or pressing Esc closes/shelves it. */
@@ -1112,16 +1115,34 @@ export function Book({
           </div>
           {/* Outside of the back cover, a board's thickness below the pages; face up once shut. */}
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-5 rounded-none px-14 text-center [backface-visibility:hidden]"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-5 overflow-hidden rounded-none text-center [backface-visibility:hidden]"
             style={{
               background: spineLight("270deg", cloth),
               color: foil,
               transform: `rotateY(180deg) translateZ(${THICKNESS}px)`,
             }}
           >
-            <p className="max-w-[28ch] font-serif text-xl leading-8 text-balance">{blurb}</p>
-            <span className="h-px w-16 bg-current opacity-60" />
-            <p className="font-mono text-[10px] tracking-[0.2em] uppercase opacity-80">{series}</p>
+            {backCover ? (
+              <>
+                <div className="h-full w-full text-left">{backCover}</div>
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(270deg, rgb(0 0 0/.32), rgb(255 255 255/.12) 3%, rgb(0 0 0/0) 8%)",
+                  }}
+                />
+              </>
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-5 px-14">
+                <p className="max-w-[28ch] font-serif text-xl leading-8 text-balance">{blurb}</p>
+                <span className="h-px w-16 bg-current opacity-60" />
+                <p className="font-mono text-[10px] tracking-[0.2em] uppercase opacity-80">
+                  {series}
+                </p>
+              </div>
+            )}
             <span
               ref={backOuterShade}
               className="absolute inset-0 rounded-none bg-black opacity-0"
