@@ -1,4 +1,4 @@
-import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
+import { Add01Icon, Delete02Icon, Download01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -36,7 +36,7 @@ import { QueryState } from "~/features/shell/QueryState"
 import { revisionUrl } from "~/lib/api/client"
 import type { PublicationSummary } from "~/lib/api/types"
 import { cn } from "~/lib/utils"
-import { useDeletePublication, usePublications } from "./queries"
+import { archiveUrl, useDeletePublication, usePublications } from "./queries"
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" })
 
@@ -233,6 +233,15 @@ function BookCard({ publication }: { publication: PublicationSummary }) {
             {t("library.open")}
             <Arrow />
           </Link>
+          <a
+            href={archiveUrl(publication.id)}
+            download
+            title={t("library.exportHint")}
+            className={buttonVariants({ variant: "ghost", size: "xs" })}
+          >
+            <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={1.9} aria-hidden />
+            {t("library.export")}
+          </a>
           <AlertDialog>
             <AlertDialogTrigger render={<Button variant="ghost" size="xs" />}>
               <HugeiconsIcon icon={Delete02Icon} size={14} strokeWidth={1.9} aria-hidden />

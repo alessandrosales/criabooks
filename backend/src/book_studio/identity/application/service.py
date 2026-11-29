@@ -8,6 +8,8 @@ from book_studio.identity.domain.model import (
     IdentityProfile,
     IdentityRepository,
     SheetStatus,
+    profile_from_document,
+    profile_to_document,
 )
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError, NotFoundError
@@ -25,11 +27,23 @@ class IdentityService:
     def get(self, ws: WorkspaceId, publication_id: str) -> IdentityProfile:
         return self._repo.get(ws, publication_id) or IdentityProfile(publication_id, ws)
 
-    def save(self, profile: IdentityProfile) -> IdentityProfile:
+    def save(self, profile: IdentityProfile, *, commit: bool = True) -> IdentityProfile:
+        """``commit=False`` leaves the write in the caller's transaction (book import)."""
         profile = replace(profile, updated_at=utcnow())
         self._repo.save(profile)
-        self._uow.commit()
+        if commit:
+            self._uow.commit()
         return profile
+
+    def document(self, ws: WorkspaceId, publication_id: str) -> dict[str, Any]:
+        """The profile as plain JSON, as a book archive carries it."""
+        return profile_to_document(self.get(ws, publication_id))
+
+    def restore(
+        self, ws: WorkspaceId, publication_id: str, document: dict[str, Any]
+    ) -> IdentityProfile:
+        """Writes a profile from its document inside the caller's transaction (no commit)."""
+        return self.save(profile_from_document(publication_id, ws, document), commit=False)
 
     def set_bible(
         self, ws: WorkspaceId, publication_id: str, bible: dict[str, Any] | None

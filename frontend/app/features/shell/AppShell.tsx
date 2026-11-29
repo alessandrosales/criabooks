@@ -40,6 +40,7 @@ import {
 } from "~/components/ui/sidebar"
 import { useJobs } from "~/features/jobs/queries"
 import { useKindMap } from "~/features/kinds/queries"
+import { ImportButton } from "~/features/library/ImportButton"
 import { usePublication } from "~/features/publication/queries"
 import { cn } from "~/lib/utils"
 import type { Crumb, RouteHandle } from "./crumbs"
@@ -117,6 +118,7 @@ export function AppShell() {
           <div className="min-w-0 flex-1">
             <AppBreadcrumb />
           </div>
+          <ImportButton />
           <Link
             to="/new"
             className={cn(buttonVariants({ variant: "default", size: "sm" }), "shrink-0")}

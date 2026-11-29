@@ -1,4 +1,10 @@
-from fastapi import APIRouter, Response
+import os
+import tempfile
+from typing import Annotated
+
+from fastapi import APIRouter, File, Response, UploadFile
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 from book_studio.publishing.api.schemas import (
     BlockOut,
@@ -17,7 +23,8 @@ from book_studio.publishing.api.schemas import (
     UpdateBlockIn,
     UpdatePublicationIn,
 )
-from book_studio.web.deps import PublicationsDep, WorkspaceDep
+from book_studio.shared.errors import InvalidInputError
+from book_studio.web.deps import PublicationsDep, RuntimeDep, WorkspaceDep
 from book_studio.web.errors import ERROR_RESPONSES
 
 router = APIRouter(tags=["publishing"], responses=ERROR_RESPONSES)
@@ -111,6 +118,58 @@ def set_stage(
     publication_id: str, body: StageIn, ws: WorkspaceDep, svc: PublicationsDep
 ) -> PublicationOut:
     return PublicationOut.of(svc.set_stage(ws, publication_id, body.stage))
+
+
+@router.get(
+    "/publications/{publication_id}/archive",
+    response_class=FileResponse,
+    responses={200: {"content": {"application/zip": {}}}},
+    operation_id="exportPublicationArchive",
+)
+def export_archive(publication_id: str, ws: WorkspaceDep, svc: PublicationsDep) -> FileResponse:
+    """The whole book as a ``.zip``: structure, settings, identity and every file revision."""
+    fd, path = tempfile.mkstemp(prefix="book-studio-archive-", suffix=".zip")
+    try:
+        with os.fdopen(fd, "wb") as out:
+            name = svc.export_archive(ws, publication_id, out)
+    except BaseException:
+        os.unlink(path)
+        raise
+    return FileResponse(
+        path,
+        media_type="application/zip",
+        filename=name,
+        background=BackgroundTask(os.unlink, path),
+    )
+
+
+@router.post(
+    "/publications/import",
+    response_model=PublicationTreeOut,
+    status_code=201,
+    operation_id="importPublicationArchive",
+)
+def import_archive(
+    file: Annotated[UploadFile, File()],
+    ws: WorkspaceDep,
+    svc: PublicationsDep,
+    runtime: RuntimeDep,
+) -> PublicationTreeOut:
+    """Creates a new publication from a book ``.zip`` exported by Book Studio."""
+    limit = runtime.settings.max_archive_bytes
+    if file.size is not None and file.size > limit:
+        raise InvalidInputError("O arquivo do livro passa do limite de tamanho")
+    with tempfile.TemporaryFile(prefix="book-studio-import-") as tmp:
+        copied = 0
+        while chunk := file.file.read(1024 * 1024):
+            copied += len(chunk)
+            if copied > limit:
+                raise InvalidInputError("O arquivo do livro passa do limite de tamanho")
+            tmp.write(chunk)
+        if copied == 0:
+            raise InvalidInputError("Arquivo vazio")
+        tmp.seek(0)
+        return PublicationTreeOut.of_tree(svc.import_archive(ws, tmp))
 
 
 @router.delete("/publications/{publication_id}", status_code=204, operation_id="deletePublication")

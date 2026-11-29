@@ -68,6 +68,69 @@ class IdentityProfile:
         return replace(self, characters=tuple(c for c in self.characters if c.id != character_id))
 
 
+def character_to_document(c: Character) -> dict[str, Any]:
+    return {
+        "id": c.id,
+        "name": c.name,
+        "description": c.description,
+        "approved": c.approved,
+        "design": c.design,
+        "design_source": c.design_source,
+        "sheet_status": c.sheet_status.value,
+        "sheet_source": c.sheet_source,
+        "sheet_revision_id": c.sheet_revision_id,
+        "upload_revision_id": c.upload_revision_id,
+        "error": c.error,
+        "updated_at": c.updated_at.isoformat() if c.updated_at else None,
+    }
+
+
+def character_from_document(d: dict[str, Any]) -> Character:
+    return Character(
+        id=d["id"],
+        name=d.get("name", ""),
+        description=d.get("description", ""),
+        approved=bool(d.get("approved", False)),
+        design=d.get("design"),
+        design_source=d.get("design_source", ""),
+        sheet_status=SheetStatus(d.get("sheet_status", "empty")),
+        sheet_source=d.get("sheet_source", ""),
+        sheet_revision_id=d.get("sheet_revision_id"),
+        upload_revision_id=d.get("upload_revision_id"),
+        error=d.get("error"),
+        updated_at=datetime.fromisoformat(d["updated_at"]) if d.get("updated_at") else None,
+    )
+
+
+def profile_to_document(profile: IdentityProfile) -> dict[str, Any]:
+    """The profile as plain JSON (what the repository stores and a book archive carries)."""
+    return {
+        "bible": profile.bible,
+        "story": profile.story,
+        "characters": [character_to_document(c) for c in profile.characters],
+        "anchor_revision_id": profile.anchor_revision_id,
+        "font_reference_revision_id": profile.font_reference_revision_id,
+    }
+
+
+def profile_from_document(
+    publication_id: str,
+    workspace_id: WorkspaceId,
+    d: dict[str, Any],
+    updated_at: datetime | None = None,
+) -> IdentityProfile:
+    return IdentityProfile(
+        publication_id=publication_id,
+        workspace_id=workspace_id,
+        bible=d.get("bible"),
+        story=dict(d.get("story") or {}),
+        characters=tuple(character_from_document(c) for c in d.get("characters", [])),
+        anchor_revision_id=d.get("anchor_revision_id"),
+        font_reference_revision_id=d.get("font_reference_revision_id"),
+        updated_at=updated_at,
+    )
+
+
 class IdentityRepository(Protocol):
     def get(self, workspace_id: WorkspaceId, publication_id: str) -> IdentityProfile | None: ...
 

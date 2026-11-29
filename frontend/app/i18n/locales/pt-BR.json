@@ -54,6 +54,13 @@
     "deleteTitle": "Excluir \"{{title}}\"?",
     "deleteBody": "Isso apaga as páginas, a capa e os arquivos gerados. Essa ação não pode ser desfeita.",
     "deleted": "Publicação excluída",
+    "export": "Exportar",
+    "exportHint": "Baixa o livro inteiro em .zip (páginas, configurações, elenco e todos os arquivos) para guardar ou importar em outro Book Studio",
+    "import": "Importar livro",
+    "importingShort": "Importando…",
+    "importHint": "Recria na biblioteca um livro exportado em .zip pelo Book Studio",
+    "importing": "Importando {{name}}…",
+    "imported": "\"{{title}}\" importado para a biblioteca",
     "recent": {
       "continue": "Continuar",
       "continueBody_one": "{{count}} página pronta até agora.",

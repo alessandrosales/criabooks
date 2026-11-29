@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { api, unwrap } from "~/lib/api/client"
+import { API_BASE_URL, api, postForm, unwrap } from "~/lib/api/client"
+import type { PublicationTree } from "~/lib/api/types"
 
 export const publicationKeys = {
   all: ["publications"] as const,
@@ -52,6 +53,26 @@ export function useDeletePublication() {
       ),
     onSuccess: (_data, id) => {
       qc.removeQueries({ queryKey: publicationKeys.detail(id) })
+      void qc.invalidateQueries({ queryKey: publicationKeys.all, exact: true })
+    },
+  })
+}
+
+/** Download link of the whole book as a `.zip` (structure, settings, identity and files). */
+export function archiveUrl(publicationId: string): string {
+  return `${API_BASE_URL}/api/publications/${encodeURIComponent(publicationId)}/archive`
+}
+
+export function useImportPublication() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData()
+      form.append("file", file)
+      return postForm<PublicationTree>("/api/publications/import", form)
+    },
+    onSuccess: (tree) => {
+      qc.setQueryData(publicationKeys.detail(tree.id), tree)
       void qc.invalidateQueries({ queryKey: publicationKeys.all, exact: true })
     },
   })

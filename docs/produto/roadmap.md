@@ -43,7 +43,8 @@ Complementos da v1 ainda não portados:
 - [ ] Detecção de fonte por imagem de referência (módulo portado, falta API e tela)
 - [x] Sugestões no briefing (premissas e campos por LLM)
 - [ ] Inserção de página contextual por LLM
-- [ ] Backup em zip (export/import do workspace)
+- [x] Exportar e importar um exemplar (`.zip` por livro, com estrutura, configurações, identidade e todas as revisões; importação atômica e com IDs novos)
+- [ ] Backup do workspace inteiro (todos os livros num arquivo só)
 
 ## Fase 3: Puzzles ✅
 - [x] `word_search`: gerador por seed, direções por dificuldade, normalização de acentos, listas temáticas por LLM validadas contra dicionário, gabarito automático

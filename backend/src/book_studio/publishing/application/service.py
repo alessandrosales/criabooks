@@ -2,12 +2,13 @@
 
 from collections import defaultdict
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import IO, Any
 
 from book_studio.assets.application.service import AssetService
 from book_studio.generation.application.service import JobService
 from book_studio.identity.application.service import IdentityService
 from book_studio.kinds.application.registry import KindRegistry
+from book_studio.publishing.application.archive import PublicationArchiver, archive_filename
 from book_studio.publishing.domain.model import (
     Block,
     Page,
@@ -66,6 +67,7 @@ class PublicationService:
         self._assets = assets
         self._jobs = jobs
         self._identity = identity
+        self._archiver = PublicationArchiver(repo, uow, kinds, assets, identity)
 
     # queries ----------------------------------------------------------------
     def summaries(self, ws: WorkspaceId) -> list[PublicationSummary]:
@@ -211,6 +213,17 @@ class PublicationService:
             elif stage != "briefing" and status is PublicationStatus.DRAFT:
                 status = PublicationStatus.IN_PROGRESS
         return self._save(replace(pub, current_stage=stage, status=status, updated_at=utcnow()))
+
+    # archive (export / import one book) -------------------------------------
+    def export_archive(self, ws: WorkspaceId, publication_id: str, out: IO[bytes]) -> str:
+        """Writes the book's ``.zip`` to ``out`` and returns a file name for it."""
+        tree = self.tree(ws, publication_id)
+        self._archiver.export(ws, tree, out)
+        return archive_filename(tree.publication.title)
+
+    def import_archive(self, ws: WorkspaceId, src: IO[bytes]) -> PublicationTree:
+        """Creates a new publication from a book ``.zip`` (all or nothing)."""
+        return self.tree(ws, self._archiver.import_(ws, src))
 
     def delete(self, ws: WorkspaceId, publication_id: str) -> None:
         pub = self.get(ws, publication_id)

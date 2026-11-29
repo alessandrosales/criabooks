@@ -2,6 +2,7 @@
 
 import hashlib
 from dataclasses import dataclass
+from datetime import datetime
 
 from book_studio.assets.domain.model import Asset, AssetRevision, MediaType, blob_key_for
 from book_studio.assets.domain.ports import AssetRepository, BlobStorage
@@ -68,6 +69,7 @@ class AssetService:
         media_type: MediaType,
         name: str,
         publication_id: str | None = None,
+        created_at: datetime | None = None,
     ) -> Asset:
         asset = Asset(
             id=new_id(),
@@ -75,7 +77,7 @@ class AssetService:
             publication_id=publication_id,
             media_type=media_type,
             name=name[:255] or "asset",
-            created_at=utcnow(),
+            created_at=created_at or utcnow(),
         )
         self._repo.add(asset)
         return asset
@@ -87,7 +89,9 @@ class AssetService:
         data: bytes,
         content_type: str,
         provenance: Provenance,
+        created_at: datetime | None = None,
     ) -> AssetRevision:
+        """New revision; ``created_at`` keeps the original date when a book is imported."""
         asset = self.get_asset(workspace_id, asset_id)
         number = self._repo.next_revision_number(asset.id)
         key = blob_key_for(asset.workspace_id, asset.publication_id, asset.id, number)
@@ -101,7 +105,7 @@ class AssetService:
             byte_size=len(data),
             sha256=hashlib.sha256(data).hexdigest(),
             provenance=provenance,
-            created_at=utcnow(),
+            created_at=created_at or utcnow(),
         )
         self._repo.add_revision(revision)
         return revision
@@ -170,6 +174,15 @@ class AssetService:
             if revisions:
                 out.append((asset, revisions[-1]))
         return sorted(out, key=lambda pair: pair[1].created_at, reverse=True)
+
+    def for_publication(
+        self, workspace_id: WorkspaceId, publication_id: str
+    ) -> list[tuple[Asset, list[AssetRevision]]]:
+        """Every asset of the publication with all its revisions, oldest first."""
+        return [
+            (asset, self._repo.list_revisions(asset.id))
+            for asset in self._repo.list_for_publication(workspace_id, publication_id)
+        ]
 
     def delete_for_publication(self, workspace_id: WorkspaceId, publication_id: str) -> list[str]:
         """Deletes the rows inside the caller's transaction and returns the blob keys.

@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     # Apply pending migrations when the API or the worker starts (local mode).
     auto_migrate: bool = True
     max_upload_bytes: int = 25 * 1024 * 1024
+    # A whole book exported as .zip, with every image revision and exported PDF.
+    max_archive_bytes: int = 2 * 1024 * 1024 * 1024
     sse_poll_seconds: float = 0.3
     # Personal-only provider that reuses a ChatGPT plan login (ADR-0016).
     enable_codex_provider: bool = True
