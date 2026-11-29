@@ -330,8 +330,8 @@ def render_cover(store: ProseStore, book: ProseBook) -> None:
             custom_prompt=cover.prompt,
             style_prompt=str(book.settings_raw.get("style_prompt", "")),
             language=book.language,
-            provider_name=str(book.settings_raw.get("provider", "")),
-            model=str(book.settings_raw.get("model", "")).strip() or None,
+            provider_name=book.ai.provider,
+            model=book.ai.model,
             trim_in=trim_in,
         )
         asset = store.asset_of(cover.revision_id) if cover.revision_id else None

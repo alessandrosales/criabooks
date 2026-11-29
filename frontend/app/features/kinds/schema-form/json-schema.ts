@@ -25,6 +25,8 @@ export type JsonSchema = {
   "x-enum-labels"?: Record<string, string>
   "x-depends-on"?: string
   "x-options-by"?: Record<string, { value: string; label: string }[]>
+  /** Text the AI can write (book texts in the settings). */
+  "x-ui-suggest"?: boolean
 }
 
 export type FieldKind = "text" | "textarea" | "integer" | "number" | "boolean" | "enum" | "list"
@@ -42,6 +44,7 @@ export type FieldSpec = {
   options?: { value: string; label: string }[]
   dependsOn?: string
   optionsBy?: Record<string, { value: string; label: string }[]>
+  suggest?: boolean
 }
 
 /** Raw editor state: numbers and lists are kept as text until submit. */
@@ -119,6 +122,7 @@ export function parseSchema(root: JsonSchema): FieldSpec[] {
       })),
       dependsOn,
       optionsBy,
+      suggest: Boolean(raw["x-ui-suggest"] ?? schema["x-ui-suggest"]),
     })
   }
   return fields

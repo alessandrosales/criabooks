@@ -104,8 +104,6 @@ def _settings(state: dict[str, Any]) -> dict[str, Any]:
         "caption_font_size": state.get("caption_font_size"),
         "cover_include": state.get("cover_include"),
         "cover_color": state.get("cover_color"),
-        "provider": state.get("provider"),
-        "model": (state.get("model") or "")[:80],
         "style_prompt": (state.get("context_prompt") or "")[:4000],
         "negative_prompt": (state.get("negative_prompt") or "")[:2000],
     }

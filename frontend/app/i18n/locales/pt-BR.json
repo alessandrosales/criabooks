@@ -144,7 +144,7 @@
       "pending": "Pendente",
       "optional": "Opcional",
       "ready": "Pronto",
-      "settingsBody": "Formato, papel, legendas, capa e provedor de IA. Os padrões já funcionam para começar.",
+      "settingsBody": "Formato, papel, legendas, capa e os textos das páginas de abertura e fechamento. Os padrões já funcionam para começar.",
       "settingsAction": "Ajustar",
       "nextTitle": "Seguir para {{stage}}",
       "nextBody": "Com o briefing pronto, você já pode gerar a próxima etapa.",
@@ -160,7 +160,10 @@
     "suggestAll": "Sugerir tudo com IA",
     "suggesting": "Gerando…",
     "suggested": "Sugestão aplicada",
-    "suggestHint": "Use a IA para sugerir um campo específico ou preencher o briefing inteiro."
+    "suggestHint": "Use a IA para sugerir um campo específico ou preencher o briefing inteiro.",
+    "translation": "Tradução em português",
+    "translating": "Traduzindo…",
+    "translationEmpty": "Escreva ou sugira um texto para ver a tradução."
   },
   "jobs": {
     "title": "Atividade",
@@ -1376,6 +1379,17 @@
     "loading": "Carregando",
     "queued": "Na fila…",
     "paused": "Pausado",
-    "writing": "Criando…"
+    "writing": "Criando…",
+    "title": "IA dos livros",
+    "description": "Provedor e modelo usados para gerar textos e imagens em todos os livros. Vale para o estúdio inteiro, não para um livro só.",
+    "provider": "Provedor",
+    "model": "Modelo",
+    "auto": "Automático",
+    "autoShort": "Escolha automática",
+    "autoHint": "Usa a assinatura do ChatGPT se estiver conectada; senão, a primeira chave de API configurada.",
+    "modelHint": "Padrão = o modelo recomendado do provedor.",
+    "defaultModel": "Modelo padrão",
+    "notReady": "Conecte uma conta",
+    "saved": "IA dos livros atualizada"
   }
 }

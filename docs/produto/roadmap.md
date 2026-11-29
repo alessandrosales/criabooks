@@ -31,6 +31,7 @@ Núcleo:
 - [x] Plugin `coloring_book`: presets, padrões editoriais, briefing/bíblia, roteiro, prompts, layout e tipografia portados da v1
 - [x] `studio/coloring` ([ADR-0028](../arquitetura/adr/0028-studio-orquestracao.md)): pipeline, 10 jobs no worker, relatórios de leitura e traço, preflight
 - [x] Frontend: etapas Identidade, Roteiro, Páginas, Capa, Revisão e Exportação; piloto automático; Configurações com ChatGPT
+- [x] Provedor e modelo de IA globais (por workspace), no rodapé da sidebar com a conexão da assinatura ChatGPT; saíram das configurações de cada livro
 - [x] Importador `book-studio-import-v1`
 - [ ] Commit da fase 2
 

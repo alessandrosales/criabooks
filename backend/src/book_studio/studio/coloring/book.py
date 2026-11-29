@@ -49,6 +49,7 @@ from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
+from book_studio.studio.ai import AiChoice, ai_choice
 
 ART_BLOCK = "art"
 COVER_BLOCK = "cover_art"
@@ -206,6 +207,7 @@ class Book:
     characters: list[BookCharacter]
     cover: CoverState
     body_section_id: str
+    ai: AiChoice = field(default_factory=AiChoice)
 
     # -- v1 SessionState vocabulary ------------------------------------------------
     @property
@@ -375,6 +377,7 @@ class BookStore:
             cover_section = self._section(sv, tree, SectionRole.COVER, "Capa")
             tree = sv.publications.tree(self.ws, self.publication_id)
             identity = sv.identity.get(self.ws, self.publication_id)
+            ai = ai_choice(self.runtime, sv.session)
         pub = tree.publication
         pages: list[PageState] = []
         cover: CoverState | None = None
@@ -404,6 +407,7 @@ class BookStore:
             characters=[BookCharacter.of(c) for c in identity.characters],
             cover=cover,
             body_section_id=body,
+            ai=ai,
         )
 
     def _section(self, sv: Services, tree: PublicationTree, role: SectionRole, title: str) -> str:

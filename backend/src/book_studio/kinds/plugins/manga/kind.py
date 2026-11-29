@@ -14,7 +14,6 @@ from book_studio.kinds.domain.kind import (
     ValidationIssue,
 )
 from book_studio.kinds.domain.matter_settings import BookMatterSettings
-from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
 
 
 class MangaDemographic(StrEnum):
@@ -28,13 +27,6 @@ class MangaDemographic(StrEnum):
 class MangaTrim(StrEnum):
     B6 = "b6"
     A5 = "a5"
-
-
-class ComicProvider(StrEnum):
-    AUTO = ""
-    CODEX = "codex"
-    OPENAI = "openai"
-    GEMINI = "gemini"
 
 
 class MangaBriefing(BaseModel):
@@ -78,25 +70,6 @@ class _MangaSettingsBase(BaseModel):
         json_schema_extra={"x-enum-labels": {"b6": "B6 (128x182 mm)", "a5": "A5 (148x210 mm)"}},
     )
     screentone: bool = Field(default=True, title="Aplicar retícula P&B")
-    provider: ComicProvider = Field(
-        default=ComicProvider.AUTO,
-        title="Provedor de IA",
-        json_schema_extra={
-            "x-enum-labels": {
-                "": "Automático",
-                "codex": "ChatGPT (assinatura)",
-                "openai": "OpenAI (API)",
-                "gemini": "Gemini (API)",
-            }
-        },
-    )
-    model: str = Field(
-        default="",
-        max_length=80,
-        title="Modelo",
-        description="Vazio = padrão do provedor.",
-        json_schema_extra=dict(PROVIDER_MODEL_EXTRA),
-    )
     style_prompt: str = Field(
         default="",
         max_length=2000,

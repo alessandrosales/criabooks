@@ -93,13 +93,6 @@ class FontFamily(StrEnum):
     MONO = "mono"
 
 
-class Provider(StrEnum):
-    AUTO = ""
-    CODEX = "codex"
-    OPENAI = "openai"
-    GEMINI = "gemini"
-
-
 def _labels(mapping: dict[str, str]) -> JsonDict:
     return {"x-enum-labels": dict(mapping)}
 
@@ -217,67 +210,6 @@ class _ColoringBookSettingsBase(BaseModel):
     )
     cover_include: bool = Field(default=True, title="Incluir capa")
     cover_color: bool = Field(default=True, title="Capa colorida")
-    provider: Provider = Field(
-        default=Provider.AUTO,
-        title="Provedor de IA",
-        json_schema_extra=_labels(
-            {
-                "": "Automático",
-                "codex": "ChatGPT (assinatura)",
-                "openai": "OpenAI (API)",
-                "gemini": "Gemini (API)",
-            }
-        ),
-    )
-    model: str = Field(
-        default="",
-        max_length=80,
-        title="Modelo",
-        description="Vazio = padrão do provedor.",
-        json_schema_extra={
-            "x-depends-on": "provider",
-            "x-options-by": {
-                "": [
-                    {"value": "", "label": "Padrão do provedor"},
-                    {"value": "gpt-5.4-mini", "label": "gpt-5.4-mini (ChatGPT)"},
-                    {"value": "gpt-5.4", "label": "gpt-5.4 (ChatGPT)"},
-                    {"value": "gpt-image-1", "label": "gpt-image-1 (OpenAI)"},
-                    {
-                        "value": "imagen-3.0-generate-002",
-                        "label": "imagen-3.0-generate-002 (Gemini)",
-                    },
-                ],
-                "codex": [
-                    {"value": "", "label": "Padrão (gpt-5.4-mini)"},
-                    {"value": "gpt-5.4-mini", "label": "gpt-5.4-mini"},
-                    {"value": "gpt-5.4", "label": "gpt-5.4"},
-                    {"value": "gpt-5.5", "label": "gpt-5.5"},
-                    {"value": "gpt-5.6-luna", "label": "gpt-5.6-luna"},
-                    {"value": "gpt-5.6-terra", "label": "gpt-5.6-terra"},
-                    {"value": "gpt-5.6-sol", "label": "gpt-5.6-sol"},
-                    {"value": "gpt-6-luna", "label": "gpt-6-luna"},
-                    {"value": "gpt-6-sol", "label": "gpt-6-sol"},
-                    {"value": "gpt-6.1-terra", "label": "gpt-6.1-terra"},
-                    {"value": "gpt-6.1-sol", "label": "gpt-6.1-sol"},
-                    {"value": "gpt-6.2-astra", "label": "gpt-6.2-astra"},
-                    {"value": "gpt-6.2-sol", "label": "gpt-6.2-sol"},
-                ],
-                "openai": [
-                    {"value": "", "label": "Padrão (gpt-image-1)"},
-                    {"value": "gpt-image-1", "label": "gpt-image-1"},
-                    {"value": "dall-e-3", "label": "dall-e-3"},
-                ],
-                "gemini": [
-                    {"value": "", "label": "Padrão (imagen-3.0-generate-002)"},
-                    {"value": "imagen-3.0-generate-002", "label": "imagen-3.0-generate-002"},
-                    {
-                        "value": "imagen-3.0-fast-generate-001",
-                        "label": "imagen-3.0-fast-generate-001",
-                    },
-                ],
-            },
-        },
-    )
     style_prompt: str = Field(
         default="",
         max_length=4000,

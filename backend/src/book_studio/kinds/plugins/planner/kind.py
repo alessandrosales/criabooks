@@ -14,8 +14,6 @@ from book_studio.kinds.domain.kind import (
     ValidationIssue,
 )
 from book_studio.kinds.domain.matter_settings import BookMatterSettings
-from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
-from book_studio.kinds.plugins.manga.kind import ComicProvider
 
 
 class PlannerTemplate(StrEnum):
@@ -67,25 +65,6 @@ class _PlannerSettingsBase(BaseModel):
     )
     seed: int | None = Field(default=None, title="Seed", description="Vazio = aleatória.")
     answer_key: bool = Field(default=False, title="Incluir gabarito")
-    provider: ComicProvider = Field(
-        default=ComicProvider.AUTO,
-        title="Provedor de imagem",
-        json_schema_extra={
-            "x-enum-labels": {
-                "": "Automático",
-                "codex": "ChatGPT (assinatura)",
-                "openai": "OpenAI (API)",
-                "gemini": "Gemini (API)",
-            }
-        },
-    )
-    model: str = Field(
-        default="",
-        max_length=80,
-        title="Modelo",
-        description="Vazio = padrão do provedor.",
-        json_schema_extra=dict(PROVIDER_MODEL_EXTRA),
-    )
     style_prompt: str = Field(
         default="",
         max_length=2000,

@@ -616,6 +616,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Ai Settings
+         * @description Provider and model used by every book, with what each provider offers.
+         */
+        get: operations["getAiSettings"];
+        /** Set Ai Settings */
+        put: operations["setAiSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publications/{publication_id}/briefing/suggest": {
         parameters: {
             query?: never;
@@ -644,6 +665,46 @@ export interface paths {
         put?: never;
         /** Suggest Publication Title */
         post: operations["suggest_publication_title"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publications/{publication_id}/settings/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Settings
+         * @description Writes the book texts in the book's language, each with a pt-BR translation.
+         */
+        post: operations["suggest_settings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publications/{publication_id}/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate Texts
+         * @description Brazilian Portuguese translation of texts written in the book's language.
+         */
+        post: operations["translate_book_texts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1630,6 +1691,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AiProviderOut */
+        AiProviderOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Ready */
+            ready: boolean;
+            /** Detail */
+            detail: string;
+            /** Models */
+            models: components["schemas"]["ModelOption"][];
+        };
+        /** AiSettingsIn */
+        AiSettingsIn: {
+            /**
+             * Provider
+             * @default
+             * @enum {string}
+             */
+            provider: "" | "codex" | "openai" | "gemini";
+            /**
+             * Model
+             * @default
+             */
+            model: string;
+        };
+        /** AiSettingsOut */
+        AiSettingsOut: {
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string;
+            /** Providers */
+            providers: components["schemas"]["AiProviderOut"][];
+        };
         /** AnchorPresetOut */
         AnchorPresetOut: {
             /** Key */
@@ -2512,6 +2609,13 @@ export interface components {
             /** Warnings */
             warnings?: string[];
         };
+        /** ModelOption */
+        ModelOption: {
+            /** Value */
+            value: string;
+            /** Label */
+            label: string;
+        };
         /** NewPageIn */
         NewPageIn: {
             /**
@@ -3122,6 +3226,32 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SuggestSettingsIn */
+        SuggestSettingsIn: {
+            /**
+             * Field
+             * @description One field, or null for all of them.
+             */
+            field?: string | null;
+            /** Current */
+            current?: {
+                [key: string]: unknown;
+            };
+        };
+        /** SuggestSettingsOut */
+        SuggestSettingsOut: {
+            /** Suggestions */
+            suggestions: {
+                [key: string]: string;
+            };
+            /**
+             * Translations
+             * @description Brazilian Portuguese translation of each suggestion.
+             */
+            translations?: {
+                [key: string]: string;
+            };
+        };
         /** SuggestTitleIn */
         SuggestTitleIn: {
             /**
@@ -3146,6 +3276,23 @@ export interface components {
         SuggestTitleOut: {
             /** Title */
             title: string;
+        };
+        /** TranslateIn */
+        TranslateIn: {
+            /**
+             * Texts
+             * @description Field name → text in the book's language.
+             */
+            texts: {
+                [key: string]: string;
+            };
+        };
+        /** TranslateOut */
+        TranslateOut: {
+            /** Translations */
+            translations: {
+                [key: string]: string;
+            };
         };
         /** UpdateBlockIn */
         UpdateBlockIn: {
@@ -5177,6 +5324,104 @@ export interface operations {
             };
         };
     };
+    getAiSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    setAiSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingsOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     suggest_briefing: {
         parameters: {
             query?: never;
@@ -5250,6 +5495,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestTitleOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    suggest_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestSettingsOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    translate_book_texts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publication_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranslateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranslateOut"];
                 };
             };
             /** @description Not Found */

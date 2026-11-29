@@ -31,13 +31,18 @@ class BookMatterSettings(BaseModel):
             "as primeiras páginas."
         ),
     )
-    welcome_title: str = Field(default="", max_length=120, title="Título das boas-vindas")
+    welcome_title: str = Field(
+        default="",
+        max_length=120,
+        title="Título das boas-vindas",
+        json_schema_extra={"x-ui-suggest": True},
+    )
     welcome_text: str = Field(
         default="",
         max_length=1500,
         title="Texto das boas-vindas",
         description="No livro de colorir a IA escreve ao finalizar o livro. Vazio = sem a página.",
-        json_schema_extra={"x-ui-widget": "textarea"},
+        json_schema_extra={"x-ui-widget": "textarea", "x-ui-suggest": True},
     )
     include_thanks_page: bool = Field(
         default=True,
@@ -45,7 +50,11 @@ class BookMatterSettings(BaseModel):
         description="Fecha o livro com um obrigado e o pedido de avaliação sincera na Amazon.",
     )
     thanks_title: str = Field(
-        default="", max_length=120, title="Título do agradecimento", description="Vazio = padrão."
+        default="",
+        max_length=120,
+        title="Título do agradecimento",
+        description="Vazio = padrão.",
+        json_schema_extra={"x-ui-suggest": True},
     )
     thanks_text: str = Field(
         default="",
@@ -55,7 +64,7 @@ class BookMatterSettings(BaseModel):
             "No livro de colorir a IA escreve ao finalizar. "
             "Vazio = texto padrão no idioma do livro."
         ),
-        json_schema_extra={"x-ui-widget": "textarea"},
+        json_schema_extra={"x-ui-widget": "textarea", "x-ui-suggest": True},
     )
     review_url: str = Field(
         default="",
@@ -76,5 +85,5 @@ class BookMatterSettings(BaseModel):
         default="",
         max_length=1200,
         title="Sobre o autor (opcional)",
-        json_schema_extra={"x-ui-widget": "textarea"},
+        json_schema_extra={"x-ui-widget": "textarea", "x-ui-suggest": True},
     )

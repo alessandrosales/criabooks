@@ -13,7 +13,13 @@ import type { JsonSchema } from "~/features/kinds/schema-form/json-schema"
 import { SchemaForm } from "~/features/kinds/schema-form/SchemaForm"
 import { QueryState } from "~/features/shell/QueryState"
 import { KIND_STEP, type PublicationContext } from "../PublicationLayout"
-import { useSetBriefing, useSetSettings, useSuggestBriefing } from "../queries"
+import {
+  useSetBriefing,
+  useSetSettings,
+  useSuggestBriefing,
+  useSuggestSettings,
+  useTranslateTexts,
+} from "../queries"
 
 type BriefingView = "hub" | "briefing" | "settings"
 
@@ -24,6 +30,8 @@ export function BriefingStage() {
   const setBriefing = useSetBriefing(publication.id)
   const suggestBriefing = useSuggestBriefing(publication.id)
   const setSettings = useSetSettings(publication.id)
+  const suggestSettings = useSuggestSettings(publication.id)
+  const translateTexts = useTranslateTexts(publication.id)
   const [view, setView] = useState<BriefingView>("hub")
 
   const saved = publication.briefing !== null
@@ -51,9 +59,7 @@ export function BriefingStage() {
                   idPrefix="briefing"
                   schema={schemas.data.briefing as JsonSchema}
                   value={publication.briefing}
-                  onSuggest={(field, current) =>
-                    suggestBriefing.mutateAsync({ field, current }).then((res) => res.suggestions)
-                  }
+                  onSuggest={(field, current) => suggestBriefing.mutateAsync({ field, current })}
                   onSubmit={(data) =>
                     setBriefing.mutateAsync(data).then(() => {
                       toast.success(t("briefing.saved"))
@@ -89,6 +95,13 @@ export function BriefingStage() {
                   idPrefix="settings"
                   schema={schemas.data.settings as JsonSchema}
                   value={publication.settings}
+                  suggestMarkedOnly
+                  onSuggest={(field, current) => suggestSettings.mutateAsync({ field, current })}
+                  onTranslate={
+                    publication.language.toLowerCase().startsWith("pt")
+                      ? undefined
+                      : (texts) => translateTexts.mutateAsync(texts)
+                  }
                   onSubmit={(data) =>
                     setSettings.mutateAsync(data).then(() => {
                       toast.success(t("briefing.settingsSaved"))

@@ -31,6 +31,7 @@ from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
+from book_studio.studio.ai import AiChoice, ai_choice
 from book_studio.studio.guide import GuideBible, read_bible
 from book_studio.studio.print_export import (
     CoverState,
@@ -148,6 +149,7 @@ class PuzzleBook:
     pages: list[PuzzlePageState]
     identity: IdentityProfile
     cover: CoverState
+    ai: AiChoice = field(default_factory=AiChoice)
 
     @property
     def bible(self) -> GuideBible | None:
@@ -249,12 +251,12 @@ class PuzzleBook:
 
     @property
     def provider(self) -> str:
-        return str(self.settings_raw.get("provider", ""))
+        """The workspace's AI provider (empty = automatic); never a per-book setting."""
+        return self.ai.provider
 
     @property
     def model(self) -> str | None:
-        raw = str(self.settings_raw.get("model", "")).strip()
-        return raw or None
+        return self.ai.model
 
     @property
     def style_prompt(self) -> str:
@@ -355,6 +357,7 @@ class PuzzleStore:
                 body_sections = [st for st in tree.sections if st.section.role is SectionRole.BODY]
 
             identity = sv.identity.get(self.ws, self.publication_id)
+            ai = ai_choice(self.runtime, sv.session)
             cover = ensure_cover_state(sv.publications, self.ws, self.publication_id, tree)
 
         sections: list[PuzzleSectionState] = []
@@ -390,6 +393,7 @@ class PuzzleStore:
             pages=pages,
             identity=identity,
             cover=cover,
+            ai=ai,
         )
 
     def save_cover(self, cover: CoverState) -> None:

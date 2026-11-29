@@ -65,7 +65,8 @@ def extract_json_object(raw: str) -> dict[str, Any]:
         if start != -1 and end > start:
             text = text[start : end + 1]
     try:
-        parsed = json.loads(text)
+        # Models often put raw line breaks inside multi-paragraph strings: accept them.
+        parsed = json.loads(text, strict=False)
     except json.JSONDecodeError as exc:
         raise LLMError("A resposta do modelo não veio em JSON válido. Tente de novo.") from exc
     if not isinstance(parsed, dict):

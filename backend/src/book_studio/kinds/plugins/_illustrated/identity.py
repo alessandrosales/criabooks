@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from pydantic.config import JsonDict
 
 ReadingDirection = Literal["ltr", "rtl", "vertical"]
 DetailLevel = Literal["low", "medium", "high"]
@@ -91,45 +90,6 @@ def detail_level_prompt(kind: str, detail_level: DetailLevel) -> str:
     if kind in {"webtoon", "manhwa"}:
         return webtoon_by_level[detail_level]
     return generic_by_level[detail_level]
-
-
-PROVIDER_MODEL_EXTRA: JsonDict = {
-    "x-depends-on": "provider",
-    "x-options-by": {
-        "": [
-            {"value": "", "label": "Padrão do provedor"},
-            {"value": "gpt-5.4-mini", "label": "gpt-5.4-mini (ChatGPT)"},
-            {"value": "gpt-5.4", "label": "gpt-5.4 (ChatGPT)"},
-            {"value": "gpt-image-1", "label": "gpt-image-1 (OpenAI)"},
-            {"value": "imagen-3.0-generate-002", "label": "imagen-3.0-generate-002 (Gemini)"},
-        ],
-        "codex": [
-            {"value": "", "label": "Padrão (gpt-5.4-mini)"},
-            {"value": "gpt-5.4-mini", "label": "gpt-5.4-mini"},
-            {"value": "gpt-5.4", "label": "gpt-5.4"},
-            {"value": "gpt-5.5", "label": "gpt-5.5"},
-            {"value": "gpt-5.6-luna", "label": "gpt-5.6-luna"},
-            {"value": "gpt-5.6-terra", "label": "gpt-5.6-terra"},
-            {"value": "gpt-5.6-sol", "label": "gpt-5.6-sol"},
-            {"value": "gpt-6-luna", "label": "gpt-6-luna"},
-            {"value": "gpt-6-sol", "label": "gpt-6-sol"},
-            {"value": "gpt-6.1-terra", "label": "gpt-6.1-terra"},
-            {"value": "gpt-6.1-sol", "label": "gpt-6.1-sol"},
-            {"value": "gpt-6.2-astra", "label": "gpt-6.2-astra"},
-            {"value": "gpt-6.2-sol", "label": "gpt-6.2-sol"},
-        ],
-        "openai": [
-            {"value": "", "label": "Padrão (gpt-image-1)"},
-            {"value": "gpt-image-1", "label": "gpt-image-1"},
-            {"value": "dall-e-3", "label": "dall-e-3"},
-        ],
-        "gemini": [
-            {"value": "", "label": "Padrão (imagen-3.0-generate-002)"},
-            {"value": "imagen-3.0-generate-002", "label": "imagen-3.0-generate-002"},
-            {"value": "imagen-3.0-fast-generate-001", "label": "imagen-3.0-fast-generate-001"},
-        ],
-    },
-}
 
 
 class IllustratedCharacterSpec(BaseModel):

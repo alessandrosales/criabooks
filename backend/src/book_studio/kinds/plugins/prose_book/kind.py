@@ -74,7 +74,12 @@ class ProseBookBriefing(BaseModel):
 
 
 class _ProseBookSettingsBase(BaseModel):
-    dedication: str = Field(default="", max_length=300, title="Dedicatória (opcional)")
+    dedication: str = Field(
+        default="",
+        max_length=300,
+        title="Dedicatória (opcional)",
+        json_schema_extra={"x-ui-suggest": True},
+    )
     trim: BookTrim = Field(
         default=BookTrim.SIX_NINE,
         title="Formato impresso",

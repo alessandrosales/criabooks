@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -24,6 +24,7 @@ from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
+from book_studio.studio.ai import AiChoice, ai_choice
 from book_studio.studio.guide import GuideBible, read_bible
 from book_studio.studio.print_export import (
     CoverState,
@@ -116,6 +117,7 @@ class ProseBook:
     body_section_id: str
     identity: IdentityProfile
     cover: CoverState
+    ai: AiChoice = field(default_factory=AiChoice)
 
     @property
     def bible(self) -> GuideBible | None:
@@ -188,6 +190,7 @@ class ProseStore:
             ).id
             tree = sv.publications.tree(self.ws, self.publication_id)
             identity = sv.identity.get(self.ws, self.publication_id)
+            ai = ai_choice(self.runtime, sv.session)
             cover = ensure_cover_state(sv.publications, self.ws, self.publication_id, tree)
 
         chapters: list[ChapterState] = []
@@ -211,6 +214,7 @@ class ProseStore:
             body_section_id=body,
             identity=identity,
             cover=cover,
+            ai=ai,
         )
 
     def save_cover(self, cover: CoverState) -> None:

@@ -38,6 +38,7 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "~/components/ui/sidebar"
+import { AiSidebarFooter } from "~/features/ai/AiSidebarFooter"
 import { useJobs } from "~/features/jobs/queries"
 import { useKindMap } from "~/features/kinds/queries"
 import { ImportButton } from "~/features/library/ImportButton"
@@ -102,11 +103,14 @@ export function AppShell() {
           </SidebarGroup>
         </SidebarContent>
 
-        {pubId && (
-          <SidebarFooter className="border-t border-sidebar-border p-3 group-data-[collapsible=icon]:hidden">
-            <ActiveBookCard publicationId={pubId} currentRoute={currentRoute} />
-          </SidebarFooter>
-        )}
+        <SidebarFooter className="gap-3 border-t border-sidebar-border p-3 group-data-[collapsible=icon]:p-2">
+          {pubId && (
+            <div className="group-data-[collapsible=icon]:hidden">
+              <ActiveBookCard publicationId={pubId} currentRoute={currentRoute} />
+            </div>
+          )}
+          <AiSidebarFooter />
+        </SidebarFooter>
 
         <SidebarRail />
       </Sidebar>

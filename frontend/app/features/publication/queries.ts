@@ -50,6 +50,27 @@ export function useSuggestBriefing(id: string) {
   })
 }
 
+export function useSuggestSettings(id: string) {
+  return useMutation({
+    mutationFn: ({ field, current }: { field: string | null; current: Record<string, unknown> }) =>
+      unwrap(
+        api.POST("/api/publications/{publication_id}/settings/suggest", {
+          ...path(id),
+          body: { field, current },
+        }),
+      ),
+  })
+}
+
+export function useTranslateTexts(id: string) {
+  return useMutation({
+    mutationFn: (texts: Record<string, string>) =>
+      unwrap(
+        api.POST("/api/publications/{publication_id}/translate", { ...path(id), body: { texts } }),
+      ).then((res) => res.translations),
+  })
+}
+
 export function useSetSettings(id: string) {
   const merge = useMergePublication(id)
   return useMutation({

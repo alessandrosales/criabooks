@@ -31,6 +31,7 @@ from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.ids import WorkspaceId
 from book_studio.shared.provenance import GeneratorSource, Provenance
+from book_studio.studio.ai import AiChoice, ai_choice
 from book_studio.studio.guide import GuideBible, read_bible
 from book_studio.studio.print_export import (
     CoverState,
@@ -102,6 +103,7 @@ class ComicBook:
     pages: list[ComicPageState]
     body_section_id: str
     cover: CoverState
+    ai: AiChoice = field(default_factory=AiChoice)
 
     @property
     def synopsis(self) -> str:
@@ -159,12 +161,12 @@ class ComicBook:
 
     @property
     def provider(self) -> str:
-        return str(self.settings_raw.get("provider", ""))
+        """The workspace's AI provider (empty = automatic); never a per-book setting."""
+        return self.ai.provider
 
     @property
     def model(self) -> str | None:
-        raw = str(self.settings_raw.get("model", "")).strip()
-        return raw or None
+        return self.ai.model
 
     def page(self, page_id: str) -> ComicPageState:
         for p in self.pages:
@@ -208,6 +210,7 @@ class ComicStore:
             ).id
             tree = sv.publications.tree(self.ws, self.publication_id)
             identity = sv.identity.get(self.ws, self.publication_id)
+            ai = ai_choice(self.runtime, sv.session)
             cover = ensure_cover_state(sv.publications, self.ws, self.publication_id, tree)
 
         pages: list[ComicPageState] = []
@@ -230,6 +233,7 @@ class ComicStore:
             pages=pages,
             body_section_id=body,
             cover=cover,
+            ai=ai,
         )
 
     def save_cover(self, cover: CoverState) -> None:

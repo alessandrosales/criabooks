@@ -22,7 +22,6 @@ from book_studio.generation.application.handlers import (
     check_cancelled,
 )
 from book_studio.generation.application.images import (
-    default_image_provider,
     generate_matching,
     get_provider,
 )
@@ -96,16 +95,12 @@ _ASSETS = Path(__file__).resolve().parents[2] / "kinds" / "plugins" / "coloring_
 
 # -- provider -------------------------------------------------------------------------
 def provider_for(book: Book) -> tuple[str, str | None]:
-    """The book's provider, or the first available one (ChatGPT plan first, as in v1)."""
-    name = book.settings.provider.value
-    model = book.settings.model.strip() or None
-    if not name:
-        name, model = default_image_provider()
-    return name, model
+    """The workspace's image provider, or the first available one (ChatGPT plan first)."""
+    return book.ai.image()
 
 
 def text_provider_for(book: Book) -> tuple[str, str | None]:
-    return book.settings.provider.value, (book.settings.model.strip() or None)
+    return book.ai.text()
 
 
 # -- story context (v1 routers/studio.py) -------------------------------------------
