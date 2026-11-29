@@ -13,6 +13,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
 from book_studio.kinds.plugins.manga.kind import ComicProvider
 
@@ -49,7 +50,7 @@ class PlannerBriefing(BaseModel):
     puzzle_count: int = Field(default=60, ge=4, le=400, title="Quantidade de páginas")
 
 
-class PlannerSettings(BaseModel):
+class _PlannerSettingsBase(BaseModel):
     year: int = Field(default=2027, ge=2024, le=2100, title="Ano")
     start_month: int = Field(default=1, ge=1, le=12, title="Mês inicial")
     templates: list[PlannerTemplate] = Field(
@@ -91,6 +92,10 @@ class PlannerSettings(BaseModel):
         title="Notas de estilo",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
+
+
+class PlannerSettings(BookMatterSettings, _PlannerSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class PlannerKind:

@@ -16,6 +16,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
 from book_studio.kinds.plugins.manga.kind import ComicProvider
 
@@ -42,7 +43,7 @@ class PictureBookBriefing(BaseModel):
     )
 
 
-class PictureBookSettings(BaseModel):
+class _PictureBookSettingsBase(BaseModel):
     provider: ComicProvider = Field(
         default=ComicProvider.AUTO,
         title="Provedor de IA",
@@ -69,6 +70,10 @@ class PictureBookSettings(BaseModel):
         description="Ex.: aquarela suave, traço de lápis de cor, paleta pastel.",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
+
+
+class PictureBookSettings(BookMatterSettings, _PictureBookSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class PictureBookKind:

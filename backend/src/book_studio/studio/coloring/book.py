@@ -468,6 +468,13 @@ class BookStore:
                 self.ws, self.publication_id, bible.model_dump(mode="json") if bible else None
             )
 
+    def save_settings(self, book: Book, **changes: Any) -> None:
+        """Writes some settings back (validated like an edit in the settings form)."""
+        data = {**book.settings.model_dump(mode="json"), **changes}
+        with self.services() as sv:
+            pub = sv.publications.set_settings(self.ws, self.publication_id, data)
+        book.settings = ColoringBookSettings.model_validate(pub.settings)
+
     def set_title(self, book: Book, title: str) -> None:
         title = title.strip()[:200]
         if not title:

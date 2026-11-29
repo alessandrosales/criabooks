@@ -16,6 +16,8 @@ from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
+from book_studio.production.domain import fonts
+
 SAFE_IN = 0.125
 SPINE_TEXT_CLEARANCE_IN = 0.0625
 BARCODE_W_IN = 2.0
@@ -135,7 +137,11 @@ def _draw_back(
     synopsis: str,
     logo: Path | None,
     barcode_area: bool,
+    language: str,
 ) -> None:
+    bold = fonts.pdf_font(language, "sans", "bold")
+    regular = fonts.pdf_font(language)
+    italic = fonts.pdf_font(language, "sans", "italic")
     margin = SAFE_IN + 0.375
     left = (geo.back_x + margin) * inch
     width = (geo.trim_w - 2 * margin) * inch
@@ -144,20 +150,20 @@ def _draw_back(
     y = top
     if title.strip():
         size: float = 20.0
-        for line in _wrap(c, title.strip(), "Helvetica-Bold", size, width):
+        for line in _wrap(c, title.strip(), bold, size, width):
             y -= size * 1.2
-            c.setFont("Helvetica-Bold", size)
+            c.setFont(bold, size)
             c.drawString(left, y, line)
         y -= 14
     if synopsis.strip():
         size = 12.5
-        c.setFont("Helvetica", size)
-        for line in _wrap(c, synopsis.strip(), "Helvetica", size, width):
+        c.setFont(regular, size)
+        for line in _wrap(c, synopsis.strip(), regular, size, width):
             y -= size * 1.45
             c.drawString(left, y, line)
     if author.strip():
         y -= 22
-        c.setFont("Helvetica-Oblique", 12)
+        c.setFont(italic, 12)
         c.drawString(left, y, author.strip())
 
     if logo is not None and logo.exists():
@@ -182,6 +188,7 @@ def _draw_spine(
     *,
     title: str,
     author: str,
+    language: str,
 ) -> None:
     room = geo.spine_text_room()
     size = min(18.0, room * 72 * 0.62)
@@ -194,7 +201,7 @@ def _draw_spine(
     c.translate((geo.spine_x + geo.spine_w / 2) * inch, (geo.bleed + geo.trim_h / 2) * inch)
     c.rotate(-90)
     c.setFillColorRGB(*ink)
-    font = "Helvetica-Bold"
+    font = fonts.pdf_font(language, "sans", "bold")
     while size > 5 and c.stringWidth(text, font, size) > max_len:
         size -= 0.5
     c.setFont(font, size)
@@ -213,11 +220,15 @@ def compose_cover_pdf(
     publisher_logo: Path | None = None,
     spine_text: bool = True,
     barcode_area: bool = True,
+    language: str = "en",
 ) -> Path:
     """Write the wrap cover PDF (one page: back, spine, front, all with bleed)."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     c = canvas.Canvas(
-        str(out_path), pagesize=(geo.total_w * inch, geo.total_h * inch), pageCompression=1
+        str(out_path),
+        pagesize=(geo.total_w * inch, geo.total_h * inch),
+        pageCompression=1,
+        initialFontName=fonts.pdf_font(language),  # never the non-embedded Helvetica
     )
     c.setTitle(title or "Cover")
     if author:
@@ -239,9 +250,10 @@ def compose_cover_pdf(
         synopsis=synopsis,
         logo=publisher_logo,
         barcode_area=barcode_area,
+        language=language,
     )
     if spine_text:
-        _draw_spine(c, geo, ink, title=title, author=author)
+        _draw_spine(c, geo, ink, title=title, author=author, language=language)
 
     b = geo.bleed * inch
     c.setTrimBox((b, b, (geo.total_w - geo.bleed) * inch, (geo.total_h - geo.bleed) * inch))

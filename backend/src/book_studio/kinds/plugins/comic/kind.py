@@ -13,6 +13,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
 from book_studio.kinds.plugins.manga.kind import ComicProvider
 
@@ -43,7 +44,7 @@ class ComicBriefing(BaseModel):
     )
 
 
-class ComicSettings(BaseModel):
+class _ComicSettingsBase(BaseModel):
     trim: ComicTrim = Field(
         default=ComicTrim.US_COMIC,
         title="Formato",
@@ -79,6 +80,10 @@ class ComicSettings(BaseModel):
         title="Notas de estilo",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
+
+
+class ComicSettings(BookMatterSettings, _ComicSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class ComicKind:

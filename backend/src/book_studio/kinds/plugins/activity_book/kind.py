@@ -12,6 +12,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 
 
 class ActivityBookBriefing(BaseModel):
@@ -25,9 +26,13 @@ class ActivityBookBriefing(BaseModel):
     puzzle_count: int = Field(default=12, ge=2, le=200, title="Total aproximado de atividades")
 
 
-class ActivityBookSettings(BaseModel):
+class _ActivityBookSettingsBase(BaseModel):
     seed: int | None = Field(default=None, title="Seed base", description="Vazio = aleatória.")
     answer_key: bool = Field(default=True, title="Incluir gabarito no final")
+
+
+class ActivityBookSettings(BookMatterSettings, _ActivityBookSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class ActivityBookKind:

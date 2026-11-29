@@ -61,6 +61,7 @@ from book_studio.kinds.plugins.word_search.kind import Difficulty
 from book_studio.production.application.ports import PdfxConverter
 from book_studio.production.application.rendering import (
     PAPERCRAFT_LABELS,
+    BookMatter,
     compose_pdf,
     papercraft_model_for,
     planner_template_for,
@@ -79,6 +80,7 @@ from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
 from book_studio.studio import guide, print_export
+from book_studio.studio.matter import build_matter
 from book_studio.studio.puzzles.book import (
     NO_SOLUTION_KINDS,
     PuzzleBook,
@@ -847,10 +849,25 @@ def _puzzle_extra_pages(book: PuzzleBook, *, with_key: bool) -> int:
     return extra
 
 
+def _matter(book: PuzzleBook) -> BookMatter:
+    return build_matter(
+        book.settings_raw,
+        title=book.title,
+        language=book.language,
+        personal_use=True,  # activity, planner and papercraft pages are meant to be copied
+    )
+
+
+def _matter_pages(book: PuzzleBook) -> int:
+    """Copyright and closing pages around the activities."""
+    matter = _matter(book)
+    return (matter.copyright is not None) + len(matter.back_kinds())
+
+
 def _puzzle_book_config(book: PuzzleBook, *, total_pages: int) -> BookConfig:
     return print_export.book_config_for(
         title=book.title,
-        author="",
+        author=_matter(book).author,
         language=book.language,
         settings_raw=book.settings_raw,
         pages=max(1, total_pages),
@@ -868,7 +885,7 @@ def preflight(store: PuzzleStore, book: PuzzleBook, pdfx: PdfxConverter) -> prin
         if p.status == "done" and p.puzzle_revision_id is not None
     ]
     extra = _puzzle_extra_pages(book, with_key=book.answer_key)
-    cfg = _puzzle_book_config(book, total_pages=len(book.pages) + extra + 1)
+    cfg = _puzzle_book_config(book, total_pages=len(book.pages) + extra + 1 + _matter_pages(book))
     return print_export.compute_image_preflight(
         planned_count=len(book.pages),
         ready_revisions=ready_revs,
@@ -883,6 +900,7 @@ def preflight(store: PuzzleStore, book: PuzzleBook, pdfx: PdfxConverter) -> prin
         extra_pages=extra,
         rtl=False,
         missing_pages_error="Há atividades pendentes.",
+        matter=_matter(book),
     )
 
 
@@ -892,7 +910,7 @@ def geometry(
     profile, paper = print_export.resolve_profile(book.settings_raw)
     _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
     extra = _puzzle_extra_pages(book, with_key=book.answer_key)
-    physical_pages = len(book.pages) + extra + 1  # +1 for title page
+    physical_pages = len(book.pages) + extra + 1 + _matter_pages(book)  # +1 title page
     interior_pages = profile.padded_pages(physical_pages)
     return print_export.build_cover_geometry_out(
         profile=profile,
@@ -959,7 +977,7 @@ def export_cover(
     profile, paper = print_export.resolve_profile(book.settings_raw)
     _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
     extra = _puzzle_extra_pages(book, with_key=book.answer_key)
-    interior_pages = profile.padded_pages(len(book.pages) + extra + 1)
+    interior_pages = profile.padded_pages(len(book.pages) + extra + 1 + _matter_pages(book))
     pdf_bytes, name = print_export.build_wrap_cover_pdf(
         cover_bytes=store.read(book.cover.revision_id),
         trim_in=trim_in,
@@ -967,10 +985,11 @@ def export_cover(
         profile=profile,
         paper=paper,
         title=book.cover.title.strip() or book.title,
-        author="",
+        author=_matter(book).author,
         synopsis=book.synopsis,
         rtl=False,
         pdfx=pdfx,
+        language=book.language,
     )
     prov = puzzle_provenance(GeneratorSource.PROCEDURAL, role="export", what="cover", file=name)
     return store.put_pdf(pdf_bytes, name, prov)
@@ -1050,7 +1069,9 @@ def export_pdf(
             cover_path.write_bytes(store.read(book.cover.revision_id))
 
         out_path = root / f"{_slug(book.title)}.pdf"
-        cfg = _puzzle_book_config(book, total_pages=len(puzzle_images) + len(back_images) + 1)
+        cfg = _puzzle_book_config(
+            book, total_pages=len(puzzle_images) + len(back_images) + 1 + _matter_pages(book)
+        )
         compose_pdf(
             puzzle_images,
             out_path,
@@ -1064,6 +1085,7 @@ def export_pdf(
             publisher_logo=print_export.publisher_logo("vertical"),
             profile=profile if what is not None else None,
             back_extra_images=back_images or None,
+            matter=_matter(book),
         )
         pdf_bytes = out_path.read_bytes()
 

@@ -57,6 +57,7 @@ Configuráveis globalmente em `/settings` ou sobrescritos por publicação:
 - **Python 3.12** e [`uv`](https://docs.astral.sh/uv/)
 - **Node.js 22+** e `npm`
 - **Ghostscript** *(opcional)* — necessário apenas para conversão `PDF/X` e rasterização
+- **Fonte japonesa** *(só para livros em japonês)*: `fonts-ipafont-gothic` (Debian/Ubuntu) ou a variável de ambiente `CBG_CJK_FONT` apontando para um `.ttf`. Os idiomas latinos usam as fontes Liberation que vêm no projeto e ficam incorporadas a todo PDF, como o KDP exige.
 
 ### Subir o ambiente
 

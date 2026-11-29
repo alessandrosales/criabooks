@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from book_studio.production.application.ports import PdfxConverter
 from book_studio.production.application.rendering import (
+    BookMatter,
     CoverGeometry,
     PageOp,
     compose_cover_pdf,
@@ -26,16 +27,18 @@ from book_studio.production.application.rendering import (
     compose_pdf,
     cover_geometry,
     describe_adjustment,
+    epub_back_matter,
+    epub_front_matter,
     interior_adjustments,
     plan_interior,
 )
 from book_studio.production.application.spec import PrintProfile, get_profile
-from book_studio.production.domain.epub_pages import front_matter as epub_front_matter
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
 from book_studio.studio.coloring.book import Book, BookStore, provenance
 from book_studio.studio.coloring.pipeline import is_rtl
 from book_studio.studio.coloring.reports import line_report, reading_report
+from book_studio.studio.matter import build_matter, matter_issues
 
 _PRODUCTION_ASSETS = Path(__file__).resolve().parents[2] / "production" / "assets"
 
@@ -79,6 +82,11 @@ def _profile(book: Book) -> PrintProfile:
     return get_profile(book.settings.print_profile.value)
 
 
+def book_matter(book: Book) -> BookMatter:
+    """Copyright, welcome, thank-you, more-books and about pages of the coloring book."""
+    return build_matter(book.settings, title=book.title, language=book.language, personal_use=True)
+
+
 def _interior_ops(book: Book, files: Materialized, profile: PrintProfile | None) -> list[PageOp]:
     s = book.settings
     return plan_interior(
@@ -89,6 +97,8 @@ def _interior_ops(book: Book, files: Materialized, profile: PrintProfile | None)
         include_color_test_page=s.include_color_test_page,
         profile=profile,
         rtl=is_rtl(book),
+        matter=book_matter(book),
+        publisher_logo=_publisher_logo("vertical"),
     )
 
 
@@ -150,7 +160,11 @@ def preflight(store: BookStore, book: Book, pdfx: PdfxConverter) -> Preflight:
         if len(files.pages) != len(book.pages):
             errors.append("Há ilustrações pendentes.")
         profile = _profile(book)
-        physical_pages = len(_interior_ops(book, files, None))
+        base_ops = _interior_ops(book, files, None)
+        physical_pages = len(base_ops)
+        matter_errors, matter_warnings = matter_issues(base_ops, book.language)
+        errors.extend(matter_errors)
+        warnings.extend(matter_warnings)
         ops = _interior_ops(book, files, profile)
         rounded = len(ops)
         if rounded < profile.min_pages:
@@ -290,6 +304,7 @@ def export_interior(
             publisher_logo=_publisher_logo("vertical"),
             profile=_profile(book),
             rtl=is_rtl(book),
+            matter=book_matter(book),
         )
         name = f"{slug(book.title)}-{'livro' if with_cover else 'miolo'}.pdf"
         return _finish(store, path, name, pdfx, "gray", book.title)
@@ -308,7 +323,7 @@ def _fit_on_page(png: bytes, size: tuple[int, int]) -> bytes:
 
 
 def export_epub_fxl(store: BookStore, book: Book) -> str:
-    """EPUB 3 fixed-layout: cover, front matter (title, belongs-to, color test) and every page.
+    """EPUB 3 fixed-layout: cover, front matter, every page and the closing pages.
 
     Print-only blanks and padding are left out; the cover is also declared as the cover image.
     """
@@ -320,6 +335,8 @@ def export_epub_fxl(store: BookStore, book: Book) -> str:
         with Image.open(io.BytesIO(illustrations[0])) as first:
             size = first.size
         cover = files.cover.read_bytes() if files.cover is not None and s.cover_include else None
+        matter = book_matter(book)
+        logo = _publisher_logo("vertical")
         front = epub_front_matter(
             size,
             title=book.title,
@@ -329,8 +346,11 @@ def export_epub_fxl(store: BookStore, book: Book) -> str:
             include_title=s.include_title_page,
             include_belongs_to=s.include_belongs_to_page,
             include_color_test=s.include_color_test_page,
+            matter=matter,
+            logo=logo,
         )
-        pngs = [*([_fit_on_page(cover, size)] if cover else []), *front, *illustrations]
+        back = epub_back_matter(size, matter, logo)
+        pngs = [*([_fit_on_page(cover, size)] if cover else []), *front, *illustrations, *back]
         data = compose_epub_fxl(
             title=book.title,
             language=book.language,
@@ -367,6 +387,7 @@ def export_cover(store: BookStore, book: Book, *, pdfx: PdfxConverter | None = N
             publisher_logo=_publisher_logo("horizontal"),
             spine_text=_spine_text_allowed(profile, pages, geo),
             barcode_area=profile.id == "kdp_paperback",
+            language=book.language,
         )
         return _finish(store, path, f"{slug(book.title)}-capa.pdf", pdfx, "cmyk", book.title)
 

@@ -15,6 +15,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins._puzzles.dictionary import strip_accents_text
 
 CURATED_QUOTES_PT: tuple[tuple[str, str], ...] = (
@@ -44,10 +45,14 @@ class CryptogramBriefing(BaseModel):
     puzzle_count: int = Field(default=30, ge=1, le=200, title="Quantidade de criptogramas")
 
 
-class CryptogramSettings(BaseModel):
+class _CryptogramSettingsBase(BaseModel):
     hint_letters: int = Field(default=2, ge=0, le=5, title="Letras reveladas como dica")
     seed: int | None = Field(default=None, title="Seed", description="Vazio = aleatória.")
     answer_key: bool = Field(default=True, title="Incluir gabarito")
+
+
+class CryptogramSettings(BookMatterSettings, _CryptogramSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class CryptogramPuzzle(BaseModel):

@@ -11,7 +11,10 @@ from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
+from book_studio.production.domain import fonts
 from book_studio.production.domain.book_config import BookConfig
+from book_studio.production.domain.matter import BookMatter, text
+from book_studio.production.domain.matter_layout import MATTER_KINDS, PdfSurface, draw_matter_page
 from book_studio.production.domain.print_profile import (
     IDENTITY,
     Placement,
@@ -48,7 +51,19 @@ def _draw_logo(
 def _wrap_pdf_lines(
     c: canvas.Canvas, text: str, font_name: str, font_size: float, max_width: float
 ) -> list[str]:
-    words = text.split()
+    words: list[str] = []
+    for word in text.split():  # a word wider than the line (e.g. Japanese) breaks by character
+        if c.stringWidth(word, font_name, font_size) <= max_width:
+            words.append(word)
+            continue
+        piece = ""
+        for char in word:
+            if piece and c.stringWidth(piece + char, font_name, font_size) > max_width:
+                words.append(piece)
+                piece = char
+            else:
+                piece += char
+        words.append(piece)
     if not words:
         return []
     lines: list[str] = []
@@ -76,7 +91,8 @@ def _draw_title_page(
     c.roundRect(inset, inset, page_w - 2 * inset, page_h - 2 * inset, 18, stroke=1, fill=0)
 
     max_w = page_w - 2 * inset - 0.9 * inch
-    font_name = "Helvetica-Bold"
+    font_name = fonts.pdf_font(cfg.language, "sans", "bold")
+    regular = fonts.pdf_font(cfg.language)
     font_size = 28.0
     lines = _wrap_pdf_lines(c, cfg.title, font_name, font_size, max_w)
     while len(lines) > 3 and font_size > 18.0:
@@ -92,8 +108,8 @@ def _draw_title_page(
     text_bottom = start_y - len(lines) * line_h
     if cfg.subtitle:
         sub_y = text_bottom - 10.0
-        c.setFont("Helvetica", 14)
-        sub_lines = _wrap_pdf_lines(c, cfg.subtitle, "Helvetica", 14, max_w)
+        c.setFont(regular, 14)
+        sub_lines = _wrap_pdf_lines(c, cfg.subtitle, regular, 14, max_w)
         for j, sline in enumerate(sub_lines):
             c.drawCentredString(page_w / 2, sub_y - j * 18.0, sline)
         text_bottom = sub_y - len(sub_lines) * 18.0
@@ -103,25 +119,25 @@ def _draw_title_page(
     if clean_synopsis:
         syn_max_w = page_w - 2 * inset - 1.2 * inch
         syn_size = 11.0
-        syn_lines = _wrap_pdf_lines(c, clean_synopsis, "Helvetica", syn_size, syn_max_w)
+        syn_lines = _wrap_pdf_lines(c, clean_synopsis, regular, syn_size, syn_max_w)
         syn_line_h = 14.0
         syn_top = text_bottom - 26.0
         available = syn_top - (author_y + 26.0)
         while syn_lines and len(syn_lines) * syn_line_h > available and syn_size > 9.0:
             syn_size -= 0.5
             syn_line_h = syn_size * 1.3
-            syn_lines = _wrap_pdf_lines(c, clean_synopsis, "Helvetica", syn_size, syn_max_w)
+            syn_lines = _wrap_pdf_lines(c, clean_synopsis, regular, syn_size, syn_max_w)
         max_lines = max(1, int(available // syn_line_h)) if available > 0 else 0
         if len(syn_lines) > max_lines:
             syn_lines = syn_lines[:max_lines]
             if syn_lines:
                 syn_lines[-1] = syn_lines[-1].rstrip(".") + "…"
-        c.setFont("Helvetica", syn_size)
+        c.setFont(regular, syn_size)
         for j, sline in enumerate(syn_lines):
             c.drawCentredString(page_w / 2, syn_top - j * syn_line_h, sline)
 
     if cfg.author:
-        c.setFont("Helvetica", 13)
+        c.setFont(regular, 13)
         c.drawCentredString(page_w / 2, author_y, cfg.author)
     if logo is not None:
         _draw_logo(c, logo, page_w / 2, inset + 0.2 * inch, 0.6 * inch)
@@ -130,13 +146,9 @@ def _draw_title_page(
 
 def _draw_belongs_to_page(c: canvas.Canvas, cfg: BookConfig) -> None:
     page_w, page_h = _page_dimensions_pt(cfg)
-    is_pt = cfg.language.lower().startswith("pt")
-    heading = "Este livro pertence a" if is_pt else "This book belongs to"
-    footer = (
-        "Pegue seus lápis ou marcadores e divirta-se!"
-        if is_pt
-        else "Grab your pencils or markers and enjoy!"
-    )
+    heading = text(cfg.language, "belongs_heading")
+    footer = text(cfg.language, "belongs_footer")
+    bold, regular = fonts.pdf_font(cfg.language, "sans", "bold"), fonts.pdf_font(cfg.language)
 
     c.setFillColorRGB(0, 0, 0)
     c.setStrokeColorRGB(0, 0, 0)
@@ -149,7 +161,7 @@ def _draw_belongs_to_page(c: canvas.Canvas, cfg: BookConfig) -> None:
     c.setLineWidth(1.0)
     c.roundRect(bx + 10, by + 10, box_w - 20, box_h - 20, 16, stroke=1, fill=0)
 
-    c.setFont("Helvetica-Bold", 20)
+    c.setFont(bold, 20)
     c.drawCentredString(page_w / 2, by + box_h * 0.72, heading)
 
     c.setLineWidth(1.2)
@@ -158,26 +170,22 @@ def _draw_belongs_to_page(c: canvas.Canvas, cfg: BookConfig) -> None:
     c.line(bx + line_margin, by + box_h * 0.42, bx + box_w - line_margin, by + box_h * 0.42)
     c.setDash()
 
-    c.setFont("Helvetica", 11)
+    c.setFont(regular, 11)
     c.drawCentredString(page_w / 2, by + box_h * 0.2, footer)
     c.showPage()
 
 
 def _draw_color_test_page(c: canvas.Canvas, cfg: BookConfig) -> None:
     page_w, page_h = _page_dimensions_pt(cfg)
-    is_pt = cfg.language.lower().startswith("pt")
-    heading = "Página de Teste de Cores" if is_pt else "Color Test Page"
-    sub = (
-        "Teste seus marcadores e lápis aqui antes de começar a colorir."
-        if is_pt
-        else "Test your markers and pencils here before coloring."
-    )
+    heading = text(cfg.language, "color_heading")
+    sub = text(cfg.language, "color_sub")
+    bold, regular = fonts.pdf_font(cfg.language, "sans", "bold"), fonts.pdf_font(cfg.language)
 
     c.setFillColorRGB(0, 0, 0)
     c.setStrokeColorRGB(0, 0, 0)
-    c.setFont("Helvetica-Bold", 22)
+    c.setFont(bold, 22)
     c.drawCentredString(page_w / 2, page_h - 1.15 * inch, heading)
-    c.setFont("Helvetica", 11)
+    c.setFont(regular, 11)
     c.drawCentredString(page_w / 2, page_h - 1.48 * inch, sub)
 
     cols, rows = 4, 5
@@ -199,7 +207,19 @@ def _draw_color_test_page(c: canvas.Canvas, cfg: BookConfig) -> None:
 
 
 PageKind = Literal[
-    "cover", "title", "belongs_to", "color_test", "front", "illustration", "back", "blank"
+    "cover",
+    "title",
+    "copyright",
+    "belongs_to",
+    "color_test",
+    "welcome",
+    "front",
+    "illustration",
+    "back",
+    "thanks",
+    "more_books",
+    "about",
+    "blank",
 ]
 
 
@@ -238,17 +258,27 @@ def plan_interior(
     publisher_logo: Path | None = None,
     profile: PrintProfile | None = None,
     rtl: bool = False,
+    matter: BookMatter | None = None,
 ) -> list[PageOp]:
-    """Every physical page in order, padded with blanks to the print profile's page multiple."""
+    """Every physical page in order, padded with blanks to the print profile's page multiple.
+
+    Front: cover, title, copyright (the title's verso), belongs-to, color test, welcome.
+    Back: closing images (e.g. answer keys), thank-you, more books, about. Padding goes
+    before the back pages so the book still ends on them.
+    """
     ops: list[PageOp] = []
     if cover_image is not None and cover_image.exists():
         ops.append(PageOp("cover", cover_image))
     if include_title_page:
         ops.append(PageOp("title"))
+    if matter is not None and matter.copyright is not None:
+        ops.append(PageOp("copyright"))
     if include_belongs_to_page:
         ops.append(PageOp("belongs_to"))
     if include_color_test_page:
         ops.append(PageOp("color_test"))
+    if matter is not None and matter.welcome is not None:
+        ops.append(PageOp("welcome"))
     ops.extend(PageOp("front", path) for path in front_extra_images or [])
 
     # With single-sided printing every illustration sits on a right-hand page and
@@ -261,10 +291,17 @@ def plan_interior(
             ops.append(PageOp("blank"))
 
     back = back_extra_images or []
+    closing = matter.back_kinds() if matter is not None else []
+    # The logo closes the book: on the about page when there is one, else the last image.
+    image_logo = None if "about" in closing else publisher_logo
     back_ops = [
-        PageOp("back", path, publisher_logo if position == len(back) else None)
+        PageOp("back", path, image_logo if position == len(back) else None)
         for position, path in enumerate(back, start=1)
     ]
+    back_ops.extend(
+        PageOp(kind, logo=publisher_logo if kind == "about" else None)  # type: ignore[arg-type]
+        for kind in closing
+    )
     if profile is not None:
         missing = profile.padded_pages(len(ops) + len(back_ops)) - len(ops) - len(back_ops)
         # Padding goes before the closing pages so the book still ends on them.
@@ -377,6 +414,7 @@ def compose_pdf(
     publisher_logo: Path | None = None,
     profile: PrintProfile | None = None,
     rtl: bool = False,
+    matter: BookMatter | None = None,
 ) -> Path:
     """Write the interior PDF.
 
@@ -390,6 +428,8 @@ def compose_pdf(
         str(out_path),
         pagesize=(page_w, page_h),
         pageCompression=1,
+        # ReportLab otherwise declares a non-embedded Helvetica on every page.
+        initialFontName=fonts.pdf_font(cfg.language),
     )
     c.setTitle(cfg.title)
     if cfg.author:
@@ -420,6 +460,7 @@ def compose_pdf(
         publisher_logo=publisher_logo,
         profile=profile,
         rtl=rtl,
+        matter=matter,
     )
     placements: dict[int, Placement] = {}
     if profile is not None:
@@ -435,6 +476,9 @@ def compose_pdf(
             _draw_belongs_to_page(c, cfg)
         elif op.kind == "color_test":
             _draw_color_test_page(c, cfg)
+        elif op.kind in MATTER_KINDS and matter is not None:
+            draw_matter_page(PdfSurface(c, page_w, page_h, cfg.language), op.kind, matter, op.logo)
+            c.showPage()
         elif op.kind == "blank" or op.image is None:
             c.showPage()
         else:

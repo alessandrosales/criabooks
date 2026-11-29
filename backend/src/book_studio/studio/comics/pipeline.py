@@ -41,10 +41,13 @@ from book_studio.kinds.plugins._illustrated.identity import (
 from book_studio.production.application.ports import PdfxConverter
 from book_studio.production.application.rendering import (
     PANEL_LAYOUTS,
+    BookMatter,
     compose_comic_page,
     compose_epub_fxl,
     compose_pdf,
     compose_webtoon_strip,
+    epub_back_matter,
+    epub_front_matter,
     panel_size,
 )
 from book_studio.production.application.spec import BookConfig
@@ -59,6 +62,7 @@ from book_studio.studio.comics.book import (
     comic_provenance,
     reset_sheet_status,
 )
+from book_studio.studio.matter import build_matter
 
 KIND_LABEL = {
     "manga": "Mangá",
@@ -742,10 +746,20 @@ def review_comic_page(store: ComicStore, book: ComicBook, page: ComicPageState) 
     return review
 
 
+def _matter(book: ComicBook) -> BookMatter:
+    return build_matter(book.settings_raw, title=book.title, language=book.language)
+
+
+def _extra_pages(book: ComicBook) -> int:
+    """Title page plus the copyright and closing pages around the comic pages."""
+    matter = _matter(book)
+    return 1 + (matter.copyright is not None) + len(matter.back_kinds())
+
+
 def _comic_book_config(book: ComicBook, *, total_pages: int) -> BookConfig:
     return print_export.book_config_for(
         title=book.title,
-        author="",
+        author=_matter(book).author,
         language=book.language,
         settings_raw=book.settings_raw,
         pages=max(1, total_pages),
@@ -762,7 +776,7 @@ def preflight(store: ComicStore, book: ComicBook, pdfx: PdfxConverter) -> print_
         for p in book.pages
         if p.status == "done" and p.art_revision_id is not None
     ]
-    cfg = _comic_book_config(book, total_pages=len(book.pages) + 1)
+    cfg = _comic_book_config(book, total_pages=len(book.pages) + _extra_pages(book))
     return print_export.compute_image_preflight(
         planned_count=len(book.pages),
         ready_revisions=ready_revs,
@@ -776,6 +790,7 @@ def preflight(store: ComicStore, book: ComicBook, pdfx: PdfxConverter) -> print_
         blank_verso=False,
         rtl=book.reading_direction == "rtl",
         missing_pages_error="Há páginas pendentes.",
+        matter=_matter(book),
     )
 
 
@@ -784,7 +799,7 @@ def geometry(
 ) -> print_export.CoverGeometryOut:
     profile, paper = print_export.resolve_profile(book.settings_raw)
     _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
-    interior_pages = profile.padded_pages(len(book.pages) + 1)
+    interior_pages = profile.padded_pages(len(book.pages) + _extra_pages(book))
     return print_export.build_cover_geometry_out(
         profile=profile,
         paper=paper,
@@ -857,7 +872,7 @@ def export_cover(
         raise InvalidInputError("Gere a capa antes de exportar a capa completa")
     profile, paper = print_export.resolve_profile(book.settings_raw)
     _, trim_in = print_export.resolve_page_size(book.settings_raw, default="6x9")
-    interior_pages = profile.padded_pages(len(book.pages) + 1)
+    interior_pages = profile.padded_pages(len(book.pages) + _extra_pages(book))
     pdf_bytes, name = print_export.build_wrap_cover_pdf(
         cover_bytes=store.read(book.cover.revision_id),
         trim_in=trim_in,
@@ -865,10 +880,11 @@ def export_cover(
         profile=profile,
         paper=paper,
         title=book.cover.title.strip() or book.title,
-        author="",
+        author=_matter(book).author,
         synopsis=book.synopsis,
         rtl=book.reading_direction == "rtl",
         pdfx=pdfx,
+        language=book.language,
     )
     return store.put_document(
         pdf_bytes,
@@ -899,11 +915,29 @@ def export_comic(
     page_pngs = [store.read(p.art_revision_id) for p in ready if p.art_revision_id]
 
     if channel == "epub_fxl":
+        matter = _matter(book)
+        with Image.open(io.BytesIO(page_pngs[0])) as first:
+            size = first.size
+        logo = print_export.publisher_logo("vertical")
+        front = epub_front_matter(
+            size,
+            title=book.title,
+            author=matter.author,
+            synopsis=book.synopsis,
+            language=book.language,
+            include_title=True,
+            include_belongs_to=False,
+            include_color_test=False,
+            matter=matter,
+            logo=logo,
+        )
+        back = epub_back_matter(size, matter, logo)
         epub_bytes = compose_epub_fxl(
             title=book.title,
             language=book.language,
-            page_pngs=page_pngs,
+            page_pngs=[*front, *page_pngs, *back],
             reading_direction=book.reading_direction,
+            author=matter.author or "Criabooks",
         )
         return store.put_document(
             epub_bytes,
@@ -954,7 +988,7 @@ def export_comic(
             cover_path = root / "cover.png"
             cover_path.write_bytes(store.read(book.cover.revision_id))
         out_path = root / f"{_slug(book.title)}.pdf"
-        cfg = _comic_book_config(book, total_pages=len(paths) + 1)
+        cfg = _comic_book_config(book, total_pages=len(paths) + _extra_pages(book))
         compose_pdf(
             paths,
             out_path,
@@ -968,6 +1002,7 @@ def export_comic(
             publisher_logo=print_export.publisher_logo("vertical"),
             profile=profile if what is not None else None,
             rtl=book.reading_direction == "rtl",
+            matter=_matter(book),
         )
         pdf_bytes = out_path.read_bytes()
 

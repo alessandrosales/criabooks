@@ -13,6 +13,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
 from book_studio.kinds.plugins.manga.kind import ComicProvider
 
@@ -43,7 +44,7 @@ class WebtoonBriefing(BaseModel):
     )
 
 
-class WebtoonSettings(BaseModel):
+class _WebtoonSettingsBase(BaseModel):
     channel: WebtoonChannel = Field(
         default=WebtoonChannel.WEBTOON_CANVAS,
         title="Canal de publicação",
@@ -80,6 +81,10 @@ class WebtoonSettings(BaseModel):
         title="Notas de estilo",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
+
+
+class WebtoonSettings(BookMatterSettings, _WebtoonSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class WebtoonKind:

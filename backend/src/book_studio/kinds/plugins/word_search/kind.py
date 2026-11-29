@@ -11,6 +11,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 
 
 class Difficulty(StrEnum):
@@ -34,11 +35,15 @@ class WordSearchBriefing(BaseModel):
     )
 
 
-class WordSearchSettings(BaseModel):
+class _WordSearchSettingsBase(BaseModel):
     grid_size: int = Field(default=15, ge=8, le=30, title="Tamanho da grade")
     strip_accents: bool = Field(default=True, title="Remover acentos")
     seed: int | None = Field(default=None, title="Seed", description="Vazio = aleatória.")
     answer_key: bool = Field(default=True, title="Incluir gabarito")
+
+
+class WordSearchSettings(BookMatterSettings, _WordSearchSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class WordSearchKind:

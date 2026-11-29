@@ -16,6 +16,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 
 
 class MazeAlgorithm(StrEnum):
@@ -34,7 +35,7 @@ class MazeBriefing(BaseModel):
     puzzle_count: int = Field(default=30, ge=1, le=300, title="Quantidade de labirintos")
 
 
-class MazeSettings(BaseModel):
+class _MazeSettingsBase(BaseModel):
     rows: int = Field(default=15, ge=5, le=35, title="Linhas")
     cols: int = Field(default=15, ge=5, le=35, title="Colunas")
     algorithm: MazeAlgorithm = Field(
@@ -49,6 +50,10 @@ class MazeSettings(BaseModel):
     )
     seed: int | None = Field(default=None, title="Seed", description="Vazio = aleatória.")
     answer_key: bool = Field(default=True, title="Incluir gabarito")
+
+
+class MazeSettings(BookMatterSettings, _MazeSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class MazeCell(BaseModel):

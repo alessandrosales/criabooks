@@ -11,6 +11,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 
 
 class CrosswordStyle(StrEnum):
@@ -24,7 +25,7 @@ class CrosswordBriefing(BaseModel):
     puzzle_count: int = Field(default=40, ge=1, le=300, title="Quantidade de puzzles")
 
 
-class CrosswordSettings(BaseModel):
+class _CrosswordSettingsBase(BaseModel):
     style: CrosswordStyle = Field(
         default=CrosswordStyle.ARROW,
         title="Estilo",
@@ -36,6 +37,10 @@ class CrosswordSettings(BaseModel):
     cols: int = Field(default=11, ge=5, le=25, title="Colunas")
     seed: int | None = Field(default=None, title="Seed", description="Vazio = aleatória.")
     answer_key: bool = Field(default=True, title="Incluir gabarito")
+
+
+class CrosswordSettings(BookMatterSettings, _CrosswordSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class CrosswordKind:

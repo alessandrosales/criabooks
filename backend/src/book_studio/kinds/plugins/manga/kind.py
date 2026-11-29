@@ -13,6 +13,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
 
 
@@ -70,7 +71,7 @@ class MangaBriefing(BaseModel):
     )
 
 
-class MangaSettings(BaseModel):
+class _MangaSettingsBase(BaseModel):
     trim: MangaTrim = Field(
         default=MangaTrim.B6,
         title="Formato (tankobon)",
@@ -102,6 +103,10 @@ class MangaSettings(BaseModel):
         title="Notas de estilo",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
+
+
+class MangaSettings(BookMatterSettings, _MangaSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class MangaKind:

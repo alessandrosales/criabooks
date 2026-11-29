@@ -38,8 +38,13 @@ _PAGE_LABELS = {
     "title": "Folha de rosto",
     "belongs_to": "Página “Este livro pertence a”",
     "color_test": "Página de teste de cores",
+    "copyright": "Página de copyright",
+    "welcome": "Página de boas-vindas",
     "front": "Página inicial",
     "back": "Página final",
+    "thanks": "Página de agradecimento",
+    "more_books": "Página “mais livros”",
+    "about": "Página sobre o autor e a editora",
 }
 _PREVIEW_DPI = 60
 _MAX_SIDE = 1600
@@ -167,8 +172,16 @@ def _page_prompt(book: Book, kind: str) -> str:
         "language) with a line or space to write a name",
         "color_test": 'the heading "Página de Teste de Cores" (or its translation) and empty '
         "swatches to test colours",
+        "copyright": "the copyright notice of the book (title, © year and holder, rights "
+        "reserved), set in small type",
+        "welcome": "a short welcome letter to the reader under a heading",
         "front": "an opening page of the book",
         "back": "a closing page of the book",
+        "thanks": "a thank-you message and a polite request for an honest review, possibly "
+        "with a QR code",
+        "more_books": "an invitation to discover more books, with a QR code and its link",
+        "about": "an about-the-publisher section with its logo, possibly after an "
+        "about-the-author text",
     }[kind]
     return "\n\n".join(
         [
@@ -259,6 +272,7 @@ def review_book_parts(
                     title=book.cover.title.strip() or book.title,
                     author=book.author,
                     synopsis=book.story_synopsis,
+                    language=book.language,
                     spine_text=spine_text,
                     barcode_area=profile.id == "kdp_paperback",
                 )
@@ -286,8 +300,10 @@ def review_book_parts(
                     include_belongs_to_page=s.include_belongs_to_page,
                     include_color_test_page=s.include_color_test_page,
                     synopsis=book.story_synopsis,
+                    publisher_logo=export._publisher_logo("vertical"),
                     profile=profile,
                     rtl=is_rtl(book),
+                    matter=export.book_matter(book),
                 )
                 images = rasterizer.rasterize(
                     pdf, dpi=_PREVIEW_DPI * 2, pages=[n for n, _ in targets]

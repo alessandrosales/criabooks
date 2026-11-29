@@ -13,6 +13,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 
 
 class BookGenre(StrEnum):
@@ -72,9 +73,7 @@ class ProseBookBriefing(BaseModel):
     )
 
 
-class ProseBookSettings(BaseModel):
-    author: str = Field(default="", max_length=120, title="Autor(a)")
-    isbn: str = Field(default="", max_length=32, title="ISBN (opcional)")
+class _ProseBookSettingsBase(BaseModel):
     dedication: str = Field(default="", max_length=300, title="Dedicatória (opcional)")
     trim: BookTrim = Field(
         default=BookTrim.SIX_NINE,
@@ -103,6 +102,10 @@ class ProseBookSettings(BaseModel):
     )
     font_size_pt: float = Field(default=11.0, ge=9.5, le=13.0, title="Corpo da fonte (pt)")
     open_on_recto: bool = Field(default=True, title="Abrir capítulos em página ímpar (recto)")
+
+
+class ProseBookSettings(BookMatterSettings, _ProseBookSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class ProseBookKind:

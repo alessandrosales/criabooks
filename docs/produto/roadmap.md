@@ -36,7 +36,8 @@ Núcleo:
 
 Complementos da v1 ainda não portados:
 - [ ] Prompts como templates Jinja2 ([ADR-0024](../arquitetura/adr/0024-prompts-como-templates.md)); hoje são as strings da v1, em Python
-- [ ] Páginas extras (texto inicial/final, boas-vindas e agradecimento com ilustração) e logo da editora
+- [x] Páginas extras e logo da editora (padrão KDP, todos os Tipos): copyright, boas-vindas, agradecimento com pedido de avaliação e QR, "mais livros" e sobre o autor/editora; textos fixos em en/pt/es/fr/it/de/ja; fontes TTF incorporadas a todo PDF
+- [ ] Ilustração pequena nas páginas de boas-vindas e agradecimento (a IA já descreve; falta gerar)
 - [ ] Presets personalizados
 - [ ] Elenco global reutilizável entre livros
 - [ ] Detecção de fonte por imagem de referência (módulo portado, falta API e tela)

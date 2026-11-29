@@ -25,7 +25,10 @@ from book_studio.production.domain.comics_render import (
 )
 from book_studio.production.domain.cover import CoverGeometry, compose_cover_pdf, cover_geometry
 from book_studio.production.domain.epub_fxl import compose_epub_fxl
+from book_studio.production.domain.epub_pages import back_matter as epub_back_matter
+from book_studio.production.domain.epub_pages import front_matter as epub_front_matter
 from book_studio.production.domain.epub_reflow import compose_epub_reflow
+from book_studio.production.domain.fonts import missing_font
 from book_studio.production.domain.line_art import (
     crop_content,
     fit_color_to_page,
@@ -43,6 +46,12 @@ from book_studio.production.domain.line_qa import (
     measure_line_art,
     thicken,
     thicken_px_needed,
+)
+from book_studio.production.domain.matter import (
+    DEFAULT_IMPRINT,
+    BookMatter,
+    CopyrightInfo,
+    TextPage,
 )
 from book_studio.production.domain.pdf import (
     PageAdjustment,
@@ -71,15 +80,19 @@ from book_studio.production.domain.stationery_render import (
 
 __all__ = [
     "AUTO_THICKEN_MM",
+    "DEFAULT_IMPRINT",
     "MAX_THICKEN_MM",
     "PANEL_LAYOUTS",
     "PAPERCRAFT_LABELS",
     "PAPERCRAFT_MODELS",
     "PLANNER_TEMPLATES",
+    "BookMatter",
+    "CopyrightInfo",
     "CoverGeometry",
     "LineMetrics",
     "PageAdjustment",
     "PageOp",
+    "TextPage",
     "apply_screentone",
     "auto_thicken",
     "caption_band_height",
@@ -97,10 +110,13 @@ __all__ = [
     "crop_content",
     "describe_adjustment",
     "draw_caption",
+    "epub_back_matter",
+    "epub_front_matter",
     "fit_color_to_page",
     "ink_ratio",
     "interior_adjustments",
     "measure_line_art",
+    "missing_font",
     "page_margins",
     "panel_rects",
     "panel_size",

@@ -1039,6 +1039,14 @@ def apply_finishing(store: BookStore, book: Book) -> None:
     if finishing.cover_prompt:
         book.cover.prompt = finishing.cover_prompt
     store.save_cover(book.cover)
+    # The welcome and thank-you pages the model wrote; editable in the settings.
+    store.save_settings(
+        book,
+        welcome_title=finishing.front.title[:120],
+        welcome_text=finishing.front.text[:1500],
+        thanks_title=finishing.back.title[:120],
+        thanks_text=finishing.back.text[:600],
+    )
 
 
 def bible_character(

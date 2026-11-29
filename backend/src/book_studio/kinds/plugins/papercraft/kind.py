@@ -13,6 +13,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
 from book_studio.kinds.plugins.manga.kind import ComicProvider
 
@@ -47,7 +48,7 @@ class PapercraftBriefing(BaseModel):
     puzzle_count: int = Field(default=12, ge=1, le=200, title="Quantidade de moldes")
 
 
-class PapercraftSettings(BaseModel):
+class _PapercraftSettingsBase(BaseModel):
     models: list[PapercraftModel] = Field(
         default_factory=lambda: list(PapercraftModel),
         min_length=1,
@@ -101,6 +102,10 @@ class PapercraftSettings(BaseModel):
         description="Ex.: estilo kawaii colorido, traço técnico limpo, paleta pastel.",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
+
+
+class PapercraftSettings(BookMatterSettings, _PapercraftSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class PapercraftKind:

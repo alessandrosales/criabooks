@@ -15,6 +15,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 
 
 class SudokuDifficulty(StrEnum):
@@ -48,9 +49,13 @@ class SudokuBriefing(BaseModel):
     )
 
 
-class SudokuSettings(BaseModel):
+class _SudokuSettingsBase(BaseModel):
     seed: int | None = Field(default=None, title="Seed", description="Vazio = aleatória.")
     answer_key: bool = Field(default=True, title="Incluir gabarito")
+
+
+class SudokuSettings(BookMatterSettings, _SudokuSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class SudokuPuzzle(BaseModel):

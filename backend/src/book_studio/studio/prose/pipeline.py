@@ -238,6 +238,26 @@ def _chapter_dicts(store: ProseStore, book: ProseBook) -> list[dict[str, Any]]:
     return out
 
 
+def _matter_kwargs(book: ProseBook) -> dict[str, Any]:
+    """Copyright and closing pages of the typeset book (shared publishing settings)."""
+    s = book.settings
+    return {
+        "language": book.language,
+        "imprint": s.imprint,
+        "copyright_year": s.copyright_year,
+        "author_bio": s.author_bio,
+        "include_copyright": s.include_copyright_page,
+        "include_thanks": s.include_thanks_page,
+        "review_url": s.review_url,
+        "more_books_url": s.more_books_url,
+        "welcome_title": s.welcome_title if s.include_welcome_page else "",
+        "welcome_text": s.welcome_text if s.include_welcome_page else "",
+        "thanks_title": s.thanks_title,
+        "thanks_text": s.thanks_text,
+        "include_about": s.include_about_page,
+    }
+
+
 def _prose_page_count(store: ProseStore, book: ProseBook) -> int:
     return print_export.count_prose_pages(
         title=book.title,
@@ -248,6 +268,8 @@ def _prose_page_count(store: ProseStore, book: ProseBook) -> int:
         isbn=book.settings.isbn,
         dedication=book.settings.dedication,
         open_on_recto=book.settings.open_on_recto,
+        publisher_logo=print_export.publisher_logo("vertical"),  # same pages as the export
+        **_matter_kwargs(book),
     )
 
 
@@ -361,6 +383,7 @@ def export_cover(
         synopsis=book.synopsis,
         rtl=False,
         pdfx=pdfx,
+        language=book.language,
     )
     return store.put_document(
         pdf_bytes,
@@ -397,6 +420,7 @@ def export_prose(
             chapters=chapter_dicts,
             isbn=book.settings.isbn,
             dedication=book.settings.dedication,
+            **{k: v for k, v in _matter_kwargs(book).items() if k != "language"},
         )
         return store.put_document(
             epub_bytes,
@@ -420,6 +444,8 @@ def export_prose(
         dedication=book.settings.dedication,
         open_on_recto=book.settings.open_on_recto,
         cover_image=cover_bytes,
+        publisher_logo=print_export.publisher_logo("vertical"),
+        **_matter_kwargs(book),
     )
     if what == "book":
         base_name = f"{_slug(book.title)}-livro.pdf"

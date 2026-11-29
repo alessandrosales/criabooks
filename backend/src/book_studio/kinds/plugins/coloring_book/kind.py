@@ -18,6 +18,7 @@ from book_studio.kinds.domain.kind import (
     Stage,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins.coloring_book.presets import CATEGORY_META, builtin_presets
 from book_studio.kinds.plugins.coloring_book.prompts import PAGE_LAYOUT_PROMPTS
 from book_studio.production.application.spec import PAGE_SIZES_IN, PRINT_PROFILES
@@ -160,7 +161,7 @@ class ColoringBookBriefing(BaseModel):
     )
 
 
-class ColoringBookSettings(BaseModel):
+class _ColoringBookSettingsBase(BaseModel):
     preset_id: PresetId | None = Field(
         default=None,
         title="Estilo (preset)",
@@ -188,7 +189,6 @@ class ColoringBookSettings(BaseModel):
         title="Papel",
         json_schema_extra=_labels({"white": "Branco", "cream": "Creme"}),
     )
-    author: str = Field(default="", max_length=120, title="Autor(a)")
     blank_verso: bool = Field(default=True, title="Verso em branco")
     include_title_page: bool = Field(default=True, title="Folha de rosto")
     include_belongs_to_page: bool = Field(default=True, title='Página "este livro pertence a"')
@@ -292,6 +292,10 @@ class ColoringBookSettings(BaseModel):
         description="Vazio = negativo do preset.",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
+
+
+class ColoringBookSettings(BookMatterSettings, _ColoringBookSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 COLORING_STAGES: tuple[Stage, ...] = GUIDED_STAGES

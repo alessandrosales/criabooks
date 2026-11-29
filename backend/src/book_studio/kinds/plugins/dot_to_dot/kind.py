@@ -15,6 +15,7 @@ from book_studio.kinds.domain.kind import (
     KindDescriptor,
     ValidationIssue,
 )
+from book_studio.kinds.domain.matter_settings import BookMatterSettings
 from book_studio.kinds.plugins._illustrated.identity import PROVIDER_MODEL_EXTRA
 from book_studio.kinds.plugins.manga.kind import ComicProvider
 
@@ -30,7 +31,7 @@ class DotToDotBriefing(BaseModel):
     puzzle_count: int = Field(default=24, ge=1, le=200, title="Quantidade de páginas")
 
 
-class DotToDotSettings(BaseModel):
+class _DotToDotSettingsBase(BaseModel):
     dot_count: int = Field(default=24, ge=8, le=80, title="Pontos por desenho")
     seed: int | None = Field(default=None, title="Seed", description="Vazio = aleatória.")
     answer_key: bool = Field(default=True, title="Incluir gabarito")
@@ -59,6 +60,10 @@ class DotToDotSettings(BaseModel):
         title="Notas de estilo",
         json_schema_extra={"x-ui-widget": "textarea"},
     )
+
+
+class DotToDotSettings(BookMatterSettings, _DotToDotSettingsBase):
+    """The Kind's own settings followed by the shared publishing data."""
 
 
 class DotPoint(BaseModel):

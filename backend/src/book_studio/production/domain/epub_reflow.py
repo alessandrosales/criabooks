@@ -6,7 +6,30 @@ import html
 import uuid
 import zipfile
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Any
+
+from book_studio.production.domain.matter import DEFAULT_IMPRINT, text
+
+
+def _xhtml(title: str, body: str) -> str:
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<html xmlns="http://www.w3.org/1999/xhtml">\n'
+        f'<head><title>{html.escape(title)}</title><link rel="stylesheet" href="styles.css"/>'
+        "</head>\n"
+        f"<body>{body}</body>\n"
+        "</html>\n"
+    )
+
+
+def _p(value: str, css: str = "first") -> str:
+    return f'<p class="{css}">{html.escape(value)}</p>'
+
+
+def _link(url: str) -> str:
+    safe = html.escape(url.strip(), quote=True)
+    return f'<p class="center"><a href="{safe}">{safe}</a></p>'
 
 
 def compose_epub_reflow(
@@ -17,6 +40,18 @@ def compose_epub_reflow(
     chapters: Sequence[dict[str, Any]],
     isbn: str = "",
     dedication: str = "",
+    imprint: str = "",
+    copyright_year: int | None = None,
+    author_bio: str = "",
+    include_copyright: bool = True,
+    include_thanks: bool = False,
+    review_url: str = "",
+    more_books_url: str = "",
+    welcome_title: str = "",
+    welcome_text: str = "",
+    thanks_title: str = "",
+    thanks_text: str = "",
+    include_about: bool = False,
 ) -> bytes:
     """Builds a valid EPUB 3 Reflowable package with semantic chapters, CSS and inline figures."""
     import io
@@ -41,7 +76,18 @@ def compose_epub_reflow(
         "figure{margin:1.4em 0;text-align:center;page-break-inside:avoid;}\n"
         "figure img{max-width:100%;height:auto;}\n"
         "figcaption{font-size:0.85em;font-style:italic;margin-top:0.4em;}\n"
+        "p.small{font-size:0.8em;text-indent:0;}\n"
+        "p.center{text-indent:0;text-align:center;}\n"
     )
+
+    def add_page(item_id: str, page_title: str, body: str) -> None:
+        manifest.append(
+            f'<item id="{item_id}" href="{item_id}.xhtml" media-type="application/xhtml+xml"/>'
+        )
+        spine.append(f'<itemref idref="{item_id}"/>')
+        zf.writestr(
+            f"OEBPS/{item_id}.xhtml", _xhtml(page_title, body), compress_type=zipfile.ZIP_DEFLATED
+        )
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
@@ -59,19 +105,35 @@ def compose_epub_reflow(
         zf.writestr("META-INF/container.xml", container, compress_type=zipfile.ZIP_DEFLATED)
         zf.writestr("OEBPS/styles.css", css, compress_type=zipfile.ZIP_DEFLATED)
 
+        if include_copyright:
+            holder = author.strip() or imprint.strip() or DEFAULT_IMPRINT
+            year = copyright_year or datetime.now(UTC).year
+            lines = [
+                title,
+                f"© {year} {holder}. {text(language, 'rights')}",
+                text(language, "notice"),
+                *([f"ISBN {isbn.strip()}"] if isbn.strip() else []),
+                *(
+                    [text(language, "published_by", imprint=imprint.strip())]
+                    if imprint.strip()
+                    else []
+                ),
+                text(language, "created_with"),
+            ]
+            add_page("copyright", "Copyright", "".join(_p(line, "small") for line in lines))
+
         if dedication.strip():
-            manifest.append(
-                '<item id="dedication" href="dedication.xhtml" media-type="application/xhtml+xml"/>'
+            add_page(
+                "dedication",
+                text(language, "dedication"),
+                f'<p class="first"><em>{html.escape(dedication.strip())}</em></p>',
             )
-            spine.append('<itemref idref="dedication"/>')
-            ded_xhtml = (
-                '<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<html xmlns="http://www.w3.org/1999/xhtml">\n'
-                f'<head><title>Dedicatória</title><link rel="stylesheet" href="styles.css"/></head>\n'
-                f'<body><p class="first"><em>{html.escape(dedication.strip())}</em></p></body>\n'
-                "</html>\n"
-            )
-            zf.writestr("OEBPS/dedication.xhtml", ded_xhtml, compress_type=zipfile.ZIP_DEFLATED)
+
+        if welcome_text.strip():
+            heading = welcome_title.strip()
+            body = f"<h1>{html.escape(heading)}</h1>" if heading else ""
+            body += "".join(_p(p) for p in welcome_text.split("\n") if p.strip())
+            add_page("welcome", heading or title, body)
 
         for idx, ch in enumerate(chapters, start=1):
             ch_title = str(ch.get("title") or f"Capítulo {idx}")
@@ -111,11 +173,35 @@ def compose_epub_reflow(
             )
             zf.writestr(f"OEBPS/{fname}", ch_xhtml, compress_type=zipfile.ZIP_DEFLATED)
 
+        if include_thanks:
+            heading = thanks_title.strip() or text(language, "thanks_title")
+            body = f"<h1>{html.escape(heading)}</h1>"
+            if thanks_text.strip():
+                body += _p(thanks_text.strip())
+            body += _p(text(language, "review_ask"))
+            if review_url.strip():
+                body += _link(review_url)
+            add_page("thanks", text(language, "thanks_title"), body)
+        if more_books_url.strip():
+            name = author.strip() or imprint.strip() or DEFAULT_IMPRINT
+            body = f"<h1>{html.escape(text(language, 'more_heading'))}</h1>"
+            body += _p(text(language, "more_by", name=name)) + _link(more_books_url)
+            add_page("more-books", text(language, "more_heading"), body)
+        if include_about:
+            body = ""
+            if author_bio.strip():
+                body += f"<h1>{html.escape(text(language, 'about_author'))}</h1>"
+                body += "".join(_p(p) for p in author_bio.split("\n") if p.strip())
+            publisher = imprint.strip() or DEFAULT_IMPRINT
+            body += f"<h1>{html.escape(text(language, 'about_publisher'))}</h1>"
+            body += _p(text(language, "publisher_text", imprint=publisher))
+            add_page("about", text(language, "about_publisher"), body)
+
         nav_xhtml = (
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">\n'
             f"<head><title>{safe_title}</title></head>\n"
-            f'<body><nav epub:type="toc"><h1>Sumário</h1><ol>{"".join(nav_items)}</ol></nav></body>\n'
+            f'<body><nav epub:type="toc"><h1>{html.escape(text(language, "contents"))}</h1><ol>{"".join(nav_items)}</ol></nav></body>\n'
             "</html>\n"
         )
         zf.writestr("OEBPS/nav.xhtml", nav_xhtml, compress_type=zipfile.ZIP_DEFLATED)

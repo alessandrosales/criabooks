@@ -31,6 +31,7 @@ from book_studio.generation.application.images import (
 )
 from book_studio.production.application.ports import ColorMode, PdfxConverter
 from book_studio.production.application.rendering import (
+    BookMatter,
     CoverGeometry,
     compose_cover_pdf,
     compose_prose_pdf,
@@ -56,6 +57,7 @@ from book_studio.publishing.application.service import (
 )
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.ids import WorkspaceId
+from book_studio.studio.matter import matter_issues
 
 COVER_BLOCK = "cover_art"
 _PRODUCTION_ASSETS = Path(__file__).resolve().parents[1] / "production" / "assets"
@@ -305,6 +307,7 @@ def compute_image_preflight(
     rtl: bool = False,
     missing_pages_error: str = "Há páginas pendentes.",
     extra_warnings: Sequence[str] = (),
+    matter: BookMatter | None = None,
 ) -> Preflight:
     errors: list[str] = []
     warnings: list[str] = []
@@ -333,7 +336,11 @@ def compute_image_preflight(
             include_color_test_page=False,
             profile=None,
             rtl=rtl,
+            matter=matter,
         )
+        matter_errors, matter_warnings = matter_issues(base_ops, cfg.language)
+        errors.extend(matter_errors)
+        warnings.extend(matter_warnings)
         physical_pages = len(base_ops) + extra_pages
         rounded = profile.padded_pages(physical_pages)
 
@@ -371,6 +378,7 @@ def compute_image_preflight(
             include_color_test_page=False,
             profile=profile,
             rtl=rtl,
+            matter=matter,
         )
         try:
             adjustments = interior_adjustments(ops_for_profile, cfg, profile, rtl=rtl)
@@ -440,7 +448,9 @@ def count_prose_pages(
     isbn: str,
     dedication: str,
     open_on_recto: bool,
+    **matter: Any,
 ) -> int:
+    """Pages of the typeset book; ``matter`` takes the same extras as ``compose_prose_pdf``."""
     if not chapters:
         return 0
     counts: list[int] = []
@@ -454,6 +464,7 @@ def count_prose_pages(
         dedication=dedication,
         open_on_recto=open_on_recto,
         page_count_out=counts,
+        **matter,
     )
     return counts[0] if counts else 0
 
@@ -577,6 +588,7 @@ def build_wrap_cover_pdf(
     synopsis: str = "",
     rtl: bool = False,
     pdfx: PdfxConverter | None = None,
+    language: str = "en",
 ) -> tuple[bytes, str]:
     pages = publishable_pages(profile, interior_pages)
     geo = cover_geometry(trim_in, profile.spine_in(pages, paper), profile.bleed_in, rtl=rtl)
@@ -595,6 +607,7 @@ def build_wrap_cover_pdf(
             publisher_logo=publisher_logo("horizontal"),
             spine_text=spine_text_allowed(profile, pages, geo),
             barcode_area=profile.id == "kdp_paperback",
+            language=language,
         )
         raw = out_path.read_bytes()
     return finish_pdf_bytes(
