@@ -4559,6 +4559,149 @@
         }
       }
     },
+    "/api/coloring/{publication_id}/matter": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Matter",
+        "description": "How many front/back pages surround the illustrations (the reader shows them too).",
+        "operationId": "getColoringMatter",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatterOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/coloring/{publication_id}/matter/{side}/{index}": {
+      "get": {
+        "tags": [
+          "coloring"
+        ],
+        "summary": "Matter Page",
+        "operationId": "getColoringMatterPage",
+        "parameters": [
+          {
+            "name": "publication_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Publication Id"
+            }
+          },
+          {
+            "name": "side",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "front",
+                "back"
+              ],
+              "type": "string",
+              "title": "Side"
+            }
+          },
+          {
+            "name": "index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Index"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/coloring/{publication_id}/cover-geometry": {
       "get": {
         "tags": [
@@ -10034,6 +10177,29 @@
           "tiny_region_allowance"
         ],
         "title": "LineReport"
+      },
+      "MatterOut": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "front": {
+            "type": "integer",
+            "title": "Front"
+          },
+          "back": {
+            "type": "integer",
+            "title": "Back"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "front",
+          "back"
+        ],
+        "title": "MatterOut"
       },
       "ModelOption": {
         "properties": {

@@ -6,12 +6,13 @@ Fast edits run in the request; anything that calls a provider is enqueued as a j
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 import anyio
 from fastapi import APIRouter, File, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from book_studio.assets.application.service import MediaType
@@ -774,6 +775,46 @@ async def preflight(publication_id: str, ws: WorkspaceDep, runtime: RuntimeDep) 
     store = _store(runtime, ws, publication_id)
     book = store.load()
     return await anyio.to_thread.run_sync(export.preflight, store, book, runtime.pdfx)
+
+
+class MatterOut(BaseModel):
+    version: str
+    front: int
+    back: int
+
+
+def _matter(
+    runtime: RuntimeDep, ws: WorkspaceDep, publication_id: str
+) -> tuple[list[bytes], list[bytes]]:
+    return export.matter_preview(_store(runtime, ws, publication_id).load())
+
+
+@router.get("/matter", response_model=MatterOut, operation_id="getColoringMatter")
+async def matter(publication_id: str, ws: WorkspaceDep, runtime: RuntimeDep) -> MatterOut:
+    """How many front/back pages surround the illustrations (the reader shows them too)."""
+    front, back = await anyio.to_thread.run_sync(_matter, runtime, ws, publication_id)
+    digest = hashlib.sha1(b"".join([*front, *back])).hexdigest()[:12]
+    return MatterOut(version=digest, front=len(front), back=len(back))
+
+
+@router.get(
+    "/matter/{side}/{index}",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}},
+    operation_id="getColoringMatterPage",
+)
+async def matter_page(
+    publication_id: str,
+    side: Literal["front", "back"],
+    index: int,
+    ws: WorkspaceDep,
+    runtime: RuntimeDep,
+) -> Response:
+    front, back = await anyio.to_thread.run_sync(_matter, runtime, ws, publication_id)
+    pages = front if side == "front" else back
+    if not 0 <= index < len(pages):
+        raise NotFoundError("Página não encontrada")
+    return Response(pages[index], media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 @router.get(

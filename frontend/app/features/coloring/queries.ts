@@ -12,6 +12,7 @@ export const coloringKeys = {
   lines: (id: string) => ["publications", id, "coloring", "lines"] as const,
   preflight: (id: string) => ["publications", id, "coloring", "preflight"] as const,
   geometry: (id: string) => ["publications", id, "coloring", "geometry"] as const,
+  matter: (id: string) => ["publications", id, "coloring", "matter"] as const,
   presets: ["coloring", "presets"] as const,
 }
 
@@ -43,6 +44,19 @@ export function usePreflight(id: string) {
     queryKey: coloringKeys.preflight(id),
     queryFn: () => unwrap(api.GET("/api/coloring/{publication_id}/preflight", pub(id))),
   })
+}
+
+/** Front/back pages (title, copyright, welcome, thanks, about) that the reader shows around the art. */
+export function useMatterPages(id: string) {
+  return useQuery({
+    queryKey: coloringKeys.matter(id),
+    queryFn: () => unwrap(api.GET("/api/coloring/{publication_id}/matter", pub(id))),
+    refetchOnMount: "always",
+  })
+}
+
+export function matterPageUrl(id: string, side: "front" | "back", index: number, version: string) {
+  return `${API_BASE_URL}/api/coloring/${id}/matter/${side}/${index}?v=${version}`
 }
 
 export function useCoverGeometry(id: string) {

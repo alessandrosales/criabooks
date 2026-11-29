@@ -6,23 +6,43 @@ import { ExportWorkspace } from "~/features/guide/ExportWorkspace"
 import { revisionUrl } from "~/lib/api/client"
 import type { ColoringBook } from "~/lib/api/types"
 import { JobButton } from "../components"
-import { useCoverGeometry, usePreflight } from "../queries"
+import { matterPageUrl, useCoverGeometry, useMatterPages, usePreflight } from "../queries"
 
-function buildBookPages(book: ColoringBook, singleSided: boolean): ReactNode[] {
-  const out: ReactNode[] = []
+type Matter = { front: number; back: number; version: string }
+
+function matterNodes(book: ColoringBook, side: "front" | "back", matter?: Matter): ReactNode[] {
+  if (!matter) return []
+  return Array.from({ length: matter[side] }, (_, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: fixed, ordered pages that never reorder
+    <div key={`${side}-${i}`} className="flex h-full items-center justify-center">
+      <img
+        src={matterPageUrl(book.id, side, i, matter.version)}
+        alt=""
+        draggable={false}
+        className="pointer-events-none max-h-full max-w-full object-contain"
+      />
+    </div>
+  ))
+}
+
+function BlankPage({ id }: { id: string }) {
+  return (
+    <div key={id} className="flex h-full items-center justify-center p-6 text-center">
+      <span className="max-w-[20ch] text-[11px] text-[#9b9387]">
+        Verso em branco (evita vazamento ao colorir)
+      </span>
+    </div>
+  )
+}
+
+function buildBookPages(book: ColoringBook, singleSided: boolean, matter?: Matter): ReactNode[] {
+  const out: ReactNode[] = matterNodes(book, "front", matter)
+  // Printed single-sided: every drawing sits on a right-hand (odd) page and its back is blank,
+  // so the first drawing needs a blank before it when it would land on a left-hand page.
+  if (singleSided && book.pages.length > 0 && (out.length + 1) % 2 === 0) {
+    out.push(<BlankPage key="blank-lead" id="blank-lead" />)
+  }
   for (const page of book.pages) {
-    if (singleSided) {
-      out.push(
-        <div
-          key={`blank-${page.id}`}
-          className="flex h-full items-center justify-center p-6 text-center"
-        >
-          <span className="max-w-[20ch] text-[11px] text-[#9b9387]">
-            Verso em branco (evita vazamento ao colorir)
-          </span>
-        </div>,
-      )
-    }
     out.push(
       <div key={page.id} className="flex h-full flex-col items-center justify-between gap-2">
         <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
@@ -44,7 +64,9 @@ function buildBookPages(book: ColoringBook, singleSided: boolean): ReactNode[] {
         )}
       </div>,
     )
+    if (singleSided) out.push(<BlankPage key={`blank-${page.id}`} id={`blank-${page.id}`} />)
   }
+  out.push(...matterNodes(book, "back", matter))
   return out
 }
 
@@ -52,6 +74,7 @@ export function ExportStage({ book }: { book: ColoringBook }) {
   const { t } = useTranslation()
   const geometry = useCoverGeometry(book.id)
   const preflight = usePreflight(book.id)
+  const matterQuery = useMatterPages(book.id)
   const [singleSided, setSingleSided] = useState(true)
 
   const g = geometry.data
@@ -67,7 +90,11 @@ export function ExportStage({ book }: { book: ColoringBook }) {
   const coverImageUrl = book.cover.revision_id ? revisionUrl(book.cover.revision_id) : undefined
   const blurb =
     book.synopsis.trim() || `${bookTitle} — ${donePages} páginas ilustradas prontas para impressão.`
-  const discretePages = useMemo(() => buildBookPages(book, singleSided), [book, singleSided])
+  const matter = matterQuery.data
+  const discretePages = useMemo(
+    () => buildBookPages(book, singleSided, matter),
+    [book, singleSided, matter],
+  )
 
   const checklist = [
     {

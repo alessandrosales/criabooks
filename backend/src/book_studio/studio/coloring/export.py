@@ -32,7 +32,7 @@ from book_studio.production.application.rendering import (
     interior_adjustments,
     plan_interior,
 )
-from book_studio.production.application.spec import PrintProfile, get_profile
+from book_studio.production.application.spec import PAGE_SIZES_IN, PrintProfile, get_profile
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
 from book_studio.studio.coloring.book import Book, BookStore, provenance
@@ -320,6 +320,34 @@ def _fit_on_page(png: bytes, size: tuple[int, int]) -> bytes:
     out = io.BytesIO()
     canvas.save(out, format="PNG", optimize=True)
     return out.getvalue()
+
+
+_PREVIEW_DPI = 100
+
+
+def matter_preview(book: Book) -> tuple[list[bytes], list[bytes]]:
+    """Front and back pages (title, copyright, welcome, thanks, about...) as PNGs, in book order.
+
+    Same layouts as the exported EPUB, drawn at the trim size, for the in-app reader.
+    """
+    s = book.settings
+    width_in, height_in = PAGE_SIZES_IN[s.page_size.value]
+    size = (round(width_in * _PREVIEW_DPI), round(height_in * _PREVIEW_DPI))
+    matter = book_matter(book)
+    logo = _publisher_logo("vertical")
+    front = epub_front_matter(
+        size,
+        title=book.title,
+        author=book.author,
+        synopsis=book.story_synopsis,
+        language=book.language,
+        include_title=s.include_title_page,
+        include_belongs_to=s.include_belongs_to_page,
+        include_color_test=s.include_color_test_page,
+        matter=matter,
+        logo=logo,
+    )
+    return list(front), list(epub_back_matter(size, matter, logo))
 
 
 def export_epub_fxl(store: BookStore, book: Book) -> str:
