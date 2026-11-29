@@ -74,6 +74,10 @@ class BookConfig(BaseModel):
     language: str = "en"
 
     page_size: PageSizeName = "letter_8.5x11"
+    # Trim sizes that are not in PAGE_SIZES_IN (US comic, 7x10, B6...): the exact size wins
+    # over ``page_size``, which then only holds the nearest tabulated one.
+    trim_override_in: tuple[float, float] | None = None
+    trim_key: str = ""
     margin_inner_in: float = Field(default=0.75, ge=0.0)
     margin_outer_in: float = Field(default=0.5, ge=0.0)
     margin_top_in: float = Field(default=0.5, ge=0.0)
@@ -102,7 +106,12 @@ class BookConfig(BaseModel):
 
     @property
     def trim_size_in(self) -> tuple[float, float]:
-        return PAGE_SIZES_IN[self.page_size]
+        return self.trim_override_in or PAGE_SIZES_IN[self.page_size]
+
+    @property
+    def size_key(self) -> str:
+        """Name of the chosen trim size, tabulated or not."""
+        return self.trim_key or self.page_size
 
     @property
     def page_size_pt(self) -> tuple[float, float]:

@@ -65,6 +65,8 @@ _PRODUCTION_ASSETS = Path(__file__).resolve().parents[1] / "production" / "asset
 EXTRA_TRIM_IN: dict[str, tuple[float, float]] = {
     "5.5x8.5": (5.5, 8.5),
     "7x10": (7.0, 10.0),
+    "6.69x9.61": (6.69, 9.61),  # US comic
+    "b6": (round(128 / 25.4, 3), round(182 / 25.4, 3)),  # tankobon, same as b6_jp
 }
 
 ExportWhat = Literal["interior", "interior_preview", "book", "cover"]
@@ -234,8 +236,9 @@ def book_config_for(
     include_title_page: bool = True,
     blank_verso: bool = False,
 ) -> BookConfig:
-    size_key, _ = resolve_page_size(settings_raw, default=default_size)
-    page_size: PageSizeName = size_key if size_key in PAGE_SIZES_IN else default_size  # type: ignore[assignment]
+    size_key, trim_in = resolve_page_size(settings_raw, default=default_size)
+    tabulated = size_key in PAGE_SIZES_IN
+    page_size: PageSizeName = size_key if tabulated else default_size  # type: ignore[assignment]
     bleed_raw = settings_raw.get("bleed_in")
     bleed_in = float(bleed_raw) if isinstance(bleed_raw, (int, float)) else 0.0
     return BookConfig(
@@ -243,6 +246,8 @@ def book_config_for(
         author=author,
         language=language,
         page_size=page_size,
+        trim_override_in=None if tabulated else trim_in,
+        trim_key="" if tabulated else size_key,
         bleed_in=max(0.0, min(0.5, bleed_in)),
         dpi=300,
         pages=max(1, pages),
@@ -359,7 +364,7 @@ def compute_image_preflight(
                 f"{rounded - physical_pages} página(s) em branco serão adicionadas para fechar "
                 f"múltiplo de {profile.page_multiple}."
             )
-        if profile.supported_sizes and cfg.page_size not in profile.supported_sizes:
+        if profile.supported_sizes and cfg.size_key not in profile.supported_sizes:
             errors.append(f"O formato escolhido não é um tamanho padrão de {profile.name}.")
 
         gutter = profile.gutter_in(rounded)
@@ -506,11 +511,7 @@ def compute_prose_preflight(
             f"{rounded - physical_pages} página(s) em branco serão adicionadas para fechar "
             f"múltiplo de {profile.page_multiple}."
         )
-    if (
-        profile.supported_sizes
-        and size_key in PAGE_SIZES_IN
-        and size_key not in profile.supported_sizes
-    ):
+    if profile.supported_sizes and size_key not in profile.supported_sizes:
         errors.append(f"O formato escolhido não é um tamanho padrão de {profile.name}.")
 
     gutter = profile.gutter_in(max(1, rounded))

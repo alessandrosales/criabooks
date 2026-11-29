@@ -72,6 +72,10 @@ KDP_SIZES = frozenset(
         "5x8",
         "square_8.5x8.5",
         "square_8.25x8.25",
+        # Standard KDP trims that the comic and prose kinds offer.
+        "5.5x8.5",
+        "6.69x9.61",
+        "7x10",
     }
 )
 
