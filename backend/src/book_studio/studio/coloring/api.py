@@ -819,12 +819,12 @@ async def matter_page(
 
 @router.get(
     "/cover-geometry",
-    response_model=export.CoverGeometryOut,
+    response_model=export.PublishGeometryOut,
     operation_id="getColoringCoverGeometry",
 )
 async def cover_geometry(
     publication_id: str, ws: WorkspaceDep, runtime: RuntimeDep
-) -> export.CoverGeometryOut:
+) -> export.PublishGeometryOut:
     store = _store(runtime, ws, publication_id)
     book = store.load()
     return await anyio.to_thread.run_sync(export.geometry, store, book, runtime.pdfx)

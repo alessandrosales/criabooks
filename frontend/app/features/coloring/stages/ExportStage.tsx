@@ -123,12 +123,52 @@ export function ExportStage({ book }: { book: ColoringBook }) {
     },
   ]
 
+  const mm = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })
+  const inch = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 3 })
+  const usd = (v: number) =>
+    v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 })
   const specs = g
     ? [
-        { label: t("coloring.export.pages"), value: g.pages },
-        { label: t("coloring.export.spine"), value: g.has_spine ? `${g.spine_mm} mm` : "—" },
+        {
+          label: t("coloring.export.trim"),
+          value: `${inch(g.trim_w_in)} × ${inch(g.trim_h_in)} pol. (${mm(g.trim_w_mm)} × ${mm(g.trim_h_mm)} mm)`,
+        },
+        {
+          label: t("coloring.export.trimClass"),
+          value: g.large_trim ? t("coloring.export.trimLarge") : t("coloring.export.trimRegular"),
+        },
+        {
+          label: t("coloring.export.pages"),
+          value: `${g.pages} (${g.illustrated_pages} ilustradas)`,
+        },
+        {
+          label: t("coloring.export.paper"),
+          value:
+            g.paper === "cream" ? t("coloring.export.paperCream") : t("coloring.export.paperWhite"),
+        },
+        { label: t("coloring.export.ink"), value: t("coloring.export.inkBw") },
+        {
+          label: t("coloring.export.interiorBleed"),
+          value: g.interior_bleed ? t("coloring.export.bleedYes") : t("coloring.export.bleedNo"),
+        },
+        { label: t("coloring.export.dpi"), value: `${g.dpi} dpi` },
+        {
+          label: t("coloring.export.spine"),
+          value: g.has_spine ? `${g.spine_mm} mm (${inch(g.spine_in)} pol.)` : "—",
+        },
         { label: t("coloring.export.bleed"), value: `${g.bleed_mm} mm` },
-        { label: t("coloring.export.wrap"), value: `${g.total_w_mm} × ${g.total_h_mm} mm` },
+        {
+          label: t("coloring.export.wrap"),
+          value: `${g.total_w_mm} × ${g.total_h_mm} mm (${inch(g.total_w_in)} × ${inch(g.total_h_in)} pol.)`,
+        },
+        ...(g.print_cost_usd !== null
+          ? [
+              { label: t("coloring.export.printCost"), value: usd(g.print_cost_usd) },
+              ...(g.min_list_price_usd !== null
+                ? [{ label: t("coloring.export.minPrice"), value: usd(g.min_list_price_usd) }]
+                : []),
+            ]
+          : []),
         {
           label: "PDF/X",
           value: g.pdfx_available ? t("coloring.export.yes") : t("coloring.export.noGs"),

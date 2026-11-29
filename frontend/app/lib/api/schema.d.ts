@@ -3049,6 +3049,59 @@ export interface components {
             /** Kind Locked Reason */
             kind_locked_reason?: string | null;
         };
+        /** PublishGeometryOut */
+        PublishGeometryOut: {
+            /** Profile */
+            profile: string;
+            /** Profile Name */
+            profile_name: string;
+            /** Pages */
+            pages: number;
+            /** Paper */
+            paper: string;
+            /** Has Spine */
+            has_spine: boolean;
+            /** Spine Mm */
+            spine_mm: number;
+            /** Spine Text */
+            spine_text: boolean;
+            /** Bleed Mm */
+            bleed_mm: number;
+            /** Total W Mm */
+            total_w_mm: number;
+            /** Total H Mm */
+            total_h_mm: number;
+            /** Cover Ready */
+            cover_ready: boolean;
+            /** Pdfx Available */
+            pdfx_available: boolean;
+            /** Trim W In */
+            trim_w_in: number;
+            /** Trim H In */
+            trim_h_in: number;
+            /** Trim W Mm */
+            trim_w_mm: number;
+            /** Trim H Mm */
+            trim_h_mm: number;
+            /** Interior Bleed */
+            interior_bleed: boolean;
+            /** Spine In */
+            spine_in: number;
+            /** Total W In */
+            total_w_in: number;
+            /** Total H In */
+            total_h_in: number;
+            /** Dpi */
+            dpi: number;
+            /** Large Trim */
+            large_trim: boolean;
+            /** Illustrated Pages */
+            illustrated_pages: number;
+            /** Print Cost Usd */
+            print_cost_usd: number | null;
+            /** Min List Price Usd */
+            min_list_price_usd: number | null;
+        };
         /** PuzzleBookOut */
         PuzzleBookOut: {
             /** Id */
@@ -7072,7 +7125,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CoverGeometryOut"];
+                    "application/json": components["schemas"]["PublishGeometryOut"];
                 };
             };
             /** @description Not Found */

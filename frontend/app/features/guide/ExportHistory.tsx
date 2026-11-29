@@ -32,6 +32,8 @@ export function ExportHistory({ exports }: { exports: ExportItem[] }) {
               <a
                 href={revisionUrl(ex.revision_id)}
                 download={ex.name}
+                target="_blank"
+                rel="noopener noreferrer"
                 className={buttonVariants({ size: "xs" })}
               >
                 <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={2} aria-hidden />

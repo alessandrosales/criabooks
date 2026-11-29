@@ -137,7 +137,7 @@ class Preflight(BaseModel):
     warnings: list[str]
 
 
-class CoverGeometryOut(BaseModel):
+class PublishGeometryOut(BaseModel):
     profile: str
     profile_name: str
     pages: int
@@ -150,6 +150,20 @@ class CoverGeometryOut(BaseModel):
     total_h_mm: float
     cover_ready: bool
     pdfx_available: bool
+    # Data to type into the KDP title setup.
+    trim_w_in: float
+    trim_h_in: float
+    trim_w_mm: float
+    trim_h_mm: float
+    interior_bleed: bool
+    spine_in: float
+    total_w_in: float
+    total_h_in: float
+    dpi: int
+    large_trim: bool
+    illustrated_pages: int
+    print_cost_usd: float | None
+    min_list_price_usd: float | None
 
 
 def preflight(store: BookStore, book: Book, pdfx: PdfxConverter) -> Preflight:
@@ -238,12 +252,32 @@ def preflight(store: BookStore, book: Book, pdfx: PdfxConverter) -> Preflight:
     )
 
 
-def geometry(store: BookStore, book: Book, pdfx: PdfxConverter) -> CoverGeometryOut:
+def _amazon_us_print_cost(pages: int, large: bool) -> float:
+    """Amazon.com black-ink paperback on white/cream paper (KDP "Paperback Printing Cost")."""
+    if pages <= 110:
+        return 2.84 if large else 2.30
+    return round(1.00 + pages * (0.017 if large else 0.012), 2)
+
+
+def _min_list_price(cost: float) -> float:
+    """Lowest list price KDP accepts: 60% royalty from US$ 9.99, 50% at or below US$ 9.98."""
+    at_60 = cost / 0.6
+    if at_60 >= 9.99:
+        return round(at_60 + 0.004, 2)
+    at_50 = cost / 0.5
+    return round(min(at_50, 9.99) + 0.004, 2)
+
+
+def geometry(store: BookStore, book: Book, pdfx: PdfxConverter) -> PublishGeometryOut:
     profile = _profile(book)
     with materialize(store, book) as files:
         pages = len(_interior_ops(book, files, profile))
     geo = _cover_geometry(book, pages)
-    return CoverGeometryOut(
+    trim_w, trim_h = book.config().trim_size_in
+    large = trim_w > 6.12 or trim_h > 9.0
+    kdp_pages = _publishable_pages(profile, pages)
+    cost = _amazon_us_print_cost(kdp_pages, large) if profile.id == "kdp_paperback" else None
+    return PublishGeometryOut(
         profile=profile.id,
         profile_name=profile.name,
         pages=pages,
@@ -256,6 +290,19 @@ def geometry(store: BookStore, book: Book, pdfx: PdfxConverter) -> CoverGeometry
         total_h_mm=round(geo.total_h * 25.4, 1),
         cover_ready=book.cover.revision_id is not None,
         pdfx_available=pdfx.available(),
+        trim_w_in=round(trim_w, 3),
+        trim_h_in=round(trim_h, 3),
+        trim_w_mm=round(trim_w * 25.4, 1),
+        trim_h_mm=round(trim_h * 25.4, 1),
+        interior_bleed=book.config().bleed_in > 0,
+        spine_in=round(geo.spine_w, 3),
+        total_w_in=round(geo.total_w, 3),
+        total_h_in=round(geo.total_h, 3),
+        dpi=book.config().dpi,
+        large_trim=large,
+        illustrated_pages=len(book.pages),
+        print_cost_usd=cost,
+        min_list_price_usd=_min_list_price(cost) if cost is not None else None,
     )
 
 

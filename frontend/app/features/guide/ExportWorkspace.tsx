@@ -395,6 +395,8 @@ export function ExportWorkspace({
                         <a
                           href={revisionUrl(file.revision_id)}
                           download={file.name}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className={buttonVariants({ size: "sm", variant: "outline" })}
                         >
                           {t("coloring.export.download")}

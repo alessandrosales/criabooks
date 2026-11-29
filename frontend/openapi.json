@@ -4726,7 +4726,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CoverGeometryOut"
+                  "$ref": "#/components/schemas/PublishGeometryOut"
                 }
               }
             }
@@ -11242,6 +11242,153 @@
           "sections"
         ],
         "title": "PublicationTreeOut"
+      },
+      "PublishGeometryOut": {
+        "properties": {
+          "profile": {
+            "type": "string",
+            "title": "Profile"
+          },
+          "profile_name": {
+            "type": "string",
+            "title": "Profile Name"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "paper": {
+            "type": "string",
+            "title": "Paper"
+          },
+          "has_spine": {
+            "type": "boolean",
+            "title": "Has Spine"
+          },
+          "spine_mm": {
+            "type": "number",
+            "title": "Spine Mm"
+          },
+          "spine_text": {
+            "type": "boolean",
+            "title": "Spine Text"
+          },
+          "bleed_mm": {
+            "type": "number",
+            "title": "Bleed Mm"
+          },
+          "total_w_mm": {
+            "type": "number",
+            "title": "Total W Mm"
+          },
+          "total_h_mm": {
+            "type": "number",
+            "title": "Total H Mm"
+          },
+          "cover_ready": {
+            "type": "boolean",
+            "title": "Cover Ready"
+          },
+          "pdfx_available": {
+            "type": "boolean",
+            "title": "Pdfx Available"
+          },
+          "trim_w_in": {
+            "type": "number",
+            "title": "Trim W In"
+          },
+          "trim_h_in": {
+            "type": "number",
+            "title": "Trim H In"
+          },
+          "trim_w_mm": {
+            "type": "number",
+            "title": "Trim W Mm"
+          },
+          "trim_h_mm": {
+            "type": "number",
+            "title": "Trim H Mm"
+          },
+          "interior_bleed": {
+            "type": "boolean",
+            "title": "Interior Bleed"
+          },
+          "spine_in": {
+            "type": "number",
+            "title": "Spine In"
+          },
+          "total_w_in": {
+            "type": "number",
+            "title": "Total W In"
+          },
+          "total_h_in": {
+            "type": "number",
+            "title": "Total H In"
+          },
+          "dpi": {
+            "type": "integer",
+            "title": "Dpi"
+          },
+          "large_trim": {
+            "type": "boolean",
+            "title": "Large Trim"
+          },
+          "illustrated_pages": {
+            "type": "integer",
+            "title": "Illustrated Pages"
+          },
+          "print_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Cost Usd"
+          },
+          "min_list_price_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min List Price Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile",
+          "profile_name",
+          "pages",
+          "paper",
+          "has_spine",
+          "spine_mm",
+          "spine_text",
+          "bleed_mm",
+          "total_w_mm",
+          "total_h_mm",
+          "cover_ready",
+          "pdfx_available",
+          "trim_w_in",
+          "trim_h_in",
+          "trim_w_mm",
+          "trim_h_mm",
+          "interior_bleed",
+          "spine_in",
+          "total_w_in",
+          "total_h_in",
+          "dpi",
+          "large_trim",
+          "illustrated_pages",
+          "print_cost_usd",
+          "min_list_price_usd"
+        ],
+        "title": "PublishGeometryOut"
       },
       "PuzzleBookOut": {
         "properties": {
