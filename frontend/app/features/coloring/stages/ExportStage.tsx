@@ -37,9 +37,11 @@ function BlankPage({ id }: { id: string }) {
 
 function buildBookPages(book: ColoringBook, singleSided: boolean, matter?: Matter): ReactNode[] {
   const out: ReactNode[] = matterNodes(book, "front", matter)
+  // Book reserves folio 1 (right-hand) for its built-in `front` title page, so `out[k]`
+  // renders on folio `k + 2` (even = left/verso, odd = right/recto).
   // Printed single-sided: every drawing sits on a right-hand (odd) page and its back is blank,
-  // so the first drawing needs a blank before it when it would land on a left-hand page.
-  if (singleSided && book.pages.length > 0 && (out.length + 1) % 2 === 0) {
+  // so insert a blank lead page when the next slot (`out.length`) would land on a left-hand page.
+  if (singleSided && book.pages.length > 0 && out.length % 2 === 0) {
     out.push(<BlankPage key="blank-lead" id="blank-lead" />)
   }
   for (const page of book.pages) {
