@@ -658,7 +658,9 @@ def generate_cover_png(
         parts.append(f"Author art direction: {custom_prompt.strip()}")
     parts.append(
         f"Include the book title '{title}' cleanly integrated into the upper third of the cover "
-        "in legible, balanced display typography. Full-bleed artwork, no mockups, no 3D book "
+        "in legible, balanced display typography. Keep the title entirely inside a print safe zone: "
+        "at least 10% of the width from the left/right edges and 8% of the height from the "
+        "top/bottom edges, breaking long titles into lines. Full-bleed artwork, no mockups, no 3D book "
         "angles, no watermarks, no barcode."
     )
     prompt = "\n\n".join(parts)

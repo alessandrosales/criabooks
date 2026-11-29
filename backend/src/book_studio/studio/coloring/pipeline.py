@@ -819,6 +819,14 @@ def _cover_lettering(book: Book, title: str) -> str:
     if author:
         lines.append(f'Add the author line "{author}" in small, simple letters.')
     lines.append(
+        "PRINT SAFE ZONE: the cover is trimmed and cropped in print. Keep the title and the "
+        "author line entirely inside the central area, at least 10% of the image width away "
+        "from the left and right edges and at least 8% of the image height away from the top "
+        "and bottom edges. Break a long title into several lines and size it so no letter "
+        "gets close to an edge. Place the author line well above the bottom edge, never "
+        "touching it."
+    )
+    lines.append(
         "Render no other text: no subtitle, slogan, page numbers, publisher name, "
         "barcode or watermark."
     )
