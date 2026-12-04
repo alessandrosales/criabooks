@@ -68,7 +68,8 @@ def _curvature(pts: np.ndarray, span: int) -> np.ndarray:
     cross = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
     dot = (a * b).sum(axis=1)
     ang = np.arctan2(cross, dot)  # pi when straight, smaller when sharp
-    return math.pi - ang
+    turn: np.ndarray = math.pi - ang
+    return turn
 
 
 def _circ_gap(i: int, j: int, n: int) -> int:
