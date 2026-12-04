@@ -509,19 +509,21 @@ def render_comic_page(
             if (provider_inst is not None and book.identity.anchor_revision_id)
             else None
         )
+        takes_references = provider_inst is not None and _supports_references(provider_inst)
+        if not takes_references:
+            anchor_bytes = None  # text-only providers refuse any reference image
         total_panels = len(page.panels)
         sheet_cache: dict[str, bytes] = {}
         for i, p in enumerate(page.panels, start=1):
             check_cancelled()
             if on_panel is not None:
                 on_panel(i - 1, total_panels)
+            p.pop("error", None)
             prompt = str(p.get("prompt", "")).strip()
             if provider_inst is not None and prompt:
                 try:
                     sheets = (
-                        _sheet_references(store, book, p, sheet_cache)
-                        if _supports_references(provider_inst)
-                        else []
+                        _sheet_references(store, book, p, sheet_cache) if takes_references else []
                     )
 
                     def draw(
@@ -544,9 +546,10 @@ def render_comic_page(
                     img = judged.image
                     if judged.judged:
                         p["qa"] = judged.summary()
-                except Exception:
+                except Exception as exc:
                     check_cancelled()
-                    panel_imgs.append(None)
+                    p["error"] = str(exc)[:300] or type(exc).__name__
+                    panel_imgs.append(_stored_panel(store, p))
                     continue
                 p["art_revision_id"] = _store_panel(store, page, i, img)
                 panel_imgs.append(img)
@@ -558,8 +561,11 @@ def render_comic_page(
             on_panel(total_panels, total_panels)
         _compose_and_save(store, book, page, panel_imgs)
     except (CancelRequestedError, PauseRequestedError):
-        page.status = "done" if page.art_revision_id else "pending"
-        page.error = None
+        page.error = _panel_failures(page)
+        if page.error:
+            page.status = "error"
+        else:
+            page.status = "done" if page.art_revision_id else "pending"
         page.updated_at = utcnow()
         store.save_page(page)
         raise
@@ -601,6 +607,15 @@ def _stored_panel(store: ComicStore, panel: dict[str, Any]) -> Image.Image | Non
         return None
 
 
+def _panel_failures(page: ComicPageState) -> str | None:
+    """Message for the panels whose last drawing failed; None when there are none."""
+    failed = [(i, p["error"]) for i, p in enumerate(page.panels, start=1) if p.get("error")]
+    if not failed:
+        return None
+    numbers = ", ".join(str(i) for i, _error in failed)
+    return f"Falha ao gerar o(s) quadro(s) {numbers}: {failed[0][1]}"
+
+
 def _compose_and_save(
     store: ComicStore,
     book: ComicBook,
@@ -623,8 +638,8 @@ def _compose_and_save(
         asset_id=art_asset,
     )
     store.set_page_art(page, rev_id)
-    page.status = "done"
-    page.error = None
+    page.error = _panel_failures(page)
+    page.status = "error" if page.error else "done"
     page.review = None
     page.updated_at = utcnow()
     store.save_page(page)
@@ -662,6 +677,7 @@ def edit_comic_page(
     store.save_page(page)
     try:
         panel_imgs: list[Image.Image | None] = []
+        sheet_cache: dict[str, bytes] = {}
         for i, p in enumerate(page.panels, start=1):
             check_cancelled()
             current = _stored_panel(store, p)
@@ -674,13 +690,23 @@ def edit_comic_page(
                 f"dos balões; altere apenas: {text}.\nQuadro original: {_panel_prompt(book, p)}"
             )
             source = store.read(p["art_revision_id"]) if current is not None else None
+            # The requested change may bring in a character the panel did not have yet.
+            wanted = {**p, "prompt": f"{scene}\n{text}"}
+            sheets = (
+                _sheet_references(store, book, wanted, sheet_cache)
+                if _supports_references(provider_inst)
+                else []
+            )
             img = generate_matching(
                 provider_inst,
                 prompt,
                 target_size=_panel_target(page, i),
                 style_reference=anchor_bytes,
                 edit_source=source,
+                references=sheets or None,
+                keep_colors=True,
             )
+            p.pop("error", None)
             p["art_revision_id"] = _store_panel(store, page, i, img)
             note = f"Ajuste: {text}"
             p["prompt"] = f"{scene}\n{note}".strip()[:1200]
@@ -688,13 +714,16 @@ def edit_comic_page(
         check_cancelled()
         _compose_and_save(store, book, page, panel_imgs)
     except (CancelRequestedError, PauseRequestedError):
-        page.status = "done" if page.art_revision_id else "pending"
-        page.error = None
+        page.error = _panel_failures(page)
+        if page.error:
+            page.status = "error"
+        else:
+            page.status = "done" if page.art_revision_id else "pending"
         page.updated_at = utcnow()
         store.save_page(page)
         raise
     except Exception as exc:
-        page.status = "done" if page.art_revision_id else "error"
+        page.status = "done" if page.art_revision_id and not _panel_failures(page) else "error"
         page.error = str(exc)
         page.updated_at = utcnow()
         store.save_page(page)
