@@ -97,8 +97,6 @@ def build_runtime(settings: Settings | None = None) -> Runtime:
 
 def _install_providers(settings: Settings) -> None:
     """Registers the image providers and installs the text LLM and account adapters."""
-    import book_studio.generation.infrastructure.providers.gemini
-    import book_studio.generation.infrastructure.providers.openai
     from book_studio.generation.infrastructure.codex_login import CodexLogin
     from book_studio.generation.infrastructure.text_llm import DefaultTextLLM
 

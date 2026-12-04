@@ -1748,7 +1748,7 @@ export interface components {
              * @default
              * @enum {string}
              */
-            provider: "" | "codex" | "openai" | "gemini";
+            provider: "" | "codex";
             /**
              * Model
              * @default

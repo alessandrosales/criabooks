@@ -112,8 +112,7 @@ def suggest_briefing(
 
     if not available_text_providers():
         raise InvalidInputError(
-            "Nenhum provedor de texto conectado. Conecte o ChatGPT em Configurações ou defina "
-            "OPENAI_API_KEY / GEMINI_API_KEY."
+            "Nenhum provedor de texto conectado. Conecte o ChatGPT em Configurações."
         )
 
     instructions = (
@@ -165,8 +164,7 @@ def suggest_publication_title(
 
     if not available_text_providers():
         raise InvalidInputError(
-            "Nenhum provedor de texto conectado. Conecte o ChatGPT em Configurações ou defina "
-            "OPENAI_API_KEY / GEMINI_API_KEY."
+            "Nenhum provedor de texto conectado. Conecte o ChatGPT em Configurações."
         )
 
     instructions = (

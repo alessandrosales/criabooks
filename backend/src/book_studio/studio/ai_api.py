@@ -6,7 +6,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from book_studio.generation.application import accounts
-from book_studio.studio.ai import PREFERENCE_KEY, ProviderName
+from book_studio.studio.ai import PREFERENCE_KEY, ProviderName, parse_choice
 from book_studio.web.deps import WorkspaceServiceDep
 from book_studio.web.errors import ERROR_RESPONSES
 
@@ -26,10 +26,8 @@ _STATIC_MODELS: dict[str, list[str]] = {
         "gpt-6.2-astra",
         "gpt-6.2-sol",
     ],
-    "openai": ["gpt-image-1", "dall-e-3"],
-    "gemini": ["imagen-3.0-generate-002", "imagen-3.0-fast-generate-001"],
 }
-_DEFAULTS = {"codex": "gpt-5.4-mini", "openai": "gpt-image-1", "gemini": "imagen-3.0-generate-002"}
+_DEFAULTS = {"codex": "gpt-5.4-mini"}
 
 
 router = APIRouter(prefix="/ai", tags=["ai"], responses=ERROR_RESPONSES)
@@ -69,9 +67,10 @@ def _models(name: str) -> list[ModelOption]:
 
 
 def _out(raw: dict[str, object]) -> AiSettingsOut:
+    choice = parse_choice(raw)
     return AiSettingsOut(
-        provider=str(raw.get("provider") or ""),
-        model=str(raw.get("model") or ""),
+        provider=choice.provider,
+        model=choice.model or "",
         providers=[
             AiProviderOut(
                 name=s.name, label=s.label, ready=s.ready, detail=s.detail, models=_models(s.name)

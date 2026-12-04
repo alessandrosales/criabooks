@@ -7668,9 +7668,7 @@
             "type": "string",
             "enum": [
               "",
-              "codex",
-              "openai",
-              "gemini"
+              "codex"
             ],
             "title": "Provider",
             "default": ""

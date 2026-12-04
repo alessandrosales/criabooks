@@ -15,7 +15,7 @@ import {
 import { cn } from "~/lib/utils"
 import { useAiSettings, useCodexAction, useCodexStatus, useSaveAiSettings } from "./queries"
 
-type ProviderName = "" | "codex" | "openai" | "gemini"
+type ProviderName = "" | "codex"
 
 /** ChatGPT plan login: device code, then the page updates by itself. */
 export function CodexConnect() {

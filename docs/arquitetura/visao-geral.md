@@ -23,7 +23,7 @@ book-studio/
     └──────────────────  Worker (book-studio-worker) ───────┘
                               │ chama
                               ▼
-                 Provedores (codex · openai · gemini)     BlobStorage (var/blobs/)
+                 Provedor (codex)                         BlobStorage (var/blobs/)
 ```
 
 - **API**: valida, persiste e enfileira. Nunca chama provedor de IA dentro da request ([ADR-0011](adr/0011-jobs-no-banco-worker-sse.md)).

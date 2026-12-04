@@ -1,4 +1,4 @@
-"""Provider accounts for the settings screen (ChatGPT plan login, API keys)."""
+"""Provider accounts for the settings screen (ChatGPT plan login)."""
 
 from dataclasses import asdict
 

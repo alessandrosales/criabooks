@@ -188,7 +188,7 @@
             <div class="arch-arrow">chama ➔</div>
             <div class="arch-node">
               <small>PROVEDORES DE IA</small>
-              <strong>Codex · OpenAI · Gemini</strong>
+              <strong>Codex (ChatGPT)</strong>
               <p>Portas <code>ImageGenerator</code> e <code>TextGenerator</code> com <code>Provenance</code> registrada a cada geração.</p>
             </div>
             <div class="arch-arrow">grava ➔</div>
@@ -208,7 +208,7 @@
 │   │   ├── publishing/     # Publication, Section, Page, Spread, Block, Outline
 │   │   ├── kinds/          # KindRegistry + 19 plugins em kinds/plugins/*
 │   │   ├── identity/       # Style, StyleAnchor, Character, CharacterSheet, StoryBible
-│   │   ├── generation/     # Provedores (codex, openai, gemini), fila de Jobs, worker, SSE
+│   │   ├── generation/     # Provedor (codex), fila de Jobs, worker, SSE
 │   │   ├── production/     # PrintProfile, line_art, line_qa, PDF, capa wrap, PDF/X, EPUB FXL/Reflow
 │   │   ├── assets/         # BlobStorage, Asset, AssetRevision (imutáveis)
 │   │   ├── studio/         # Orquestração por motor: coloring/, puzzles/, comics/, prose/
@@ -382,27 +382,13 @@ make dev</code></pre>
           </div>
         </div>
 
-        <h3 class="subhead">Provedores de IA suportados (<code>/settings</code>)</h3>
+        <h3 class="subhead">Provedor de IA suportado (<code>/settings</code>)</h3>
         <div class="grid-3">
           <div class="card tint">
             <h4>ChatGPT / Codex (somente local)</h4>
             <p>
               Usa a conta ChatGPT do autor via login local (<code>codex_login.py</code>), habilitado quando
               <code>enable_codex_provider=true</code>. Ideal para uso local sem custo extra de API (ADR-0016).
-            </p>
-          </div>
-          <div class="card">
-            <h4>OpenAI API</h4>
-            <p>
-              Suporta geração de texto (LLM para bíblia, roteiro, capítulos, pistas e revisão) e imagens via chave de API
-              configurada nas preferências do workspace ou variáveis de ambiente.
-            </p>
-          </div>
-          <div class="card">
-            <h4>Google Gemini API</h4>
-            <p>
-              Adapter nativo em <code>generation/infrastructure/providers/gemini.py</code> para geração de imagens e texto.
-              Pode ser selecionado globalmente ou sobrescrito nas configurações de cada publicação.
             </p>
           </div>
         </div>

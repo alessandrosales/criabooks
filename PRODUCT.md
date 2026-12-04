@@ -19,7 +19,7 @@ One editorial core with one plugin per publication Kind, so every format shares 
 ## Operating Context
 - Local, single-user web app (SPA + Python API + background worker); SaaS later.
 - Long-running generation jobs run in a worker and stream progress; they can be paused, cancelled and resumed.
-- Inputs: a structured briefing per Kind, uploaded reference images, AI providers (the author's ChatGPT plan, OpenAI or Gemini API keys).
+- Inputs: a structured briefing per Kind, uploaded reference images, AI (the author's ChatGPT plan).
 - Outputs: interior PDF, wrap cover PDF, PDF/X for print shops; KDP Print Previewer and physical proofs are part of the author's ritual.
 
 ## Capabilities and Constraints

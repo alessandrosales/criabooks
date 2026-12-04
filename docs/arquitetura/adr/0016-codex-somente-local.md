@@ -11,3 +11,4 @@ O provider `codex` usa a assinatura ChatGPT Plus **da pessoa usuária** por devi
 
 ## Consequências
 - A credencial fica no diretório de config do usuário (modo 0600), nunca no banco.
+- Desde 2026-12-04 não há provedor com chave de API no código (ver ADR-0008); o modo SaaS precisa de um antes de existir.

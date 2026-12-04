@@ -105,7 +105,7 @@ def test_failed_panel_marks_the_page_until_it_is_redrawn(book, use):
 
 
 def test_text_only_provider_draws_without_the_anchor(book, use):
-    provider = use(FakeProvider("gemini"))
+    provider = use(FakeProvider("text-only"))
     page = _page("Lia anda")
     pipeline.render_comic_page(FakeStore(), book, page)
     assert page.status == "done"

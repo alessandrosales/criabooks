@@ -221,7 +221,7 @@
     "title": "Configurações",
     "subtitle": "Gerencie os provedores usados para gerar textos e imagens.",
     "providers": "Provedores",
-    "providersHint": "As chaves de API são lidas das variáveis de ambiente do backend (.env).",
+    "providersHint": "Conta usada para gerar textos e imagens.",
     "ready": "Pronto",
     "notReady": "Indisponível",
     "codex": {
@@ -1401,7 +1401,7 @@
     "model": "Modelo",
     "auto": "Automático",
     "autoShort": "Escolha automática",
-    "autoHint": "Usa a assinatura do ChatGPT se estiver conectada; senão, a primeira chave de API configurada.",
+    "autoHint": "Usa a sua assinatura do ChatGPT.",
     "modelHint": "Padrão = o modelo recomendado do provedor.",
     "defaultModel": "Modelo padrão",
     "notReady": "Conecte uma conta",

@@ -17,7 +17,7 @@ export function useAiSettings() {
 export function useSaveAiSettings() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { provider: "" | "codex" | "openai" | "gemini"; model: string }) =>
+    mutationFn: (body: { provider: "" | "codex"; model: string }) =>
       unwrap(api.PUT("/api/ai", { body })),
     onSuccess: (data) => qc.setQueryData(aiKeys.settings, data),
   })

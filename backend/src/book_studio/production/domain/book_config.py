@@ -96,8 +96,6 @@ class BookConfig(BaseModel):
     include_belongs_to_page: bool = False
     include_color_test_page: bool = False
     blank_verso: bool = False
-    provider: str = "openai"
-    model: str = "gpt-image-1"
     candidates: int = Field(default=1, ge=1, le=4)
     seed: int | None = None
 

@@ -41,13 +41,11 @@ Todos os formatos compartilham a mesma experiência guiada no workspace:
 
 ---
 
-## Provedores de IA
+## Provedor de IA
 
-Configuráveis globalmente em `/settings` ou sobrescritos por publicação:
+Configurado globalmente em `/settings`:
 
 - **ChatGPT / Codex (local)** — autentica com sua conta ChatGPT via login local (sem custo adicional de API).
-- **OpenAI API** — geração de texto e imagens via `OPENAI_API_KEY`.
-- **Google Gemini API** — geração de texto e imagens via `GEMINI_API_KEY`.
 
 ---
 
@@ -69,7 +67,7 @@ make dev     # sobe API (:8001) + worker + web (:5173) juntos via honcho
 - **Interface web:** `http://localhost:5173`
 - **API & Swagger UI:** `http://127.0.0.1:8001/docs`
 
-> As migrações SQLite (Alembic) rodam automaticamente ao iniciar. Para configurar chaves de API ou ajustar a porta, copie `backend/.env.example` para `backend/.env` (suporta `BOOK_STUDIO_API_PORT`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, etc.).
+> As migrações SQLite (Alembic) rodam automaticamente ao iniciar. Para ajustar a porta e outras opções, copie `backend/.env.example` para `backend/.env` (suporta `BOOK_STUDIO_API_PORT`, etc.).
 
 ### Comandos úteis
 

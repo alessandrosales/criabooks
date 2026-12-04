@@ -94,8 +94,7 @@ def _is_portuguese(language: str) -> bool:
 def _llm(runtime: RuntimeDep, instructions: str, prompt: str) -> dict[str, Any]:
     if not available_text_providers():
         raise InvalidInputError(
-            "Nenhum provedor de texto conectado. Conecte o ChatGPT no rodapé da barra lateral "
-            "ou defina OPENAI_API_KEY / GEMINI_API_KEY."
+            "Nenhum provedor de texto conectado. Conecte o ChatGPT no rodapé da barra lateral."
         )
     with runtime.db.session() as session:
         provider, model = ai_choice(runtime, session).text()

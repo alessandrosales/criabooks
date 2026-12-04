@@ -265,10 +265,8 @@ def _approved_scenes(book: ComicBook, page: ComicPageState, index: int) -> list[
 
 
 def _supports_references(provider: Any) -> bool:
-    """Only the ChatGPT (codex) and OpenAI gpt-image-1 providers accept reference images."""
-    return provider.name == "codex" or (
-        provider.name == "openai" and getattr(provider, "model", "") == "gpt-image-1"
-    )
+    """Only the ChatGPT (codex) provider accepts reference images."""
+    return bool(provider.name == "codex")
 
 
 def _judge_context(book: ComicBook, panel: dict[str, Any]) -> str:

@@ -1,8 +1,7 @@
-"""Provider accounts: the ChatGPT plan login (codex) and API-key presence (ADR-0016)."""
+"""Provider accounts: the ChatGPT plan login (codex, ADR-0016)."""
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -56,28 +55,16 @@ class ProviderStatus:
 
 
 def provider_statuses() -> list[ProviderStatus]:
-    codex_on = _codex is not None
-    out = []
-    if codex_on:
-        ready = codex_connected()
-        out.append(
-            ProviderStatus(
-                "codex",
-                "ChatGPT (sua assinatura)",
-                True,
-                True,
-                ready,
-                "Conectado" if ready else "Conecte sua conta ChatGPT",
-            )
+    if _codex is None:
+        return []
+    ready = codex_connected()
+    return [
+        ProviderStatus(
+            "codex",
+            "ChatGPT (sua assinatura)",
+            True,
+            True,
+            ready,
+            "Conectado" if ready else "Conecte sua conta ChatGPT",
         )
-    for name, label, env in (
-        ("openai", "OpenAI (API)", "OPENAI_API_KEY"),
-        ("gemini", "Google Gemini (API)", "GEMINI_API_KEY"),
-    ):
-        ready = bool(os.getenv(env))
-        out.append(
-            ProviderStatus(
-                name, label, True, True, ready, "Chave configurada" if ready else f"Defina {env}"
-            )
-        )
-    return out
+    ]
