@@ -97,7 +97,7 @@ make e2e        # testes Playwright em portas isoladas (8100 / 5174)
 ```
 
 ```text
-colot-book-studio-v2/
+criabooks-core/
 ├── backend/    Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · monólito modular (7 contextos + 4 motores)
 ├── frontend/   React Router 8 (SPA) · shadcn/ui · Tailwind 4 · TanStack Query · TipTap · i18n pt-BR
 ├── docs/       visão de produto, fichas dos 19 formatos, arquitetura, ADRs e site estático de docs

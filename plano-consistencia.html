@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Criabooks Core — Especificação de Consistência 95%+</title>
+  <meta name="description" content="Especificação técnica de arquitetura para gerar livros ilustrados, HQs, mangás e livros de colorir com 95%+ de consistência de personagens e história no Criabooks Core." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f4f5f6;
+      --ink: #111214;
+      --ink-2: #3d4249;
+      --ink-3: #5b626c;
+      --rule: #d9dde2;
+      --rule-strong: #111214;
+      --blue: #1849c6;
+      --blue-soft: #eef3fe;
+      --red: #b92b27;
+      --red-soft: #fdf0ef;
+      --ok: #0f6b47;
+      --ok-soft: #eaf6f0;
+      --code-bg: #111317;
+      --code-ink: #e9edf2;
+
+      --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --max-w: 1180px;
+      --gutter: clamp(1.25rem, 3vw, 2.75rem);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 4.5rem;
+      scrollbar-color: #b4bac2 var(--bg);
+      scrollbar-width: thin;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 1rem;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    ::selection {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    h1, h2, h3, h4 {
+      margin: 0;
+      text-wrap: balance;
+      letter-spacing: -0.025em;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    code, pre {
+      font-family: var(--font-mono);
+    }
+
+    code {
+      font-size: 0.84em;
+      background: var(--bg-subtle);
+      color: var(--ink);
+      padding: 0.1em 0.38em;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+    }
+
+    a {
+      color: var(--blue);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:not(.btn):not(.brand):not(.skip-link):hover {
+      color: var(--ink);
+    }
+
+    .skip-link:hover {
+      color: #ffffff;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0.5rem;
+      background: var(--ink);
+      color: #ffffff;
+      padding: 0.5rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      z-index: 100;
+    }
+
+    .skip-link:focus {
+      left: 0.5rem;
+      color: #ffffff;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding-inline: var(--gutter);
+    }
+
+    /* Top Editorial Masthead */
+    .masthead {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .masthead-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      min-height: 56px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand:hover {
+      color: var(--blue);
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--ink-3);
+      padding-left: 0.65rem;
+      border-left: 1px solid var(--rule);
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .top-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .top-nav a {
+      color: var(--ink-2);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 500;
+      white-space: nowrap;
+      padding: 0.35rem 0;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .top-nav a:hover,
+    .top-nav a.active {
+      color: var(--ink);
+      border-bottom-color: var(--blue);
+    }
+
+    /* Hero: Swiss Print Spec Sheet */
+    .hero {
+      padding: clamp(2.75rem, 6vw, 4.75rem) 0 clamp(2.5rem, 5vw, 4rem);
+      border-bottom: 2px solid var(--rule-strong);
+    }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+      gap: 2.5rem;
+      align-items: end;
+      padding-bottom: 2.5rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.45rem, 4.9vw, 4.15rem);
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+
+    .hero-side {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .hero-lead {
+      font-size: 1.02rem;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.65rem 1.1rem;
+      border: 1px solid var(--ink);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.15s var(--ease);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-solid {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .btn-solid:hover {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-subtle);
+      color: var(--ink);
+    }
+
+    /* Interactive Proofing Board inside Hero */
+    .proofing-board {
+      margin-top: 2.25rem;
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+    }
+
+    .board-controls {
+      border-right: 1px solid var(--rule-strong);
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      background: var(--bg-subtle);
+    }
+
+    .board-controls-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .board-controls-head strong {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+    }
+
+    .score-readout {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--blue);
+    }
+
+    .layer-toggle {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      padding: 0.65rem 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--rule);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .layer-toggle:hover {
+      border-color: var(--ink);
+    }
+
+    .layer-toggle.is-on {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .layer-toggle input {
+      margin-top: 0.2rem;
+      width: 1rem;
+      height: 1rem;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .layer-toggle-text strong {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .layer-toggle-text span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--ink-3);
+      margin-top: 0.15rem;
+      line-height: 1.35;
+    }
+
+    .board-sheet {
+      padding: 1.4rem 1.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      background: var(--bg);
+    }
+
+    .sheet-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-3);
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg-subtle);
+    }
+
+    .sheet-status {
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border: 1px solid currentColor;
+    }
+
+    .sheet-status.is-fail {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .sheet-status.is-mid {
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .sheet-status.is-pass {
+      color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .comic-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    .comic-panel {
+      background: #ffffff;
+      border: 1.5px solid var(--ink);
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      min-height: 186px;
+    }
+
+    .panel-id {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-3);
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 0.4rem;
+    }
+
+    .panel-desc {
+      font-size: 0.88rem;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+
+    .panel-checks {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .check-line {
+      padding: 0.25rem 0.45rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+
+    .check-line.is-err {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .check-line.is-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    /* Main Sections */
+    main {
+      padding-bottom: 5rem;
+    }
+
+    .band {
+      padding: clamp(3rem, 5.5vw, 4.5rem) 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .band-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 2rem;
+      align-items: end;
+      margin-bottom: 2.25rem;
+    }
+
+    .band-head h2 {
+      font-size: clamp(1.7rem, 2.7vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+
+    .band-head p {
+      font-size: 0.98rem;
+      color: var(--ink-2);
+      max-width: 56ch;
+    }
+
+    /* 4-column spec row */
+    .spec-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-strong);
+      border-left: 1px solid var(--rule);
+    }
+
+    .spec-cell {
+      padding: 1.35rem 1.25rem;
+      border-right: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .spec-cell h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.22;
+      color: var(--ink);
+    }
+
+    .spec-cell p {
+      font-size: 0.91rem;
+      color: var(--ink-2);
+    }
+
+    .spec-note {
+      margin-top: 1.5rem;
+      padding: 1.15rem 1.35rem;
+      background: var(--blue-soft);
+      border: 1px solid rgba(24, 73, 198, 0.25);
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    /* Audit split */
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5rem;
+    }
+
+    .audit-col h3 {
+      font-size: 1.28rem;
+      font-weight: 700;
+      padding-bottom: 0.75rem;
+      margin-bottom: 1rem;
+      border-bottom: 2px solid var(--rule-strong);
+    }
+
+    .audit-col.is-gap h3 {
+      border-bottom-color: var(--red);
+      color: var(--red);
+    }
+
+    .audit-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+    }
+
+    .audit-list li {
+      font-size: 0.94rem;
+      color: var(--ink-2);
+      padding-bottom: 0.95rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .audit-list li:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .audit-list strong {
+      color: var(--ink);
+    }
+
+    /* Dense Technical Tables */
+    .table-wrap {
+      overflow-x: auto;
+      padding: 0.5rem 0;
+      border-top: 2px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.91rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--rule-strong);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      background: var(--bg-subtle);
+    }
+
+    tbody td {
+      padding: 0.95rem 1rem;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+      color: var(--ink-2);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody td strong {
+      color: var(--ink);
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .row-target td {
+      background: var(--ink);
+      color: #d6dce3;
+    }
+
+    .row-target td strong {
+      color: #ffffff;
+    }
+
+    .row-target code {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Two Pillars */
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2.5rem;
+      border-top: 1px solid var(--rule-strong);
+      padding-top: 2rem;
+    }
+
+    .pillar-block {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .pillar-item {
+      padding-bottom: 1.15rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .pillar-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .pillar-item h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+      color: var(--ink);
+    }
+
+    .pillar-item p {
+      font-size: 0.94rem;
+      color: var(--ink-2);
+    }
+
+    .code-box {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border: 1px solid var(--ink);
+    }
+
+    .code-box-head {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.6rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #aeb7c2;
+    }
+
+    .code-box pre {
+      margin: 0;
+      padding: 1.1rem 1.15rem;
+      overflow-x: auto;
+      font-size: 0.81rem;
+      line-height: 1.6;
+    }
+
+    .code-box pre code {
+      background: transparent;
+      border: none;
+      color: inherit;
+      padding: 0;
+    }
+
+    .tk { color: #8cb4ff; }
+    .ts { color: #f3d08a; }
+    .tn { color: #7ee2b8; }
+
+    /* Pipeline Schematic */
+    .schematic {
+      border: 1px solid var(--rule-strong);
+      background: var(--bg);
+      padding: 1.5rem;
+      overflow-x: auto;
+    }
+
+    /* Phases */
+    .phase-row {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 2.25rem;
+      padding: 2rem 0;
+      border-top: 1px solid var(--rule-strong);
+    }
+
+    .phase-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .phase-meta strong {
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .phase-meta .num {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--blue);
+    }
+
+    .phase-meta span {
+      font-size: 0.84rem;
+      color: var(--ink-3);
+    }
+
+    .phase-main h3 {
+      font-size: 1.32rem;
+      font-weight: 700;
+      margin-bottom: 0.9rem;
+    }
+
+    .phase-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+      gap: 1.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .phase-main ul {
+      margin: 0;
+      padding-left: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      font-size: 0.93rem;
+      color: var(--ink-2);
+    }
+
+    .phase-why {
+      padding: 0.85rem 1.05rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--rule);
+      font-size: 0.9rem;
+      color: var(--ink);
+    }
+
+    /* Format Selector */
+    .format-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--rule-strong);
+      margin-bottom: 1.75rem;
+    }
+
+    .tab-btn {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.75rem 1.25rem;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      margin-bottom: -1px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--ink);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--ink);
+      border-bottom-color: var(--blue);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr);
+      gap: 2.25rem;
+      align-items: start;
+    }
+
+    .tab-panel h3 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 0.9rem;
+    }
+
+    .spec-box {
+      border: 1px solid var(--rule-strong);
+      padding: 1.15rem 1.25rem;
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .spec-kv {
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .spec-kv:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .spec-kv span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+
+    .spec-kv strong {
+      display: block;
+      font-size: 0.92rem;
+      color: var(--ink);
+      margin-top: 0.15rem;
+    }
+
+    /* Checklist */
+    .check-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+    }
+
+    .progress-rail {
+      flex: 1;
+      max-width: 340px;
+      height: 6px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--rule);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width 0.2s var(--ease);
+    }
+
+    .checklist {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--rule-strong);
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      padding: 0.9rem 0.25rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .checklist input {
+      margin-top: 0.2rem;
+      width: 1.1rem;
+      height: 1.1rem;
+      accent-color: var(--blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checklist label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .checklist input:checked + label {
+      color: var(--ink-3);
+      text-decoration: line-through;
+    }
+
+    .checklist label span {
+      display: block;
+      font-weight: 400;
+      font-size: 0.85rem;
+      color: var(--ink-3);
+      margin-top: 0.15rem;
+    }
+
+    /* Footer */
+    .site-footer {
+      padding: 2rem 0 3rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--ink-3);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .cost-note {
+      margin-top: 1.25rem;
+      max-width: 75ch;
+      color: var(--ink-2);
+      font-size: 0.95rem;
+    }
+
+    ul.cost-note {
+      padding-left: 1.2rem;
+    }
+
+    .cost-note li + li {
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 980px) {
+      .hero-top,
+      .proofing-board,
+      .band-head,
+      .pillar-grid,
+      .phase-row,
+      .phase-cols,
+      .tab-panel.active {
+        grid-template-columns: 1fr;
+      }
+
+      .board-controls {
+        border-right: none;
+        border-bottom: 1px solid var(--rule-strong);
+      }
+
+      .spec-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .brand-tag {
+        display: none;
+      }
+
+      .comic-strip,
+      .spec-4,
+      .audit-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="#topo">
+        <span>CRIABOOKS CORE</span>
+        <span class="brand-tag">SPEC · CONSISTÊNCIA 95%+</span>
+      </a>
+      <nav class="top-nav" aria-label="Seções do plano">
+        <a href="#causa-raiz">Causa raiz</a>
+        <a href="#diagnostico">Código atual</a>
+        <a href="#cascata">Cascata 95%</a>
+        <a href="#pilares">Visual &amp; História</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#roadmap">3 Fases</a>
+        <a href="#formatos">Formatos</a>
+        <a href="#custos">Custos</a>
+        <a href="#checklist">Checklist</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="topo">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-top">
+          <h1>Consistência de 95%+ em livros, HQs e mangás.</h1>
+          <div class="hero-side">
+            <p class="hero-lead">
+              Prompt sozinho quebra em obras de 24 a 120 páginas. Esta especificação define como empilhar
+              <strong>identidade travada, controle anatômico e memória narrativa</strong> dentro do
+              <code>criabooks-core</code> — sem acoplar PyTorch ao backend.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-solid" href="#roadmap">Ver plano em 3 fases</a>
+              <a class="btn btn-outline" href="#pipeline">Fluxo técnico</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Proofing Board -->
+        <div class="proofing-board" aria-label="Simulador interativo de camadas de consistência">
+          <div class="board-controls">
+            <div class="board-controls-head">
+              <strong>Camadas ativas</strong>
+              <span class="score-readout" id="simScore">97%</span>
+            </div>
+
+            <label class="layer-toggle is-on">
+              <input type="checkbox" id="lyr-ledger" checked />
+              <span class="layer-toggle-text">
+                <strong>1. State Ledger Narrativo</strong>
+                <span>Trava roupa, objetos e eixo 180° entre quadros</span>
+              </span>
+            </label>
+
+            <label class="layer-toggle is-on">
+              <input type="checkbox" id="lyr-pose" checked />
+              <span class="layer-toggle-text">
+                <strong>2. ControlNet Pose / Depth</strong>
+                <span>Impõe esqueleto, volume e 5 dedos antes dos pixels</span>
+              </span>
+            </label>
+
+            <label class="layer-toggle is-on">
+              <input type="checkbox" id="lyr-id" checked />
+              <span class="layer-toggle-text">
+                <strong>3. Identity Pack + LoRA</strong>
+                <span>Trava rosto e proporção em qualquer ângulo</span>
+              </span>
+            </label>
+
+            <label class="layer-toggle is-on">
+              <input type="checkbox" id="lyr-detail" checked />
+              <span class="layer-toggle-text">
+                <strong>4. Detailer + Vision Diff</strong>
+                <span>Hi-res em mãos/rosto e edição via edit_source</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="board-sheet">
+            <div class="sheet-bar">
+              <span>PROVA DE PÁGINA · CAP. 02 · PÁG. 14 · 3 PAINÉIS (SIMULAÇÃO DE CONTROLE)</span>
+              <span class="sheet-status is-pass" id="simStatus">PRONTO PARA KDP · 97%</span>
+            </div>
+
+            <div class="comic-strip">
+              <div class="comic-panel">
+                <div class="panel-id"><span>PAINEL 01</span><span>PLANO MÉDIO</span></div>
+                <p class="panel-desc">Lia entra na clareira segurando a lanterna acesa com a mão esquerda.</p>
+                <div class="panel-checks">
+                  <div class="check-line is-ok" data-req="pose"><span>Anatomia / 5 dedos</span><strong>OK</strong></div>
+                  <div class="check-line is-ok" data-req="id"><span>Rosto vs. Sheet</span><strong>OK</strong></div>
+                  <div class="check-line is-ok" data-req="ledger"><span>Lanterna + lama</span><strong>OK</strong></div>
+                </div>
+              </div>
+
+              <div class="comic-panel">
+                <div class="panel-id"><span>PAINEL 02</span><span>CONTRA-PLANO 3/4</span></div>
+                <p class="panel-desc">Lia (à esquerda) aponta a trilha para Tom (à direita) ao pôr do sol.</p>
+                <div class="panel-checks">
+                  <div class="check-line is-ok" data-req="ledger"><span>Regra dos 180°</span><strong>OK</strong></div>
+                  <div class="check-line is-ok" data-req="pose"><span>Braço em escorço</span><strong>OK</strong></div>
+                  <div class="check-line is-ok" data-req="id"><span>Proporção 3/4</span><strong>OK</strong></div>
+                </div>
+              </div>
+
+              <div class="comic-panel">
+                <div class="panel-id"><span>PAINEL 03</span><span>CLOSE-UP MÃO + ROSTO</span></div>
+                <p class="panel-desc">Close na expressão surpresa enquanto a mão fecha o mapa dobrado.</p>
+                <div class="panel-checks">
+                  <div class="check-line is-ok" data-req="detail"><span>Detailer mãos hi-res</span><strong>OK</strong></div>
+                  <div class="check-line is-ok" data-req="detail"><span>Vision Diff vs. Sheet</span><strong>OK</strong></div>
+                  <div class="check-line is-ok" data-req="ledger"><span>Luz fim de tarde</span><strong>OK</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="conteudo">
+      <!-- 1. CAUSA RAIZ -->
+      <section class="band" id="causa-raiz">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Por que só melhorar o prompt nunca chega a 95%</h2>
+            <p>
+              Modelos de difusão trabalham em espaço latente comprimido por estatística local. Sem restrições
+              externas, quatro falhas acontecem de forma inevitável em qualquer livro longo.
+            </p>
+          </div>
+
+          <div class="spec-4">
+            <article class="spec-cell">
+              <h3>Sem esqueleto no latente</h3>
+              <p>
+                Uma página 1024×1024 nasce num grid ~128×128. Dedos e olhos ocupam poucos pontos latentes; o modelo
+                imita a textura de "dedos", mas não sabe parar em cinco.
+              </p>
+            </article>
+            <article class="spec-cell">
+              <h3>Ruído mistura tudo</h3>
+              <p>
+                Inverter uma imagem (<code>img2img</code> / DDIM) grava pose, luz, fundo e rosto nos mesmos números.
+                Manter o ruído congela a cena; trocar o ruído sorteia outro personagem.
+              </p>
+            </article>
+            <article class="spec-cell">
+              <h3>Drift de história</h3>
+              <p>
+                Sem memória formal, o personagem perde a mochila na página 5, troca de camisa na página 9 e inverte o
+                lado num diálogo de HQ (quebra da regra dos 180°).
+              </p>
+            </article>
+            <article class="spec-cell">
+              <h3>Retry destrutivo</h3>
+              <p>
+                Descartar uma página 90% boa por causa de um sexto dedo e redesenhar do zero cria o efeito cobertor
+                curto: corrige a mão e estraga a expressão ou a composição.
+              </p>
+            </article>
+          </div>
+
+          <div class="spec-note">
+            <strong>Tese arquitetural:</strong> nunca tente fazer o ruído ficar consistente. Separe cada dimensão em
+            um canal independente — <strong>Identidade</strong> como condição treinada/visual, <strong>Anatomia</strong>
+            como restrição geométrica antes dos pixels, e <strong>História</strong> como estado determinístico validado
+            em Python antes de chamar a IA.
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. DIAGNÓSTICO DO CÓDIGO -->
+      <section class="band" id="diagnostico">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Diagnóstico do <code>criabooks-core</code> hoje</h2>
+            <p>
+              A arquitetura atual já tem os encaixes certos. Chegar a 95%+ não exige reescrever o sistema — exige
+              fechar quatro lacunas específicas no backend.
+            </p>
+          </div>
+
+          <div class="audit-grid">
+            <div class="audit-col">
+              <h3>O que já está pronto no núcleo</h3>
+              <ul class="audit-list">
+                <li><strong>Identidade desacoplada:</strong> <code>IdentityProfile</code> e <code>Character</code> em <code>identity/domain/model.py</code> já guardam <code>anchor_revision_id</code>, <code>design</code> e <code>sheet_revision_id</code>.</li>
+                <li><strong>Porta de imagem limpa:</strong> <code>ImageProvider.generate()</code> em <code>generation/domain/image_provider.py</code> já recebe <code>style_reference</code>, <code>extra_style</code>, <code>references</code>, <code>edit_source</code> e <code>seed</code>.</li>
+                <li><strong>Juiz de visão em produção:</strong> <code>studio/image_judge.py</code> já audita <code>anatomy</code>, <code>outfit</code>, <code>text</code> e <code>artifacts</code> em <code>coloring</code> e <code>comics</code>.</li>
+                <li><strong>Proveniência e ADR-0008:</strong> revisões imutáveis já registram modelo e seed, e a porta já prevê adapters de difusão sem acoplar PyTorch.</li>
+              </ul>
+            </div>
+
+            <div class="audit-col is-gap">
+              <h3>As 4 lacunas que travam a precisão</h3>
+              <ul class="audit-list">
+                <li><strong>Sem controle geométrico nos provedores:</strong> <code>codex.py</code> e <code>openai.py</code> ignoram <code>seed</code> e não aceitam pose/depth/LoRA; <code>gemini.py</code> ainda usa <code>imagen-3.0-generate-002</code> sem referências.</li>
+                <li><strong>Juiz sem referência visual:</strong> <code>judge_image()</code> vê só a página gerada + texto, sem comparar lado a lado com o <code>character_sheet</code> e o <code>style_anchor</code>.</li>
+                <li><strong>Retry do zero:</strong> em <code>image_judge.py:128</code>, qualquer defeito redesenha a página inteira em vez de corrigir só o erro com <code>edit_source</code> ou máscara.</li>
+                <li><strong>Continuidade narrativa solta:</strong> roupas, objetos na mão, clima e lado da câmera não são rastreados num State Ledger determinístico entre páginas/painéis.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CASCATA -->
+      <section class="band" id="cascata">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>A cascata até 95%+</h2>
+            <p>
+              Nenhuma técnica isolada entrega 95%. O resultado vem do empilhamento de barreiras que interceptam classes
+              diferentes de erro em sequência.
+            </p>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Camada</th>
+                  <th scope="col">Falha que bloqueia</th>
+                  <th scope="col">Por que funciona</th>
+                  <th scope="col">Precisão</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>0. Baseline atual</strong> — Prompt + 1 Sheet</td>
+                  <td>Aparência básica em cenas simples</td>
+                  <td>Atenção multimodal divide capacidade entre rosto, roupa, pose e cenário.</td>
+                  <td class="num">~65–72%</td>
+                </tr>
+                <tr>
+                  <td><strong>1. State Ledger Narrativo</strong></td>
+                  <td>Troca de roupa, objeto sumindo, eixo 180° invertido</td>
+                  <td>Validador Python checa o diff de estado antes de gerar; a IA ilustra um contrato fechado.</td>
+                  <td class="num">~78–82%</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Guia Anatômico</strong> — OpenPose + Depth 3D</td>
+                  <td>Braços tortos, membros fundidos, 6 dedos, escorço quebrado</td>
+                  <td>ControlNet impõe a geometria válida antes dos pixels; o modelo só renderiza sobre ela.</td>
+                  <td class="num">~86–90%</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Identidade Travada</strong> — Pack + LoRA / PuLID</td>
+                  <td>Rosto variando entre páginas e proporção instável</td>
+                  <td>LoRA codifica o personagem nos pesos; PuLID/IP-Adapter injeta embeddings visuais na atenção.</td>
+                  <td class="num">~92–94%</td>
+                </tr>
+                <tr class="row-target">
+                  <td><strong>4. Detailer Hi-Res + Vision Diff + <code>edit_source</code></strong></td>
+                  <td>Os últimos 5%: mãos pequenas no latente e micro-desvios</td>
+                  <td>Regenera rosto/mãos com resolução dedicada e corrige falhas locais sem descartar a página.</td>
+                  <td class="num"><strong>95–98%+</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. PILARES VISUAL + HISTÓRIA -->
+      <section class="band" id="pilares">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Os dois pilares: controle visual ortogonal + State Ledger da história</h2>
+            <p>
+              Separamos o que o personagem <em>é</em>, o estilo do <em>livro</em>, a <em>pose</em> da cena e o
+              <em>estado físico da narrativa</em>.
+            </p>
+          </div>
+
+          <div class="pillar-grid">
+            <div class="pillar-block">
+              <article class="pillar-item">
+                <h3>Identity Pack + LoRA por personagem</h3>
+                <p>
+                  Evoluir <code>Character</code> de 1 sheet frontal para turnaround (frente, 3/4, perfil, costas) +
+                  4–6 expressões. Para séries longas, HQs e mangás, um job assíncrono treina uma LoRA com 12–20 vistas
+                  aprovadas e grava o <code>trigger_word</code> no personagem.
+                </p>
+              </article>
+              <article class="pillar-item">
+                <h3>Anatomia antes dos pixels (OpenPose + Depth 3D)</h3>
+                <p>
+                  Biblioteca curada de 80–150 poses (com os 21 pontos de cada mão) selecionadas automaticamente pelo
+                  roteiro, somada a um manequim 3D leve para cenas de ação e perspectiva forçada.
+                </p>
+              </article>
+              <article class="pillar-item">
+                <h3>Acabamento cirúrgico em alta resolução</h3>
+                <p>
+                  YOLO/MediaPipe localiza rostos e mãos na página pronta, recorta em resolução cheia, roda
+                  Face/Hand Detailer e recoloca intacto antes do <code>Line QA</code>.
+                </p>
+              </article>
+              <article class="pillar-item">
+                <h3>State Ledger + Encadeamento de quadros</h3>
+                <p>
+                  Entidades têm IDs imutáveis (<code>char_01</code>, <code>loc_clareira</code>, <code>prop_lanterna</code>).
+                  Cada página/painel herda o estado anterior, registra apenas o diff e envia o quadro anterior aprovado
+                  como âncora de luz e ambiente.
+                </p>
+              </article>
+            </div>
+
+            <div class="code-box">
+              <div class="code-box-head">
+                <span>identity/domain/continuity.py · scene_ledger.json</span>
+                <span>VALIDADO ANTES DA IA</span>
+              </div>
+              <pre><code>{
+  <span class="tk">"scene_id"</span>: <span class="ts">"cap02_cena03"</span>,
+  <span class="tk">"page"</span>: <span class="tn">14</span>,
+  <span class="tk">"panel"</span>: <span class="tn">2</span>,
+  <span class="tk">"location_id"</span>: <span class="ts">"loc_floresta_clareira"</span>,
+  <span class="tk">"time_of_day"</span>: <span class="ts">"fim_de_tarde_dourado"</span>,
+  <span class="tk">"camera_axis"</span>: <span class="ts">"char_01_esquerda -> char_02_direita"</span>,
+  <span class="tk">"characters_present"</span>: [
+    {
+      <span class="tk">"id"</span>: <span class="ts">"char_01"</span>,
+      <span class="tk">"outfit_state"</span>: <span class="ts">"capa_verde_barra_com_lama"</span>,
+      <span class="tk">"holding"</span>: <span class="ts">"prop_lanterna_acesa"</span>,
+      <span class="tk">"expression"</span>: <span class="ts">"surpreso"</span>,
+      <span class="tk">"pose_template"</span>: <span class="ts">"standing_pointing_right_3q"</span>
+    }
+  ],
+  <span class="tk">"continuity_anchor_revision_id"</span>: <span class="ts">"rev_p14_panel1"</span>,
+  <span class="tk">"beat"</span>: <span class="ts">"Lia aponta a trilha iluminada ao pôr do sol."</span>
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. PIPELINE -->
+      <section class="band" id="pipeline">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Pipeline ponta a ponta no <code>criabooks-core</code></h2>
+            <p>
+              Roda sobre o worker assíncrono e SSE atuais. Toda geração e toda correção cirúrgica viram revisões
+              imutáveis com seed e proveniência (ADR-0023).
+            </p>
+          </div>
+
+          <div class="schematic">
+            <svg viewBox="0 0 1040 276" width="100%" role="img" aria-label="Esquema linear do pipeline em cinco estágios com retorno de correção cirúrgica">
+              <defs>
+                <marker id="arrInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#111214" />
+                </marker>
+                <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1849c6" />
+                </marker>
+              </defs>
+
+              <!-- 5 technical boxes, sharp corners -->
+              <rect x="8" y="16" width="178" height="128" fill="#ffffff" stroke="#111214" stroke-width="1.5" />
+              <text x="22" y="40" fill="#5b626c" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">01 / CONTRATO</text>
+              <text x="22" y="64" fill="#111214" font-size="14" font-weight="700" font-family="Schibsted Grotesk, sans-serif">Identity + Ledger</text>
+              <text x="22" y="88" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">Pack / LoRA + StyleAnchor</text>
+              <text x="22" y="106" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">Estado físico da cena</text>
+              <text x="22" y="124" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">Validador Python</text>
+
+              <line x1="186" y1="80" x2="218" y2="80" stroke="#111214" stroke-width="1.6" marker-end="url(#arrInk)" />
+
+              <rect x="220" y="16" width="178" height="128" fill="#ffffff" stroke="#111214" stroke-width="1.5" />
+              <text x="234" y="40" fill="#5b626c" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">02 / GEOMETRIA</text>
+              <text x="234" y="64" fill="#111214" font-size="14" font-weight="700" font-family="Schibsted Grotesk, sans-serif">Guia Anatômico</text>
+              <text x="234" y="88" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">OpenPose corpo + mãos</text>
+              <text x="234" y="106" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">Depth map 3D</text>
+              <text x="234" y="124" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">Layout &amp; eixo 180°</text>
+
+              <line x1="398" y1="80" x2="430" y2="80" stroke="#111214" stroke-width="1.6" marker-end="url(#arrInk)" />
+
+              <rect x="432" y="16" width="184" height="128" fill="#111214" stroke="#111214" stroke-width="1.5" />
+              <text x="446" y="40" fill="#8cb4ff" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">03 / RENDER</text>
+              <text x="446" y="64" fill="#ffffff" font-size="14" font-weight="700" font-family="Schibsted Grotesk, sans-serif">ImageProvider</text>
+              <text x="446" y="88" fill="#d6dce3" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">ComfyUI / Fal / API</text>
+              <text x="446" y="106" fill="#d6dce3" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">LoRA + PuLID + ControlNet</text>
+              <text x="446" y="124" fill="#d6dce3" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">Seed fixa registrada</text>
+
+              <line x1="616" y1="80" x2="648" y2="80" stroke="#111214" stroke-width="1.6" marker-end="url(#arrInk)" />
+
+              <rect x="650" y="16" width="174" height="128" fill="#ffffff" stroke="#111214" stroke-width="1.5" />
+              <text x="664" y="40" fill="#5b626c" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">04 / HI-RES</text>
+              <text x="664" y="64" fill="#111214" font-size="14" font-weight="700" font-family="Schibsted Grotesk, sans-serif">Detailer + QA</text>
+              <text x="664" y="88" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">FaceDetailer hi-res</text>
+              <text x="664" y="106" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">HandDetailer hi-res</text>
+              <text x="664" y="124" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">Line QA + Aspect check</text>
+
+              <line x1="824" y1="80" x2="854" y2="80" stroke="#111214" stroke-width="1.6" marker-end="url(#arrInk)" />
+
+              <rect x="856" y="16" width="176" height="128" fill="#eef3fe" stroke="#1849c6" stroke-width="1.8" />
+              <text x="870" y="40" fill="#1849c6" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">05 / AUDITORIA</text>
+              <text x="870" y="64" fill="#111214" font-size="14" font-weight="700" font-family="Schibsted Grotesk, sans-serif">Vision Diff</text>
+              <text x="870" y="88" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">vs. Character Sheet</text>
+              <text x="870" y="106" fill="#3d4249" font-size="11.5" font-family="Schibsted Grotesk, sans-serif">vs. StyleAnchor &amp; Ledger</text>
+              <text x="870" y="126" fill="#0f6b47" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">PASS → REVISÃO</text>
+
+              <!-- Surgical loop -->
+              <rect x="432" y="182" width="600" height="80" fill="#f4f5f6" stroke="#1849c6" stroke-width="1.4" />
+              <text x="450" y="206" fill="#1849c6" font-size="10.5" font-weight="600" font-family="JetBrains Mono, monospace">RETORNO CIRÚRGICO (SE VISION DIFF REPROVAR)</text>
+              <text x="450" y="228" fill="#111214" font-size="12" font-family="Schibsted Grotesk, sans-serif">Defeito local (dedo, acessório, texto) → edit_source / inpaint_mask preservando a página</text>
+              <text x="450" y="248" fill="#3d4249" font-size="12" font-family="Schibsted Grotesk, sans-serif">Defeito global (pose/enquadramento) → nova seed mantendo ControlNet + LoRA ativos</text>
+
+              <path d="M 944 144 L 944 180" stroke="#1849c6" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#arrBlue)" fill="none" />
+              <path d="M 524 182 L 524 148" stroke="#1849c6" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#arrBlue)" fill="none" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. ROADMAP 3 FASES -->
+      <section class="band" id="roadmap">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Plano de execução em 3 fases</h2>
+            <p>
+              Cada fase entra limpa no monólito modular, gera ganho mensurável imediato e prepara a próxima sem
+              retrabalho.
+            </p>
+          </div>
+
+          <article class="phase-row">
+            <div class="phase-meta">
+              <strong>Fase 1</strong>
+              <span class="num">Alvo ~82–86%</span>
+              <span>Sem GPU · APIs atuais</span>
+            </div>
+            <div class="phase-main">
+              <h3>Vision Diff, edição cirúrgica e State Ledger</h3>
+              <div class="phase-cols">
+                <ul>
+                  <li><strong>Vision Diff em <code>image_judge.py</code>:</strong> enviar <code>character_sheet</code> + <code>style_anchor</code> junto com a página e adicionar <code>identity</code> e <code>continuity</code>.</li>
+                  <li><strong>Retry via <code>edit_source</code>:</strong> corrigir erros pontuais (mão, texto, acessório) preservando a página aprovada.</li>
+                  <li><strong>State Ledger narrativo:</strong> contrato JSON validado em Python antes de chamar o provedor de imagem.</li>
+                  <li><strong>Atualizar <code>gemini.py</code>:</strong> habilitar referências multimodais além do Imagen.</li>
+                </ul>
+                <ul>
+                  <li><code>studio/image_judge.py</code></li>
+                  <li><code>studio/comics/pipeline.py</code></li>
+                  <li><code>studio/coloring/pipeline.py</code></li>
+                  <li><code>infrastructure/providers/gemini.py</code></li>
+                  <li><code>identity/domain/continuity.py</code> (novo)</li>
+                </ul>
+              </div>
+              <div class="phase-why">
+                <strong>Por que funciona já na Fase 1:</strong> para de jogar fora páginas 90% corretas e bloqueia
+                contradições de roteiro antes de gerar, usando só a infraestrutura já conectada.
+              </div>
+            </div>
+          </article>
+
+          <article class="phase-row">
+            <div class="phase-meta">
+              <strong>Fase 2</strong>
+              <span class="num">Alvo ~91–94%</span>
+              <span>ComfyUI local ou Fal/Replicate</span>
+            </div>
+            <div class="phase-main">
+              <h3>Motor de difusão controlada na porta <code>ImageProvider</code></h3>
+              <div class="phase-cols">
+                <ul>
+                  <li><strong><code>GenerationControls</code> em <code>image_provider.py</code>:</strong> suporte retrocompatível a <code>pose_map</code>, <code>depth_map</code>, <code>lineart_guide</code>, <code>inpaint_mask</code> e <code>loras</code>.</li>
+                  <li><strong><code>ComfyUIProvider</code> e/ou <code>FalProvider</code>:</strong> workflows JSON versionados via HTTP/WebSocket (backend permanece leve, sem PyTorch).</li>
+                  <li><strong>Hand/Face Detailer automático</strong> embutido no grafo antes de devolver a imagem.</li>
+                  <li><strong>Seed determinística real</strong> gravada na <code>Provenance</code>.</li>
+                </ul>
+                <div class="code-box">
+                  <div class="code-box-head"><span>image_provider.py</span><span>dataclass</span></div>
+                  <pre><code>@dataclass(frozen=True, slots=True)
+class GenerationControls:
+    pose_map: bytes | None = None
+    depth_map: bytes | None = None
+    lineart_guide: bytes | None = None
+    inpaint_mask: bytes | None = None
+    loras: tuple[CharacterLora, ...] = ()
+    refine_faces_and_hands: bool = True</code></pre>
+                </div>
+              </div>
+              <div class="phase-why">
+                <strong>Por que dá o salto de precisão:</strong> ControlNet transforma anatomia de palpite em restrição
+                geométrica; Detailer resolve o gargalo do espaço latente pequeno em mãos e rostos.
+              </div>
+            </div>
+          </article>
+
+          <article class="phase-row">
+            <div class="phase-meta">
+              <strong>Fase 3</strong>
+              <span class="num">Alvo 95–98%+</span>
+              <span>Séries KDP, HQs e Mangás</span>
+            </div>
+            <div class="phase-main">
+              <h3>Identity Pack, treino de LoRA em 1 clique e Estúdio de Pose</h3>
+              <div class="phase-cols">
+                <ul>
+                  <li><strong>Identity Pack no <code>Character</code>:</strong> turnaround completo (frente, 3/4, perfil, costas) + banco de expressões aprovadas.</li>
+                  <li><strong>Job assíncrono de LoRA:</strong> empacota as 12–20 vistas aprovadas e treina a LoRA do personagem em minutos, reutilizável em vários volumes.</li>
+                  <li><strong>Biblioteca de 80–150 poses</strong> (OpenPose + Depth) selecionadas por tags do roteiro.</li>
+                  <li><strong>Pincel de máscara + manequim 3D leve</strong> na tela de revisão para ajustes finais.</li>
+                </ul>
+                <ul>
+                  <li>Zero exposição de nós de ComfyUI na interface do autor.</li>
+                  <li>Livros simples seguem no fluxo rápido de 1 clique.</li>
+                  <li>Séries, HQs e mangás ativam <strong>Consistência Máxima</strong> e compartilham o elenco entre livros.</li>
+                </ul>
+              </div>
+              <div class="phase-why">
+                <strong>Por que fecha os 95–98%+:</strong> LoRA + ControlNet + Detailer + State Ledger derrubam a
+                variância nas três frentes (identidade, anatomia e continuidade) simultaneamente.
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 7. FORMATOS -->
+      <section class="band" id="formatos">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Aplicação por formato editorial</h2>
+            <p>
+              O mesmo núcleo atende todos os formatos; muda apenas o peso de cada camada de controle.
+            </p>
+          </div>
+
+          <div class="format-tabs" role="tablist" aria-label="Formatos editoriais">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="fmt-manga" id="t-manga">Mangá &amp; Webtoon</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="fmt-hq" id="t-hq">HQ / Comic</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="fmt-infantil" id="t-infantil">Livro Ilustrado Infantil</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="fmt-colorir" id="t-colorir">Livro de Colorir</button>
+          </div>
+
+          <div id="fmt-manga" class="tab-panel active" role="tabpanel" aria-labelledby="t-manga">
+            <div>
+              <h3>Mangá &amp; Webtoon</h3>
+              <ul class="audit-list">
+                <li><strong>Identidade:</strong> LoRA do protagonista e coadjuvantes para aguentar ângulos extremos e close-ups ao longo de capítulos inteiros.</li>
+                <li><strong>Anatomia:</strong> ControlNet Depth vindo de manequim 3D em cenas de ação e escorço.</li>
+                <li><strong>História:</strong> State Ledger por <em>painel</em> travando eixo 180°, danos em roupas e o painel anterior como âncora de cenário.</li>
+                <li><strong>Acabamento:</strong> StyleAnchor P&amp;B com retícula consistente + <code>Line QA</code> de contraste para impressão.</li>
+              </ul>
+            </div>
+            <div class="spec-box">
+              <div class="spec-kv"><span>Motor</span><strong>comics (RTL / Vertical)</strong></div>
+              <div class="spec-kv"><span>Restrição dominante</span><strong>LoRA + Depth 3D + Ledger por painel</strong></div>
+              <div class="spec-kv"><span>Gate de saída</span><strong>Vision Diff + Line QA P&amp;B</strong></div>
+            </div>
+          </div>
+
+          <div id="fmt-hq" class="tab-panel" role="tabpanel" aria-labelledby="t-hq">
+            <div>
+              <h3>HQ / Comic</h3>
+              <ul class="audit-list">
+                <li><strong>Identidade:</strong> LoRA ou PuLID + <em>regional prompting</em> para evitar que roupas e cores se misturem com 2+ personagens no quadro.</li>
+                <li><strong>Anatomia:</strong> OpenPose multi-pessoa com mãos mapeadas em cenas de diálogo e interação.</li>
+                <li><strong>História:</strong> State Ledger mantendo paleta, acessórios e espaço negativo reservado para balões.</li>
+                <li><strong>Auditoria:</strong> Vision Diff focado em <code>outfit</code> para bloquear troca de uniformes.</li>
+              </ul>
+            </div>
+            <div class="spec-box">
+              <div class="spec-kv"><span>Motor</span><strong>comics (LTR colorido)</strong></div>
+              <div class="spec-kv"><span>Restrição dominante</span><strong>Regional Prompt + OpenPose multi</strong></div>
+              <div class="spec-kv"><span>Gate de saída</span><strong>Vision Diff (outfit + identity)</strong></div>
+            </div>
+          </div>
+
+          <div id="fmt-infantil" class="tab-panel" role="tabpanel" aria-labelledby="t-infantil">
+            <div>
+              <h3>Livro Ilustrado Infantil</h3>
+              <ul class="audit-list">
+                <li><strong>Identidade:</strong> Identity Pack (turnaround + 6 expressões) travando proporção cabeça/corpo em 24–40 páginas.</li>
+                <li><strong>Estilo:</strong> StyleAnchor fixando textura (aquarela, guache, lápis) e temperatura de luz do início ao fim.</li>
+                <li><strong>História:</strong> State Ledger mantendo cenário, clima e bichinho companheiro fiéis ao texto da página dupla.</li>
+                <li><strong>Acabamento:</strong> FaceDetailer + HandDetailer ativos em toda cena com close ou interação de mãos.</li>
+              </ul>
+            </div>
+            <div class="spec-box">
+              <div class="spec-kv"><span>Motor</span><strong>comics / prose (24–40 páginas)</strong></div>
+              <div class="spec-kv"><span>Restrição dominante</span><strong>Identity Pack + StyleAnchor Redux</strong></div>
+              <div class="spec-kv"><span>Gate de saída</span><strong>Vision Diff + Detailer Hi-Res</strong></div>
+            </div>
+          </div>
+
+          <div id="fmt-colorir" class="tab-panel" role="tabpanel" aria-labelledby="t-colorir">
+            <div>
+              <h3>Livro de Colorir</h3>
+              <ul class="audit-list">
+                <li><strong>Identidade:</strong> Character Sheet P&amp;B com traço uniforme (<code>keep_colors=False</code>).</li>
+                <li><strong>Anatomia:</strong> Biblioteca de poses limpas e abertas (OpenPose), sem sobreposições confusas para colorir.</li>
+                <li><strong>Impressão KDP:</strong> <code>Line QA</code> validando contornos fechados, peso de linha e ausência de cinza sujo.</li>
+                <li><strong>Correção:</strong> Edição localizada via <code>edit_source</code> quando houver objeto fundido ou detalhe quebrado.</li>
+              </ul>
+            </div>
+            <div class="spec-box">
+              <div class="spec-kv"><span>Motor</span><strong>coloring (P&amp;B KDP)</strong></div>
+              <div class="spec-kv"><span>Restrição dominante</span><strong>OpenPose limpo + HandDetailer</strong></div>
+              <div class="spec-kv"><span>Gate de saída</span><strong>Line QA + Vision Diff</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. MÉTRICAS -->
+      <section class="band" id="metricas">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Critérios objetivos para validar os 95%+</h2>
+            <p>
+              Benchmark fixo: <strong>1 livro ilustrado de 24 páginas + 1 capítulo de HQ/mangá (6 páginas / ~28 painéis)</strong>,
+              medido antes e depois de cada fase.
+            </p>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Indicador</th>
+                  <th scope="col">Como medir</th>
+                  <th scope="col">Hoje</th>
+                  <th scope="col">Meta</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Identidade visual</strong></td>
+                  <td>% de páginas/painéis aprovados no Vision Diff contra o Character Sheet oficial</td>
+                  <td class="num">~65–75%</td>
+                  <td class="num"><strong>≥ 95%</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Precisão anatômica</strong></td>
+                  <td>% sem dedos extras, membros fundidos ou proporções quebradas</td>
+                  <td class="num">~70–80%</td>
+                  <td class="num"><strong>≥ 96%</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Continuidade narrativa</strong></td>
+                  <td>% de transições sem contradição de roupa, objeto, local ou eixo 180°</td>
+                  <td class="num">~60–70%</td>
+                  <td class="num"><strong>≥ 97%</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Sem editor externo</strong></td>
+                  <td>% de páginas prontas para KDP sem abrir Photoshop/editor manual</td>
+                  <td class="num">~50–65%</td>
+                  <td class="num"><strong>≥ 90%</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Reprodutibilidade</strong></td>
+                  <td>Regenerar a mesma página com ajuste pontual mantendo composição</td>
+                  <td class="num">Baixa</td>
+                  <td class="num"><strong>100% (seed + workflow)</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. SEM FERRAMENTAS EXTERNAS + CUSTOS -->
+      <section class="band" id="sem-externos">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Como fazer sem ComfyUI, Fal ou LoRA</h2>
+            <p>Dá para começar só com o que o projeto já usa: o ChatGPT conectado pelo provedor <code>codex</code>, Pillow e Python. O ganho precisa ser medido; sem ControlNet e LoRA, não há base para prometer 95%.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Ferramenta do plano</th><th scope="col">Substituto sem custo fixo</th><th scope="col">Limite</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>LoRA / PuLID</strong></td><td>Enviar o character sheet, que já tem várias vistas, e o último quadro aprovado como referências.</td><td>O rosto ainda pode variar em ângulos extremos.</td></tr>
+                <tr><td><strong>ControlNet (pose e profundidade)</strong></td><td>Desenhar um boneco de pose com Pillow e enviá-lo como referência.</td><td>O modelo se orienta pela pose, mas não é obrigado a segui-la.</td></tr>
+                <tr><td><strong>Detailer de mãos e rosto</strong></td><td>Recortar a área com defeito, corrigir com <code>edit_source</code> e colar de volta.</td><td>Gasta uma geração a mais por correção.</td></tr>
+                <tr><td><strong>Vision Diff</strong></td><td>Montar sheet e página numa só imagem e enviar ao juiz atual.</td><td>Depende do olhar do modelo de texto, que também erra.</td></tr>
+                <tr><td><strong>State Ledger</strong></td><td>Validar roupa, objetos, local e câmera em Python puro.</td><td>Nenhum custo externo; exige roteiro estruturado.</td></tr>
+                <tr><td><strong>Seed fixa</strong></td><td>Guardar prompt, referências e imagem aprovada, e editar a partir dela.</td><td>Não reproduz a mesma imagem do zero.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cost-note">O <code>codex</code> vale só para uso local e pessoal (ADR-0016) e respeita a cota da assinatura. Se o produto atender outras pessoas, será preciso uma API paga por imagem. Gerar nesta máquina não é viável para os modelos do plano: a RTX 2050 tem 4 GB de memória de vídeo.</p>
+        </div>
+      </section>
+
+      <section class="band" id="custos">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Quanto custa gerar cada exemplar</h2>
+            <p>Estimativa em reais para gerar a arte de um livro uma vez. As APIs cobram por imagem. Preços consultados em 04/12/2026.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Opção</th><th scope="col">Por imagem</th><th scope="col">Referências incluídas?</th><th scope="col">Livro ilustrado<br>29 imagens</th><th scope="col">Capítulo de HQ<br>33 imagens</th><th scope="col">Livro de colorir<br>45 imagens</th><th scope="col">HQ completa<br>117 imagens</th></tr>
+              </thead>
+              <tbody>
+                <tr class="row-target"><td><strong>ChatGPT via <code>codex</code> (atual)</strong></td><td class="num">Sem custo extra</td><td>Sim</td><td class="num">R$ 0,00</td><td class="num">R$ 0,00</td><td class="num">R$ 0,00</td><td class="num">R$ 0,00</td></tr>
+                <tr><td><a href="https://developers.openai.com/api/docs/guides/image-generation"><strong>GPT Image 2, qualidade baixa (rascunho)</strong></a></td><td class="num">US$ 0,005</td><td>Não</td><td class="num">R$ 1,07</td><td class="num">R$ 1,22</td><td class="num">R$ 1,67</td><td class="num">R$ 4,33</td></tr>
+                <tr><td><a href="https://aistudio.google.com/docs/pricing"><strong>Gemini Nano Banana 2.1, 1K</strong></a></td><td class="num">US$ 0,034</td><td>Não</td><td class="num">R$ 7,21</td><td class="num">R$ 8,21</td><td class="num">R$ 11,19</td><td class="num">R$ 29,10</td></tr>
+                <tr><td><a href="https://fal.ai/models/fal-ai/bytedance/seedream/v4.5/edit"><strong>Seedream 4.5 Edit (fal.ai)</strong></a></td><td class="num">US$ 0,040</td><td>Preço fixo por imagem</td><td class="num">R$ 8,59</td><td class="num">R$ 9,77</td><td class="num">R$ 13,32</td><td class="num">R$ 34,64</td></tr>
+                <tr><td><a href="https://developers.openai.com/api/docs/guides/image-generation"><strong>GPT Image 2, qualidade média</strong></a></td><td class="num">US$ 0,041</td><td>Não</td><td class="num">R$ 8,80</td><td class="num">R$ 10,01</td><td class="num">R$ 13,66</td><td class="num">R$ 35,50</td></tr>
+                <tr><td><a href="https://fal.ai/models/fal-ai/flux-2/edit"><strong>FLUX.2 dev Edit (fal.ai)</strong></a></td><td class="num">US$ 0,055</td><td>Sim, 3 imagens</td><td class="num">R$ 11,78</td><td class="num">R$ 13,40</td><td class="num">R$ 18,28</td><td class="num">R$ 47,52</td></tr>
+                <tr><td><a href="https://fal.ai/models/fal-ai/flux-2-pro/edit"><strong>FLUX.2 pro Edit (fal.ai)</strong></a></td><td class="num">US$ 0,090</td><td>Sim, 3 imagens</td><td class="num">R$ 19,32</td><td class="num">R$ 21,98</td><td class="num">R$ 29,98</td><td class="num">R$ 77,94</td></tr>
+                <tr><td><a href="https://aistudio.google.com/docs/pricing"><strong>Gemini Nano Banana Pro, 1K ou 2K</strong></a></td><td class="num">US$ 0,134</td><td>Não</td><td class="num">R$ 28,76</td><td class="num">R$ 32,73</td><td class="num">R$ 44,63</td><td class="num">R$ 116,04</td></tr>
+                <tr><td><a href="https://developers.openai.com/api/docs/guides/image-generation"><strong>GPT Image 2, qualidade alta</strong></a></td><td class="num">US$ 0,165</td><td>Não</td><td class="num">R$ 35,42</td><td class="num">R$ 40,30</td><td class="num">R$ 54,96</td><td class="num">R$ 142,88</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="cost-note">
+            <li><strong>Imagens por livro:</strong> ilustrado, 24 páginas; capítulo de HQ, 28 quadros; colorir, 40 páginas; HQ completa, 112 quadros em 24 páginas. Cada um soma capa, âncora de estilo e 3 character sheets.</li>
+            <li><strong>Refações:</strong> os totais incluem 30% a mais, uma suposição. No pior caso, com duas refações em todas as imagens, o custo é cerca de 2,3 vezes o da tabela.</li>
+            <li><strong>Referências:</strong> onde está "Não", as imagens de referência são cobradas à parte e o total real será maior. Só achei esse valor para o Nano Banana Pro: cerca de US$ 0,001 por referência.</li>
+            <li><strong>Câmbio:</strong> PTAX de venda de R$ 5,6934 em 04/12/2026, sem IOF nem impostos. Revisão por IA e textos não estão incluídos.</li>
+            <li><strong>GPT Image 2:</strong> será desligado em 10/02/2027. O substituto, GPT Image 2.6, tem a mesma tarifa por token, mas o preço por imagem não está publicado em tabela.</li>
+            <li><strong>LoRA, se for usada um dia:</strong> <a href="https://fal.ai/models/fal-ai/flux-2-trainer">US$ 6,40 por treino de 1.000 passos</a>, cerca de R$ 36 por personagem.</li>
+          </ul>
+
+        </div>
+      </section>
+
+      <section class="band" id="custo-formatos">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Custo e situação dos 19 formatos</h2>
+            <p>Cada formato foi produzido no tamanho padrão do projeto, do guia à exportação, com IA simulada. O teste confirma o fluxo e conta as imagens; não avalia a qualidade da arte.</p>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Formato</th><th scope="col">Imagens de IA</th><th scope="col">Nano Banana 2.1</th><th scope="col">GPT Image 2 média</th><th scope="col">Situação</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Livro de colorir</strong><br>24 páginas</td><td class="num">29</td><td class="num">R$ 7,16</td><td class="num">R$ 8,68</td><td><strong>Pronto</strong><br>Fluxo completo.</td></tr>
+                <tr><td><strong>Livro ilustrado infantil</strong><br>24 páginas</td><td class="num">29</td><td class="num">R$ 7,05</td><td class="num">R$ 8,92</td><td><strong>Pronto</strong><br>Fluxo completo.</td></tr>
+                <tr><td><strong>Caça-palavras</strong><br>50 grades</td><td class="num">1</td><td class="num">R$ 0,23</td><td class="num">R$ 0,27</td><td><strong>Pronto</strong><br>Pode repetir uma palavra na grade; o sistema avisa, mas não corrige.</td></tr>
+                <tr><td><strong>Palavras cruzadas</strong><br>40 grades</td><td class="num">1</td><td class="num">R$ 0,49</td><td class="num">R$ 0,53</td><td><strong>Pronto</strong><br>A opção “grade numerada” não tem efeito.</td></tr>
+                <tr><td><strong>Sudoku</strong><br>40 grades</td><td class="num">1</td><td class="num">R$ 0,21</td><td class="num">R$ 0,25</td><td><strong>Pronto</strong><br>Fluxo completo.</td></tr>
+                <tr><td><strong>Labirinto</strong><br>30 labirintos</td><td class="num">1</td><td class="num">R$ 0,21</td><td class="num">R$ 0,25</td><td><strong>Pronto</strong><br>Fluxo completo.</td></tr>
+                <tr><td><strong>Ligar pontos</strong><br>24 desenhos</td><td class="num">25</td><td class="num">R$ 4,80</td><td class="num">R$ 5,85</td><td><strong>Pronto</strong><br>Cada desenho usa uma imagem de IA.</td></tr>
+                <tr><td><strong>Livro de atividades</strong><br>12 atividades</td><td class="num">4</td><td class="num">R$ 0,79</td><td class="num">R$ 0,96</td><td><strong>Pronto</strong><br>Fluxo completo.</td></tr>
+                <tr><td><strong>Livro convencional</strong><br>10 capítulos</td><td class="num">1</td><td class="num">R$ 0,52</td><td class="num">R$ 0,56</td><td><strong>Pronto</strong><br>Só texto: não gera ilustrações, não tem sumário e não abre capítulo em página ímpar.</td></tr>
+                <tr><td><strong>HQ</strong><br>16 páginas</td><td class="num">69</td><td class="num">R$ 17,13</td><td class="num">R$ 23,99</td><td><strong>Pronto com ajuste</strong><br>Use 20 páginas ou mais para o KDP.</td></tr>
+                <tr><td><strong>Webtoon</strong><br>8 blocos</td><td class="num">29</td><td class="num">R$ 7,04</td><td class="num">R$ 8,90</td><td><strong>Pronto com ajuste</strong><br>A tira digital funciona; o miolo impresso exige 20 blocos ou mais.</td></tr>
+                <tr><td><strong>Papercraft</strong><br>12 moldes</td><td class="num">13</td><td class="num">R$ 2,51</td><td class="num">R$ 3,05</td><td><strong>Pronto com ajuste</strong><br>Use 20 moldes ou mais para o KDP. A IA desenha o molde, sem garantia de que ele feche.</td></tr>
+                <tr><td><strong>Mangá</strong><br>16 páginas</td><td class="num">85</td><td class="num">R$ 21,16</td><td class="num">R$ 27,50</td><td><strong>Precisa de correção</strong><br>A checagem de KDP do projeto recusa os dois tamanhos oferecidos (B6 e A5). EPUB e PDF de leitura funcionam.</td></tr>
+                <tr><td><strong>Planner / diário</strong><br>60 páginas</td><td class="num">61</td><td class="num">R$ 11,76</td><td class="num">R$ 14,33</td><td><strong>Precisa de correção</strong><br>A IA desenha o calendário sem receber mês e ano.</td></tr>
+                <tr><td><strong>Criptograma</strong><br>30 criptogramas</td><td class="num">1</td><td class="num">R$ 0,21</td><td class="num">R$ 0,25</td><td><strong>Precisa de correção</strong><br>Há só 12 frases: elas se repetem e ignoram o tema.</td></tr>
+                <tr><td><strong>Apostila</strong><br>12 lições</td><td class="num">1</td><td class="num">R$ 0,58</td><td class="num">R$ 0,62</td><td><strong>Básico</strong><br>Sai como texto corrido, sem diagramação própria.</td></tr>
+                <tr><td><strong>Tutorial</strong><br>8 capítulos</td><td class="num">1</td><td class="num">R$ 0,46</td><td class="num">R$ 0,50</td><td><strong>Básico</strong><br>Sai como texto corrido, sem figuras nem listas formatadas.</td></tr>
+                <tr><td><strong>Revista</strong><br>10 matérias</td><td class="num">1</td><td class="num">R$ 0,52</td><td class="num">R$ 0,56</td><td><strong>Básico</strong><br>Sai como texto corrido, sem colunas nem boxes.</td></tr>
+                <tr><td><strong>Livro-jogo</strong><br>40 seções</td><td class="num">1</td><td class="num">R$ 1,44</td><td class="num">R$ 1,48</td><td><strong>Básico</strong><br>Nada confere se as escolhas levam a seções que existem.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="cost-note">
+            <li><strong>ChatGPT conectado:</strong> sem custo extra em todos os formatos, dentro da cota da assinatura.</li>
+            <li><strong>O que entra na conta:</strong> imagens, texto por IA (tarifa do Gemini 3.5 Flash-Lite) e 30% de refações nas páginas que passam pela revisão automática. As imagens de referência ficam de fora.</li>
+            <li><strong>As APIs ainda não funcionam no projeto:</strong> os modelos de imagem configurados para OpenAI e Gemini foram desligados. Os preços valem para os substitutos, que precisam ser integrados.</li>
+            <li><strong>Quadros largos:</strong> a proporção pedida (2,2:1) é maior que a do maior formato horizontal (1,5:1). As bordas são cortadas, e a IA é orientada a manter balões e rostos no centro.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 10. CHECKLIST -->
+      <section class="band" id="checklist">
+        <div class="wrap">
+          <div class="band-head">
+            <h2>Checklist de implementação</h2>
+            <p>
+              Progresso salvo localmente no navegador para acompanhar a execução no <code>criabooks-core</code>.
+            </p>
+          </div>
+
+          <div class="check-toolbar">
+            <span id="progressLabel">0 / 9 concluídos</span>
+            <div class="progress-rail" aria-hidden="true">
+              <div class="progress-fill" id="progressBarFill"></div>
+            </div>
+            <span id="progressPct">0%</span>
+          </div>
+
+          <ul class="checklist" id="roadmapChecklist">
+            <li>
+              <input type="checkbox" id="chk-1" />
+              <label for="chk-1">
+                Definir infraestrutura de difusão (ComfyUI local vs. fal.ai / Replicate na nuvem)
+                <span>Registra o ADR-0029 e define o primeiro adapter da Fase 2.</span>
+              </label>
+            </li>
+            <li>
+              <input type="checkbox" id="chk-2" />
+              <label for="chk-2">
+                Implementar Vision Diff comparativo em <code>studio/image_judge.py</code>
+                <span>Enviar Character Sheet + StyleAnchor junto com a página na auditoria.</span>
+              </label>
+            </li>
+            <li>
+              <input type="checkbox" id="chk-3" />
+              <label for="chk-3">
+                Substituir retry destrutivo por edição cirúrgica (<code>edit_source</code>) em falhas locais
+                <span>Preserva composição e identidade quando o erro é pontual.</span>
+              </label>
+            </li>
+            <li>
+              <input type="checkbox" id="chk-4" />
+              <label for="chk-4">
+                Criar State Ledger narrativo (<code>identity/domain/continuity.py</code>) com validador determinístico
+                <span>Trava roupas, objetos, locais e regra dos 180° entre páginas e painéis.</span>
+              </label>
+            </li>
+            <li>
+              <input type="checkbox" id="chk-5" />
+              <label for="chk-5">
+                Adicionar <code>GenerationControls</code> e <code>CharacterLora</code> em <code>image_provider.py</code>
+                <span>Contrato retrocompatível para pose, depth, inpaint mask e LoRAs.</span>
+              </label>
+            </li>
+            <li>
+              <input type="checkbox" id="chk-6" />
+              <label for="chk-6">
+                Implementar adapter de difusão controlada (<code>ComfyUIProvider</code> e/ou <code>FalProvider</code>)
+                <span>Workflows JSON versionados com Flux/SDXL + PuLID/IP-Adapter + ControlNet + Detailer.</span>
+              </label>
+            </li>
+            <li>
+              <input type="checkbox" id="chk-7" />
+              <label for="chk-7">
+                Evoluir <code>Character</code> para Identity Pack + job assíncrono de treino de LoRA
+                <span>Turnaround completo, expressões e <code>lora_ref</code> reutilizável entre livros.</span>
+              </label>
+            </li>
+            <li>
+              <input type="checkbox" id="chk-8" />
+              <label for="chk-8">
+                Montar biblioteca inicial de 40–60 poses (OpenPose + Depth) com auto-seleção pelo roteiro
+                <span>Cobre ações recorrentes de livros infantis, colorir, HQs e mangás.</span>
+              </label>
+            </li>
+            <li>
+              <input type="checkbox" id="chk-9" />
+              <label for="chk-9">
+                Rodar benchmark de 24 páginas + capítulo de HQ para comprovar a meta ≥ 95%
+                <span>Registrar métricas reais antes e depois no repositório.</span>
+              </label>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>CRIABOOKS CORE · ESPECIFICAÇÃO DE CONSISTÊNCIA VISUAL E NARRATIVA</span>
+      <span>criabooks-core/plano-consistencia.html</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Simulador interativo da prancha no Hero
+      const layers = {
+        ledger: { el: document.getElementById("lyr-ledger"), gain: 10 },
+        pose: { el: document.getElementById("lyr-pose"), gain: 9 },
+        id: { el: document.getElementById("lyr-id"), gain: 6 },
+        detail: { el: document.getElementById("lyr-detail"), gain: 4 },
+      };
+      const scoreEl = document.getElementById("simScore");
+      const statusEl = document.getElementById("simStatus");
+      const checkLines = Array.from(document.querySelectorAll(".check-line[data-req]"));
+
+      function updateBoard() {
+        let score = 68;
+        Object.keys(layers).forEach((key) => {
+          const item = layers[key];
+          if (!item.el) return;
+          const on = item.el.checked;
+          item.el.closest(".layer-toggle").classList.toggle("is-on", on);
+          if (on) score += item.gain;
+        });
+
+        if (scoreEl) scoreEl.textContent = `${score}%`;
+
+        checkLines.forEach((line) => {
+          const req = line.getAttribute("data-req");
+          const ok = Boolean(layers[req] && layers[req].el && layers[req].el.checked);
+          line.classList.toggle("is-ok", ok);
+          line.classList.toggle("is-err", !ok);
+          const badge = line.querySelector("strong");
+          if (badge) badge.textContent = ok ? "OK" : "ERRO";
+        });
+
+        if (statusEl) {
+          statusEl.classList.remove("is-fail", "is-mid", "is-pass");
+          if (score >= 95) {
+            statusEl.classList.add("is-pass");
+            statusEl.textContent = `PRONTO PARA KDP · ${score}%`;
+          } else if (score >= 82) {
+            statusEl.classList.add("is-mid");
+            statusEl.textContent = `PRECISA REVISÃO MANUAL · ${score}%`;
+          } else {
+            statusEl.classList.add("is-fail");
+            statusEl.textContent = `DRIFT ALTO · ${score}%`;
+          }
+        }
+      }
+
+      Object.values(layers).forEach((item) => {
+        if (item.el) item.el.addEventListener("change", updateBoard);
+      });
+      updateBoard();
+
+      // Nav ativa no scroll
+      const navLinks = Array.from(document.querySelectorAll(".top-nav a"));
+      const sections = navLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+      if ("IntersectionObserver" in window && sections.length) {
+        const obs = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const href = "#" + entry.target.id;
+                navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === href));
+              }
+            });
+          },
+          { rootMargin: "-20% 0px -70% 0px" }
+        );
+        sections.forEach((s) => obs.observe(s));
+      }
+
+      // Abas de formato
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const id = tab.getAttribute("aria-controls");
+          tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+          panels.forEach((p) => p.classList.toggle("active", p.id === id));
+        });
+      });
+
+      // Checklist com persistência
+      const STORAGE_KEY = "criabooks-consistencia-checklist-v3";
+      const boxes = Array.from(document.querySelectorAll('#roadmapChecklist input[type="checkbox"]'));
+      const labelEl = document.getElementById("progressLabel");
+      const pctEl = document.getElementById("progressPct");
+      const fillEl = document.getElementById("progressBarFill");
+
+      const saved = (() => {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        } catch {
+          return {};
+        }
+      })();
+
+      function syncChecklist() {
+        const done = boxes.filter((b) => b.checked).length;
+        const pct = boxes.length ? Math.round((done / boxes.length) * 100) : 0;
+        if (labelEl) labelEl.textContent = `${done} / ${boxes.length} concluídos`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (fillEl) fillEl.style.width = `${pct}%`;
+      }
+
+      boxes.forEach((b) => {
+        b.checked = Boolean(saved[b.id]);
+        b.addEventListener("change", () => {
+          saved[b.id] = b.checked;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+          } catch {
+            // Ignora indisponibilidade de storage
+          }
+          syncChecklist();
+        });
+      });
+      syncChecklist();
+    })();
+  </script>
+</body>
+</html>
