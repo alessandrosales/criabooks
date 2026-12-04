@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from typing import Any, Protocol
 
 
@@ -24,6 +25,7 @@ class TextLLM(Protocol):
         provider: str = "",
         model: str | None = None,
         image: bytes | None = None,
+        references: Sequence[bytes] = (),
     ) -> str: ...
 
     def available(self) -> list[str]: ...
@@ -44,10 +46,19 @@ def call_text_llm(
     provider: str = "",
     model: str | None = None,
     image: bytes | None = None,
+    references: Sequence[bytes] = (),
 ) -> str:
+    """``references`` are images sent after ``image``, for the model to compare it with."""
     if _backend is None:
         raise LLMError("Nenhum provedor de texto configurado")
-    return _backend(instructions, user_prompt, provider=provider, model=model, image=image)
+    return _backend(
+        instructions,
+        user_prompt,
+        provider=provider,
+        model=model,
+        image=image,
+        references=references,
+    )
 
 
 def available_text_providers() -> list[str]:

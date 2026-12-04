@@ -37,6 +37,7 @@ class FakeStore:
 
 class FakeProvider:
     model = None
+    sizes = None
 
     def __init__(self, name: str, fail_on: str | None = None) -> None:
         self.name = name
@@ -44,7 +45,7 @@ class FakeProvider:
         self.calls: list[dict[str, Any]] = []
 
     def generate(self, prompt: str, **kwargs: Any) -> Image.Image:
-        self.calls.append(kwargs)
+        self.calls.append({"prompt": prompt, **kwargs})
         if self.fail_on and self.fail_on in prompt:
             raise ProviderError("cota esgotada")
         return Image.new("RGB", kwargs["target_size"], "white")
@@ -63,6 +64,7 @@ def book() -> Any:
         identity=SimpleNamespace(anchor_revision_id="anchor", characters=(lia,)),
         reading_direction="ltr",
         screentone=False,
+        pages=[],
     )
 
 
@@ -74,7 +76,9 @@ def use(monkeypatch: pytest.MonkeyPatch) -> Any:
         monkeypatch.setattr(pipeline, "_panel_prompt", lambda _book, p: p["prompt"])
         monkeypatch.setattr(pipeline, "_judge_context", lambda _book, _p: "")
         monkeypatch.setattr(pipeline, "compose_comic_page", lambda **_kwargs: _png())
-        monkeypatch.setattr(pipeline.image_judge, "judge_image", lambda _image, _context: None)
+        monkeypatch.setattr(
+            pipeline.image_judge, "judge_image", lambda _image, _context, _sheets: None
+        )
         return provider
 
     return install
@@ -116,3 +120,35 @@ def test_edit_sends_the_character_sheets(book, use):
     call = provider.calls[-1]
     assert call["edit_source"] is not None and call["keep_colors"]
     assert [name for name, _data in call["references"]] == ["Lia"]
+
+
+def test_panel_receives_the_approved_scenes_that_came_before(book, use):
+    store, page = FakeStore(), _page("Lia anda", "floresta vazia", "Lia corre")
+    book.pages = [page]
+    provider = use(FakeProvider("codex"))
+    pipeline.render_comic_page(store, book, page)
+    sent = [len(call["continuity"] or []) for call in provider.calls]
+    assert sent == [0, 1, 2]  # nothing, previous panel, previous panel + first one with Lia
+
+    page.panels[0]["qa"] = {"ok": False}
+    scenes = pipeline._approved_scenes(book, page, 3)
+    assert [s.revision_id for s in scenes] == [page.panels[1]["art_revision_id"]]
+
+
+def test_panel_with_staging_sends_the_pose_guide(book, use):
+    page = _page("Lia corre", "Lia sorri")
+    raw = [{"character": "Lia", "pose": "running"}]
+    page.panels[0]["staging"] = pipeline.staging.parse(raw, "Lia corre")
+    provider = use(FakeProvider("codex"))
+    pipeline.render_comic_page(FakeStore(), book, page)
+    guided, free = provider.calls
+    assert guided["pose_guide"] and "boneco azul = Lia, correndo" in guided["prompt"]
+    assert free["pose_guide"] is None
+
+
+def test_storyboard_keeps_the_warning_of_a_failed_panel(book, use):
+    store, page = FakeStore(), _page("tempestade")
+    use(FakeProvider("codex", fail_on="tempestade"))
+    pipeline.render_comic_page(store, book, page)
+    pipeline.render_comic_page(store, book, page, use_ai=False)
+    assert page.status == "error"

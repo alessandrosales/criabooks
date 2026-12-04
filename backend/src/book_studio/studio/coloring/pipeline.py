@@ -85,7 +85,7 @@ from book_studio.production.application.spec import BookConfig, ProcessingConfig
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource, Provenance
-from book_studio.studio import image_judge
+from book_studio.studio import image_judge, scene_memory
 from book_studio.studio.coloring.book import Book, BookCharacter, BookStore, PageState, provenance
 
 log = logging.getLogger("book_studio.studio.coloring")
@@ -238,6 +238,21 @@ class ImageJob:
     processing: ProcessingConfig
     references: list[tuple[str, bytes]]
     style_reference: bytes | None
+
+
+def approved_scene(store: BookStore, book: Book, page: PageState) -> list[bytes]:
+    """The approved earlier page that shows most of this page's cast, if any."""
+    earlier = [
+        scene_memory.Scene(p.art_revision_id, frozenset(page_character_ids(book, p)))
+        for p in sorted(book.pages, key=lambda p: p.index)
+        if p.index < page.index
+        and p.status == "done"
+        and p.art_revision_id
+        and (p.qa or {}).get("ok", True)
+        and (p.review or {}).get("ok", True)
+    ]
+    revision = scene_memory.best_match(frozenset(page_character_ids(book, page)), earlier)
+    return [_review_image(store, revision)] if revision else []
 
 
 def page_job(store: BookStore, book: Book, page: PageState, cfg: BookConfig) -> ImageJob:
@@ -554,6 +569,7 @@ def _save_page_image(
     store.set_page_art(page, art_revision, raw_revision)
     page.width_px, page.height_px = processed.size
     page.review = None
+    page.qa = None
     page.status = "done"
 
 
@@ -570,9 +586,10 @@ def generate_page(
     page.seed = seed
     store.save_page(page)
     try:
-        best: Image.Image | None = None
+        best: image_judge.JudgedImage | None = None
         best_score = float("-inf")
         provider = get_provider(provider_name, model)
+        continuity = approved_scene(store, book, page)
         for _ in range(max(1, candidates)):
             check_cancelled()
 
@@ -585,19 +602,32 @@ def generate_page(
                     seed=seed,
                     references=job.references or None,
                     style_reference=job.style_reference,
+                    continuity=continuity or None,
                 )
 
-            img = image_judge.generate_judged(
+            def fix(text: str, current: bytes) -> Image.Image:
+                return generate_matching(
+                    provider,
+                    text,
+                    target_size=cfg.image_px,
+                    negative_prompt=job.negative_prompt,
+                    references=job.references or None,
+                    edit_source=current,
+                )
+
+            judged = image_judge.generate_judged(
                 draw,
                 job.prompt,
                 f"Página de livro de colorir (arte de linha). Pedido: {job.prompt}",
-            ).image
+                fix=fix,
+                sheets=job.references,
+            )
             if candidates <= 1:
-                best = img
+                best = judged
                 break
-            score = score_line_art(prepare_page(img, cfg.image_px, job.processing))
+            score = score_line_art(prepare_page(judged.image, cfg.image_px, job.processing))
             if score > best_score:
-                best, best_score = img, score
+                best, best_score = judged, score
             if best_score >= 0.98:
                 break
         if best is None:
@@ -610,7 +640,8 @@ def generate_page(
             role="page",
             index=page.index,
         )
-        _save_page_image(store, book, page, best, job, prov)
+        _save_page_image(store, book, page, best.image, job, prov)
+        page.qa = best.summary() if best.judged else None
     except (CancelRequestedError, PauseRequestedError):
         page.status = "done" if page.art_revision_id else "pending"
         page.error = None

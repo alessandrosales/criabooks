@@ -342,6 +342,23 @@ class ComicStore:
         page.art_revision_id = revision_id
 
 
+# Written by the pipeline; the script editor does not send them back.
+_INTERNAL_PANEL_FIELDS = ("qa", "error", "staging")
+
+
+def keep_internal_fields(
+    old: list[dict[str, Any]], new: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Edited panels plus the internal fields of the same panel (same place and art)."""
+    out = [dict(p) for p in new]
+    for before, after in zip(old, out, strict=False):
+        if before.get("art_revision_id") == after.get("art_revision_id"):
+            for key in _INTERNAL_PANEL_FIELDS:
+                if key in before:
+                    after.setdefault(key, before[key])
+    return out
+
+
 def comic_provenance(source: GeneratorSource, **extra: Any) -> Provenance:
     return Provenance(
         source=source,

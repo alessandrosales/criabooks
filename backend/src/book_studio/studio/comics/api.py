@@ -24,7 +24,13 @@ from book_studio.shared.errors import InvalidInputError, NotFoundError
 from book_studio.shared.provenance import GeneratorSource
 from book_studio.studio import guide
 from book_studio.studio.comics import pipeline
-from book_studio.studio.comics.book import ComicBook, ComicPageState, ComicStore, comic_provenance
+from book_studio.studio.comics.book import (
+    ComicBook,
+    ComicPageState,
+    ComicStore,
+    comic_provenance,
+    keep_internal_fields,
+)
 from book_studio.studio.print_export import CoverGeometryOut, CoverIn, CoverOut, Preflight
 from book_studio.web.deps import JobsDep, RuntimeDep, WorkspaceDep
 from book_studio.web.errors import ERROR_RESPONSES
@@ -382,7 +388,7 @@ def update_comic_page(
     if body.layout is not None and body.layout in PANEL_LAYOUTS:
         page.layout = body.layout
     if body.panels is not None:
-        page.panels = body.panels
+        page.panels = keep_internal_fields(page.panels, body.panels)
     if body.compose:
         pipeline.render_comic_page(store, book, page, use_ai=False)
     else:

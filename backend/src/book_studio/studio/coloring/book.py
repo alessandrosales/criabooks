@@ -81,6 +81,7 @@ class PageState:
     art_revision_id: str | None = None
     raw_revision_id: str | None = None
     review: dict[str, Any] | None = None
+    qa: dict[str, Any] | None = None  # automatic review of the current art
 
     _DATA_FIELDS = (
         "prompt",
@@ -98,6 +99,7 @@ class PageState:
         "width_px",
         "height_px",
         "review",
+        "qa",
     )
 
     def data(self) -> dict[str, Any]:

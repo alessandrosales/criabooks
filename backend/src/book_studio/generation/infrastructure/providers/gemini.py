@@ -29,6 +29,7 @@ _AR: dict[str, tuple[int, int]] = {
 class GeminiProvider(ImageProvider):
     name = "gemini"
     default_model = "imagen-3.0-generate-002"
+    sizes = _AR
 
     def _client(self) -> Any:
         try:
@@ -51,8 +52,17 @@ class GeminiProvider(ImageProvider):
         edit_source: bytes | None = None,
         extra_style: list[bytes] | None = None,
         keep_colors: bool = False,
+        continuity: list[bytes] | None = None,
+        pose_guide: bytes | None = None,
     ) -> Image.Image:
-        if references or style_reference is not None or edit_source is not None or extra_style:
+        if (
+            references
+            or continuity
+            or extra_style
+            or pose_guide is not None
+            or style_reference is not None
+            or edit_source is not None
+        ):
             raise ProviderError(
                 "este provedor nao suporta imagens de referencia; use o provedor codex"
             )

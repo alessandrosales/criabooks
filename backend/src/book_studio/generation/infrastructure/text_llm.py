@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import os
+from collections.abc import Sequence
 from typing import Any
 
 from book_studio.generation.application.handlers import check_cancelled, current_cancel_token
@@ -14,16 +15,14 @@ from book_studio.generation.application.llm import LLMError
 from book_studio.generation.infrastructure import codex_auth
 
 
-def _codex(instructions: str, user_prompt: str, model: str | None, image: bytes | None) -> str:
+def _data_url(image: bytes) -> str:
+    return "data:image/png;base64," + base64.b64encode(image).decode("ascii")
+
+
+def _codex(instructions: str, user_prompt: str, model: str | None, images: Sequence[bytes]) -> str:
     resolved = codex_auth.resolve_codex_model(model)
     content: list[dict[str, str]] = [{"type": "input_text", "text": user_prompt}]
-    if image is not None:
-        content.append(
-            {
-                "type": "input_image",
-                "image_url": "data:image/png;base64," + base64.b64encode(image).decode("ascii"),
-            }
-        )
+    content.extend({"type": "input_image", "image_url": _data_url(image)} for image in images)
     try:
         return codex_auth.create_response(
             model=resolved, instructions=instructions, content=content
@@ -32,7 +31,7 @@ def _codex(instructions: str, user_prompt: str, model: str | None, image: bytes 
         raise LLMError(str(exc)) from exc
 
 
-def _openai(instructions: str, user_prompt: str, model: str | None, image: bytes | None) -> str:
+def _openai(instructions: str, user_prompt: str, model: str | None, images: Sequence[bytes]) -> str:
     try:
         from openai import OpenAI
     except ImportError as exc:  # pragma: no cover
@@ -43,15 +42,10 @@ def _openai(instructions: str, user_prompt: str, model: str | None, image: bytes
         else "gpt-4o-mini"
     )
     user: Any = user_prompt
-    if image is not None:
+    if images:
         user = [
             {"type": "text", "text": user_prompt},
-            {
-                "type": "image_url",
-                "image_url": {
-                    "url": "data:image/png;base64," + base64.b64encode(image).decode("ascii")
-                },
-            },
+            *({"type": "image_url", "image_url": {"url": _data_url(image)}} for image in images),
         ]
     messages: Any = [
         {"role": "system", "content": instructions},
@@ -79,15 +73,14 @@ def _openai(instructions: str, user_prompt: str, model: str | None, image: bytes
     return content
 
 
-def _gemini(instructions: str, user_prompt: str, image: bytes | None) -> str:
+def _gemini(instructions: str, user_prompt: str, images: Sequence[bytes]) -> str:
     try:
         from google import genai
         from google.genai import types
     except ImportError as exc:  # pragma: no cover
         raise LLMError("extra gemini não instalado: uv sync --extra gemini") from exc
     parts: Any = [f"{instructions}\n\n{user_prompt}"]
-    if image is not None:
-        parts.append(types.Part.from_bytes(data=image, mime_type="image/png"))
+    parts.extend(types.Part.from_bytes(data=image, mime_type="image/png") for image in images)
     try:
         resp = genai.Client().models.generate_content(model="gemini-2.5-flash", contents=parts)
     except Exception as exc:  # pragma: no cover - network
@@ -115,20 +108,22 @@ class DefaultTextLLM:
         provider: str = "",
         model: str | None = None,
         image: bytes | None = None,
+        references: Sequence[bytes] = (),
     ) -> str:
+        images = [*([image] if image is not None else []), *references]
         wanted = provider.strip().lower()
         if wanted == "codex" and self._codex_ready():
-            return _codex(instructions, user_prompt, model, image)
+            return _codex(instructions, user_prompt, model, images)
         if wanted == "openai" and os.getenv("OPENAI_API_KEY"):
-            return _openai(instructions, user_prompt, model, image)
+            return _openai(instructions, user_prompt, model, images)
         if wanted == "gemini" and os.getenv("GEMINI_API_KEY"):
-            return _gemini(instructions, user_prompt, image)
+            return _gemini(instructions, user_prompt, images)
         if self._codex_ready():
-            return _codex(instructions, user_prompt, model, image)
+            return _codex(instructions, user_prompt, model, images)
         if os.getenv("OPENAI_API_KEY"):
-            return _openai(instructions, user_prompt, None, image)
+            return _openai(instructions, user_prompt, None, images)
         if os.getenv("GEMINI_API_KEY"):
-            return _gemini(instructions, user_prompt, image)
+            return _gemini(instructions, user_prompt, images)
         raise LLMError(
             "Nenhum provedor de texto disponível. Conecte sua conta ChatGPT em Configurações "
             "ou defina OPENAI_API_KEY / GEMINI_API_KEY."

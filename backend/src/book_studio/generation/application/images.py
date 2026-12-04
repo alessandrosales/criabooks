@@ -8,6 +8,7 @@ from book_studio.generation.domain.image_provider import (
     ImageProvider,
     ProviderError,
     available_providers,
+    canvas_for,
     generate_matching,
     get_provider,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "ImageProvider",
     "ProviderError",
     "available_providers",
+    "canvas_for",
     "default_image_provider",
     "generate_matching",
     "get_provider",

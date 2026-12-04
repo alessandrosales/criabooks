@@ -11,9 +11,11 @@ from book_studio.generation.domain.image_provider import (
     ImageProvider,
     ProviderError,
     character_reference_note,
+    continuity_note,
     edit_source_note,
     extra_style_note,
     pick_size,
+    pose_guide_note,
     register,
     style_reference_note,
 )
@@ -35,6 +37,7 @@ _SIZES: dict[str, tuple[int, int]] = {
 class CodexProvider(ImageProvider):
     name = "codex"
     default_model = DEFAULT_CODEX_MODEL
+    sizes = _SIZES
 
     def generate(
         self,
@@ -48,6 +51,8 @@ class CodexProvider(ImageProvider):
         edit_source: bytes | None = None,
         extra_style: list[bytes] | None = None,
         keep_colors: bool = False,
+        continuity: list[bytes] | None = None,
+        pose_guide: bytes | None = None,
     ) -> Image.Image:
         model = normalize_codex_model(self.model)
         if negative_prompt:
@@ -79,6 +84,17 @@ class CodexProvider(ImageProvider):
             image_urls.extend(
                 "data:image/png;base64," + base64.b64encode(data).decode("ascii")
                 for _name, data in references
+            )
+        if pose_guide is not None:
+            prompt = f"{prompt}\n\n{pose_guide_note()}"
+            image_urls.append(
+                "data:image/png;base64," + base64.b64encode(pose_guide).decode("ascii")
+            )
+        if continuity:
+            prompt = f"{prompt}\n\n{continuity_note(len(continuity))}"
+            image_urls.extend(
+                "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+                for data in continuity
             )
         w, h = pick_size(target_size, _SIZES)
         try:

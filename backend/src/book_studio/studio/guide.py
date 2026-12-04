@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import io
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from fastapi import UploadFile
@@ -352,13 +352,17 @@ def ask_review(
     keys: tuple[str, ...],
     *,
     image: bytes | None = None,
+    references: Sequence[bytes] = (),
     revision_id: str | None = None,
 ) -> dict[str, Any]:
     """Asks the text model (with vision when ``image`` is given) for ok/notes checks."""
     if not available_text_providers():
         raise InvalidInputError("Configure um provedor de texto para a revisão por IA.")
     answer = call_text_llm(
-        instructions, prompt, image=review_png(image) if image is not None else None
+        instructions,
+        prompt,
+        image=review_png(image) if image is not None else None,
+        references=[review_png(r) for r in references],
     )
     parsed = extract_json_object(answer)
     checks = {key: parse_check(parsed.get(key)) for key in keys}

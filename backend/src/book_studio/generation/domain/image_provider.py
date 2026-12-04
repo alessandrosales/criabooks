@@ -9,7 +9,7 @@ from __future__ import annotations
 import io
 import math
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from PIL import Image
@@ -74,6 +74,27 @@ def character_reference_note(
     )
 
 
+def pose_guide_note() -> str:
+    """How the model must read the pose guide (the reference with plain mannequins)."""
+    return (
+        "One reference image is a POSE GUIDE: plain colored mannequins on white. Place each "
+        "character where its mannequin is, at that size, with the same body pose and facing the "
+        "same way. Take ONLY position and pose from it: face, body proportions, clothes and "
+        "colors come from the model sheets. Never draw the mannequins or their colors."
+    )
+
+
+def continuity_note(count: int) -> str:
+    """How the model must read the approved scenes (always the last reference images)."""
+    return (
+        f"The LAST {count} reference image(s) are scenes ALREADY APPROVED in this book, for "
+        "CONTINUITY: keep the recurring characters' face, hair, proportions and outfit, and the "
+        "recurring objects, as drawn there; when the new scene happens in the same place, keep "
+        "the setting and light too. If they disagree with a model sheet, the sheet wins. Do not "
+        "copy their composition, poses, framing or lettering."
+    )
+
+
 class ImageProvider(ABC):
     """A backend capable of producing a single line-art image."""
 
@@ -81,6 +102,8 @@ class ImageProvider(ABC):
     default_model: str = ""
     # True only when the backend really applies ``seed``; otherwise it must not be recorded.
     supports_seed: bool = False
+    # Canvas sizes the backend can draw; None when it follows any ``target_size``.
+    sizes: Mapping[str, tuple[int, int]] | None = None
 
     def __init__(self, model: str | None = None) -> None:
         self.model = model or self.default_model
@@ -98,13 +121,16 @@ class ImageProvider(ABC):
         edit_source: bytes | None = None,
         extra_style: list[bytes] | None = None,
         keep_colors: bool = False,
+        continuity: list[bytes] | None = None,
+        pose_guide: bytes | None = None,
     ) -> Image.Image:
         """Return a PIL image for the prompt, optionally guided by references.
 
         ``edit_source`` is an existing image to modify; when given, it replaces the style
         reference as the first image (it already carries the book's style). ``extra_style``
         are more style samples sent right after the style reference. ``keep_colors`` tells the
-        model to keep the character sheets' outfit colors (color books) instead of line-art."""
+        model to keep the character sheets' outfit colors (color books) instead of line-art.
+        ``continuity`` are approved scenes of the same book, sent last, after the ``pose_guide`` mannequins."""
 
     @staticmethod
     def _from_bytes(data: bytes) -> Image.Image:
@@ -142,7 +168,7 @@ def aspect_of(target: tuple[int, int]) -> float:
     return w / h
 
 
-def pick_size(target: tuple[int, int], options: dict[str, tuple[int, int]]) -> tuple[int, int]:
+def pick_size(target: tuple[int, int], options: Mapping[str, tuple[int, int]]) -> tuple[int, int]:
     """Pick the supported size whose aspect ratio best matches the target."""
     want = aspect_of(target)
     return min(options.values(), key=lambda s: abs(aspect_of(s) - want))
@@ -150,6 +176,11 @@ def pick_size(target: tuple[int, int], options: dict[str, tuple[int, int]]) -> t
 
 # Largest accepted gap between the generated and the page aspect ratio (log scale, about 25%).
 ASPECT_TOLERANCE = 0.22
+
+
+def canvas_for(provider: ImageProvider, target: tuple[int, int]) -> tuple[int, int]:
+    """Canvas the provider will really draw on for ``target``."""
+    return pick_size(target, provider.sizes) if provider.sizes else target
 
 
 def orientation_hint(target: tuple[int, int], *, strong: bool = False) -> str:
@@ -172,6 +203,18 @@ def orientation_hint(target: tuple[int, int], *, strong: bool = False) -> str:
     return hint
 
 
+def crop_hint(canvas: tuple[int, int], target: tuple[int, int]) -> str:
+    """Prompt line that keeps what matters inside the part of ``canvas`` that survives the crop."""
+    have, want = aspect_of(canvas), aspect_of(target)
+    edges = "top and bottom" if want > have else "left and right"
+    cut = math.ceil((1 - min(have, want) / max(have, want)) * 50)
+    return (
+        f"CROP: the {edges} edges will be trimmed, about {cut}% of the canvas on each side. Keep "
+        "faces, hands, the main action and ALL lettering (balloons, captions, sound effects) "
+        "fully inside the central area; only background may reach the trimmed edges."
+    )
+
+
 def aspect_mismatch(
     img: Image.Image, target: tuple[int, int], tolerance: float = ASPECT_TOLERANCE
 ) -> bool:
@@ -188,16 +231,25 @@ def generate_matching(
     attempts: int = 3,
     **kwargs: Any,
 ) -> Image.Image:
-    """Generate an image and retry when its orientation does not match the page."""
+    """Generate an image and retry when its orientation does not match the page.
+
+    A page wider or taller than every canvas of the provider can never match: there the closest
+    canvas is accepted and the prompt says which edges will be cropped.
+    """
+    canvas = canvas_for(provider, target_size)
+    cropped = abs(math.log(aspect_of(canvas) / aspect_of(target_size))) > ASPECT_TOLERANCE
+    expected = canvas if cropped else target_size
     seed = kwargs.get("seed")
     last: Image.Image | None = None
     for attempt in range(max(1, attempts)):
         if seed is not None:
             kwargs["seed"] = seed + attempt
-        hint = orientation_hint(target_size, strong=attempt > 0)
+        hint = orientation_hint(expected, strong=attempt > 0)
+        if cropped:
+            hint = f"{hint}\n\n{crop_hint(canvas, target_size)}"
         img = provider.generate(f"{prompt}\n\n{hint}", target_size=target_size, **kwargs)
         last = img
-        if not aspect_mismatch(img, target_size):
+        if not (aspect_mismatch(img, expected) and aspect_mismatch(img, target_size)):
             return img
     assert last is not None
     return last

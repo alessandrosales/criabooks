@@ -14,9 +14,11 @@ from book_studio.generation.domain.image_provider import (
     ImageProvider,
     ProviderError,
     character_reference_note,
+    continuity_note,
     edit_source_note,
     extra_style_note,
     pick_size,
+    pose_guide_note,
     register,
     style_reference_note,
 )
@@ -32,6 +34,7 @@ _SIZES: dict[str, tuple[int, int]] = {
 class OpenAIProvider(ImageProvider):
     name = "openai"
     default_model = "gpt-image-1"
+    sizes = _SIZES
 
     def _client(self) -> Any:
         try:
@@ -54,6 +57,8 @@ class OpenAIProvider(ImageProvider):
         edit_source: bytes | None = None,
         extra_style: list[bytes] | None = None,
         keep_colors: bool = False,
+        continuity: list[bytes] | None = None,
+        pose_guide: bytes | None = None,
     ) -> Image.Image:
         w, h = pick_size(target_size, _SIZES)
         size = f"{w}x{h}"
@@ -63,7 +68,13 @@ class OpenAIProvider(ImageProvider):
         token = current_cancel_token()
         unregister = token.on_cancel(client.close) if token is not None else (lambda: None)
         try:
-            if references or style_reference is not None or edit_source is not None:
+            if (
+                references
+                or continuity
+                or pose_guide is not None
+                or style_reference is not None
+                or edit_source is not None
+            ):
                 if self.model != "gpt-image-1":
                     raise ProviderError(
                         "reference images require model gpt-image-1 for the openai provider"
@@ -89,6 +100,15 @@ class OpenAIProvider(ImageProvider):
                     )
                     full_prompt = f"{full_prompt}\n\n{note}"
                     files.extend((f"{name}.png", data, "image/png") for name, data in references)
+                if pose_guide is not None:
+                    full_prompt = f"{full_prompt}\n\n{pose_guide_note()}"
+                    files.append(("pose.png", pose_guide, "image/png"))
+                if continuity:
+                    full_prompt = f"{full_prompt}\n\n{continuity_note(len(continuity))}"
+                    files.extend(
+                        (f"scene-{i}.png", data, "image/png")
+                        for i, data in enumerate(continuity, 1)
+                    )
                 try:
                     edit = client.images.edit(
                         model=self.model,

@@ -7,7 +7,7 @@ import re
 import tempfile
 from collections.abc import Callable
 from dataclasses import replace
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +19,9 @@ from book_studio.generation.application.handlers import (
     check_cancelled,
 )
 from book_studio.generation.application.images import (
+    ImageProvider,
     ProviderError,
+    canvas_for,
     default_image_provider,
     generate_matching,
     get_provider,
@@ -54,7 +56,8 @@ from book_studio.production.application.spec import BookConfig
 from book_studio.shared.clock import utcnow
 from book_studio.shared.errors import InvalidInputError
 from book_studio.shared.provenance import GeneratorSource
-from book_studio.studio import guide, image_judge, print_export
+from book_studio.studio import guide, image_judge, print_export, scene_memory
+from book_studio.studio.comics import staging
 from book_studio.studio.comics.book import (
     ComicBook,
     ComicPageState,
@@ -206,11 +209,9 @@ def _panel_prompt(book: ComicBook, panel: dict[str, Any], scene: str | None = No
 _SHEET_MAX_SIDE = 1024
 
 
-def _sheet_references(
-    store: ComicStore, book: ComicBook, panel: dict[str, Any], cache: dict[str, bytes]
-) -> list[tuple[str, bytes]]:
-    """Official sheets of the cast members who appear in this panel (scene or speakers)."""
-    text = " ".join(
+def _panel_text(panel: dict[str, Any]) -> str:
+    """Scene and speakers of a panel, where the cast members are named."""
+    return " ".join(
         [
             str(panel.get("prompt", "")),
             *(
@@ -220,18 +221,47 @@ def _sheet_references(
             ),
         ]
     ).lower()
-    refs: list[tuple[str, bytes]] = []
-    for c in book.identity.characters:
-        if not c.sheet_revision_id or c.name.lower() not in text:
-            continue
-        if c.sheet_revision_id not in cache:
-            img = store.read_image(c.sheet_revision_id)
-            img.thumbnail((_SHEET_MAX_SIDE, _SHEET_MAX_SIDE))
-            buf = io.BytesIO()
-            img.convert("RGB").save(buf, format="PNG")
-            cache[c.sheet_revision_id] = buf.getvalue()
-        refs.append((c.name, cache[c.sheet_revision_id]))
-    return refs
+
+
+def _reference_png(store: ComicStore, revision_id: str, cache: dict[str, bytes]) -> bytes:
+    if revision_id not in cache:
+        img = store.read_image(revision_id)
+        img.thumbnail((_SHEET_MAX_SIDE, _SHEET_MAX_SIDE))
+        buf = io.BytesIO()
+        img.convert("RGB").save(buf, format="PNG")
+        cache[revision_id] = buf.getvalue()
+    return cache[revision_id]
+
+
+def _sheet_references(
+    store: ComicStore, book: ComicBook, panel: dict[str, Any], cache: dict[str, bytes]
+) -> list[tuple[str, bytes]]:
+    """Official sheets of the cast members who appear in this panel (scene or speakers)."""
+    text = _panel_text(panel)
+    return [
+        (c.name, _reference_png(store, c.sheet_revision_id, cache))
+        for c in book.identity.characters
+        if c.sheet_revision_id and c.name.lower() in text
+    ]
+
+
+def _panel_cast(book: ComicBook, panel: dict[str, Any]) -> frozenset[str]:
+    text = _panel_text(panel)
+    return frozenset(c.name for c in book.identity.characters if c.name.lower() in text)
+
+
+def _approved_scenes(book: ComicBook, page: ComicPageState, index: int) -> list[scene_memory.Scene]:
+    """Approved panels that come before panel ``index`` of ``page``, in reading order."""
+    return [
+        scene_memory.Scene(str(p["art_revision_id"]), _panel_cast(book, p))
+        for pg in sorted(book.pages, key=lambda pg: pg.index)
+        for n, p in enumerate(pg.panels, start=1)
+        if (pg.index, n) < (page.index, index)
+        and p.get("art_revision_id")
+        and not p.get("error")
+        and (p.get("qa") or {}).get("ok", True)
+        and (pg.review or {}).get("ok", True)
+    ]
 
 
 def _supports_references(provider: Any) -> bool:
@@ -278,6 +308,17 @@ def _default_layout(kind: str) -> str:
     return "dramatic_4"
 
 
+def _script_panel(raw: dict[str, Any]) -> dict[str, Any]:
+    scene = str(raw.get("prompt", ""))
+    panel: dict[str, Any] = {
+        "prompt": scene,
+        "sfx": str(raw.get("sfx", "")),
+        "balloons": list(raw.get("balloons") or []),
+    }
+    stage = staging.parse(raw.get("staging"), scene)
+    return {**panel, "staging": stage} if stage else panel
+
+
 def build_script(
     store: ComicStore,
     book: ComicBook,
@@ -297,13 +338,15 @@ def build_script(
             "e só as diretrizes deste tipo, sem convenções de outros formatos. Responda "
             "apenas em JSON válido no formato "
             '{"pages": [{"title": "...", "layout": "dramatic_4", "panels": '
-            '[{"prompt": "...", "sfx": "", "balloons": [{"text": "...", "style": "speech"}]}]}]}. '
+            '[{"prompt": "...", "sfx": "", "balloons": [{"text": "...", "style": "speech"}], '
+            '"staging": []}]}]}. '
             f"Layouts válidos: {', '.join(PANEL_LAYOUTS.keys())}. "
             "Estilos de balão: speech (fala), shout (grito), thought (pensamento), "
             "narration (recordatório). No máximo 2 balões por painel, frases curtas; painéis "
             "sem fala têm balloons vazio. A arte e os balões são desenhados juntos pela IA "
             "de imagem, então o 'prompt' descreve só a cena, sem texto."
         )
+        instructions += staging.SCRIPT_RULES
         if book.kind == "picture_book":
             instructions += (
                 " Livro ilustrado: use sempre o layout full_1, com um único painel por "
@@ -332,15 +375,7 @@ def build_script(
                         layout = default_layout
                     raw_panels = rp.get("panels")
                     panels_raw = raw_panels if isinstance(raw_panels, list) else []
-                    panels = [
-                        {
-                            "prompt": str(p.get("prompt", "")),
-                            "sfx": str(p.get("sfx", "")),
-                            "balloons": list(p.get("balloons") or []),
-                        }
-                        for p in panels_raw
-                        if isinstance(p, dict)
-                    ]
+                    panels = [_script_panel(p) for p in panels_raw if isinstance(p, dict)]
                     built.append(
                         ComicPageState(
                             id="",
@@ -473,6 +508,63 @@ def generate_character_sheet(store: ComicStore, book: ComicBook, character_id: s
     return rev_id
 
 
+def _draw_panel(
+    store: ComicStore,
+    book: ComicBook,
+    page: ComicPageState,
+    index: int,
+    provider: ImageProvider,
+    anchor: bytes | None,
+    cache: dict[str, bytes],
+) -> Image.Image:
+    """Draws one panel guided by the sheets and by approved scenes, then reviews and corrects it."""
+    panel = page.panels[index - 1]
+    sheets: list[tuple[str, bytes]] = []
+    scenes: list[bytes] = []
+    pose_guide: bytes | None = None
+    prompt = _panel_prompt(book, panel)
+    target = _panel_target(page, index)
+    takes_references = _supports_references(provider)
+    if takes_references:
+        sheets = _sheet_references(store, book, panel, cache)
+        picked = scene_memory.scenes_for(
+            _panel_cast(book, panel), _approved_scenes(book, page, index)
+        )
+        scenes = [_reference_png(store, rev, cache) for rev in picked]
+        figures = staging.figures_of(panel)
+        if figures:
+            pose_guide = staging.render(figures, canvas_for(provider, target), target)
+            prompt = f"{prompt}\n{staging.describe(figures)}"
+    paint = partial(
+        generate_matching,
+        provider,
+        target_size=target,
+        references=sheets or None,
+        keep_colors=True,
+    )
+
+    def fix(text: str, current: bytes) -> Image.Image:
+        return paint(text, edit_source=current)
+
+    judged = image_judge.generate_judged(
+        # Text-only providers refuse any reference image.
+        partial(
+            paint,
+            style_reference=anchor if takes_references else None,
+            continuity=scenes or None,
+            pose_guide=pose_guide,
+        ),
+        prompt,
+        _judge_context(book, panel),
+        fix=fix if takes_references else None,
+        sheets=sheets,
+    )
+    panel.pop("qa", None)
+    if judged.judged:
+        panel["qa"] = judged.summary()
+    return judged.image
+
+
 def render_comic_page(
     store: ComicStore,
     book: ComicBook,
@@ -509,43 +601,19 @@ def render_comic_page(
             if (provider_inst is not None and book.identity.anchor_revision_id)
             else None
         )
-        takes_references = provider_inst is not None and _supports_references(provider_inst)
-        if not takes_references:
-            anchor_bytes = None  # text-only providers refuse any reference image
         total_panels = len(page.panels)
         sheet_cache: dict[str, bytes] = {}
         for i, p in enumerate(page.panels, start=1):
             check_cancelled()
             if on_panel is not None:
                 on_panel(i - 1, total_panels)
-            p.pop("error", None)
             prompt = str(p.get("prompt", "")).strip()
             if provider_inst is not None and prompt:
+                p.pop("error", None)
                 try:
-                    sheets = (
-                        _sheet_references(store, book, p, sheet_cache) if takes_references else []
+                    img = _draw_panel(
+                        store, book, page, i, provider_inst, anchor_bytes, sheet_cache
                     )
-
-                    def draw(
-                        text: str,
-                        target: tuple[int, int] = _panel_target(page, i),
-                        refs: list[tuple[str, bytes]] = sheets,
-                    ) -> Image.Image:
-                        return generate_matching(
-                            provider_inst,
-                            text,
-                            target_size=target,
-                            style_reference=anchor_bytes,
-                            references=refs or None,
-                            keep_colors=True,
-                        )
-
-                    judged = image_judge.generate_judged(
-                        draw, _panel_prompt(book, p), _judge_context(book, p)
-                    )
-                    img = judged.image
-                    if judged.judged:
-                        p["qa"] = judged.summary()
                 except Exception as exc:
                     check_cancelled()
                     p["error"] = str(exc)[:300] or type(exc).__name__
@@ -707,6 +775,7 @@ def edit_comic_page(
                 keep_colors=True,
             )
             p.pop("error", None)
+            p.pop("qa", None)  # it described the previous art
             p["art_revision_id"] = _store_panel(store, page, i, img)
             note = f"Ajuste: {text}"
             p["prompt"] = f"{scene}\n{note}".strip()[:1200]
