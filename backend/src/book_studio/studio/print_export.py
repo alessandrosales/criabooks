@@ -295,6 +295,40 @@ def build_cover_geometry_out(
     )
 
 
+def _cover_issues(
+    profile: PrintProfile,
+    interior_pages: int,
+    *,
+    trim_in: tuple[float, float],
+    paper: str,
+    rtl: bool,
+    cover_ready: bool,
+    pdfx: PdfxConverter,
+) -> tuple[list[str], list[str]]:
+    """Errors and warnings about the wrap cover, plus the final publishing reminders."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    pages = publishable_pages(profile, interior_pages)
+    geo = cover_geometry(trim_in, profile.spine_in(pages, paper), profile.bleed_in, rtl=rtl)
+    if not cover_ready:
+        errors.append("Gere a capa para montar a capa completa (contracapa e lombada).")
+    if profile.has_spine:
+        if spine_text_allowed(profile, pages, geo):
+            warnings.append(f"Lombada de {geo.spine_w * 25.4:.1f} mm com título e autor.")
+        else:
+            warnings.append(
+                f"Lombada de {geo.spine_w * 25.4:.1f} mm sem texto "
+                f"(texto na lombada a partir de {profile.spine_text_min_pages} páginas)."
+            )
+    warnings.append(
+        "Revise direitos, metadados e a declaração de conteúdo gerado por IA antes de publicar."
+    )
+    if not pdfx.available():
+        warnings.append("Ghostscript não encontrado: a exportação PDF/X fica indisponível.")
+    warnings.append("Confira os arquivos no KDP Print Previewer e revise uma prova física.")
+    return errors, warnings
+
+
 # -- image-based preflight (puzzles & comics) ----------------------------------------
 def compute_image_preflight(
     *,
@@ -407,26 +441,17 @@ def compute_image_preflight(
     warnings.extend(extra_warnings)
     interior_errors = errors.copy()
 
-    pub_pages = publishable_pages(profile, rounded)
-    geo = cover_geometry(
-        cfg.trim_size_in, profile.spine_in(pub_pages, paper), profile.bleed_in, rtl=rtl
+    cover_errors, cover_warnings = _cover_issues(
+        profile,
+        rounded,
+        trim_in=cfg.trim_size_in,
+        paper=paper,
+        rtl=rtl,
+        cover_ready=cover_ready,
+        pdfx=pdfx,
     )
-    if not cover_ready:
-        errors.append("Gere a capa para montar a capa completa (contracapa e lombada).")
-    if profile.has_spine:
-        if spine_text_allowed(profile, pub_pages, geo):
-            warnings.append(f"Lombada de {geo.spine_w * 25.4:.1f} mm com título e autor.")
-        else:
-            warnings.append(
-                f"Lombada de {geo.spine_w * 25.4:.1f} mm sem texto "
-                f"(texto na lombada a partir de {profile.spine_text_min_pages} páginas)."
-            )
-    warnings.append(
-        "Revise direitos, metadados e a declaração de conteúdo gerado por IA antes de publicar."
-    )
-    if not pdfx.available():
-        warnings.append("Ghostscript não encontrado: a exportação PDF/X fica indisponível.")
-    warnings.append("Confira os arquivos no KDP Print Previewer e revise uma prova física.")
+    errors.extend(cover_errors)
+    warnings.extend(cover_warnings)
 
     return Preflight(
         physical_pages=physical_pages,
@@ -525,24 +550,17 @@ def compute_prose_preflight(
     warnings.extend(extra_warnings)
 
     interior_errors = errors.copy()
-    pub_pages = publishable_pages(profile, rounded)
-    geo = cover_geometry(trim_in, profile.spine_in(pub_pages, paper), profile.bleed_in, rtl=False)
-    if not cover_ready:
-        errors.append("Gere a capa para montar a capa completa (contracapa e lombada).")
-    if profile.has_spine:
-        if spine_text_allowed(profile, pub_pages, geo):
-            warnings.append(f"Lombada de {geo.spine_w * 25.4:.1f} mm com título e autor.")
-        else:
-            warnings.append(
-                f"Lombada de {geo.spine_w * 25.4:.1f} mm sem texto "
-                f"(texto na lombada a partir de {profile.spine_text_min_pages} páginas)."
-            )
-    warnings.append(
-        "Revise direitos, metadados e a declaração de conteúdo gerado por IA antes de publicar."
+    cover_errors, cover_warnings = _cover_issues(
+        profile,
+        rounded,
+        trim_in=trim_in,
+        paper=paper,
+        rtl=False,
+        cover_ready=cover_ready,
+        pdfx=pdfx,
     )
-    if not pdfx.available():
-        warnings.append("Ghostscript não encontrado: a exportação PDF/X fica indisponível.")
-    warnings.append("Confira os arquivos no KDP Print Previewer e revise uma prova física.")
+    errors.extend(cover_errors)
+    warnings.extend(cover_warnings)
 
     return Preflight(
         physical_pages=physical_pages,
