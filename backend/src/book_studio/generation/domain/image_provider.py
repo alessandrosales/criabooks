@@ -79,6 +79,8 @@ class ImageProvider(ABC):
 
     name: str = "base"
     default_model: str = ""
+    # True only when the backend really applies ``seed``; otherwise it must not be recorded.
+    supports_seed: bool = False
 
     def __init__(self, model: str | None = None) -> None:
         self.model = model or self.default_model

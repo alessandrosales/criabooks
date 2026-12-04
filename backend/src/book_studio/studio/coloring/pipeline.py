@@ -606,7 +606,7 @@ def generate_page(
             GeneratorSource.AI_IMAGE,
             provider=provider_name,
             model=model,
-            seed=seed,
+            seed=seed if provider.supports_seed else None,
             role="page",
             index=page.index,
         )
